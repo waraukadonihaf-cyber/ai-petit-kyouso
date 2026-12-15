@@ -87,6 +87,8 @@ model User {
   approvals    ApprovalLog[]
   tokensFor    LoginToken[]  @relation("TokenUser")
   tokensMade   LoginToken[]  @relation("TokenCreator")
+  viewsDone    ViewAsLog[]   @relation("ViewAsOps")
+  viewsOfMe    ViewAsLog[]   @relation("ViewAsTarget")
 }
 
 // ログイン用リンク。スタッフ用（何度でも・期限つき）と相談者の招待（一度きり）
@@ -204,4 +206,16 @@ model Notification {
   summary    String // 相談本文は入れない
   createdAt  DateTime  @default(now())
   readAt     DateTime?
+}
+
+// 運営が「この人の画面を見る」を使った記録（だれが・いつ・だれの画面を）
+model ViewAsLog {
+  id        String    @id @default(cuid())
+  opsId     String
+  ops       User      @relation("ViewAsOps", fields: [opsId], references: [id])
+  targetId  String
+  target    User      @relation("ViewAsTarget", fields: [targetId], references: [id])
+  reason    String    @default("")
+  startedAt DateTime  @default(now())
+  endedAt   DateTime?
 }

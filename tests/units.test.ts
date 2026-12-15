@@ -55,3 +55,16 @@ describe("ログインのクッキー", () => {
     expect(readSessionValue(v, 1000 + 31 * 24 * 3600 * 1000)).toBeNull();
   });
 });
+
+import { makeViewValue, ViewOnlyError } from "@/lib/auth";
+
+describe("運営の「見るだけ」表示", () => {
+  it("60分で期限が切れる", () => {
+    const v = makeViewValue("ops1", "user1", "log1", 0);
+    expect(readSessionValue(v, 59 * 60 * 1000)).toBe("ops1~user1~log1");
+    expect(readSessionValue(v, 61 * 60 * 1000)).toBeNull();
+  });
+  it("見るだけのときのエラーは分かる言葉で伝える", () => {
+    expect(new ViewOnlyError().message).toContain("見るだけ");
+  });
+});

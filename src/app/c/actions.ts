@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
-import { hashToken, requireSalonUser, startSession } from "@/lib/auth";
+import { hashToken, requireSalonActor, startSession, ViewOnlyError } from "@/lib/auth";
 import { handleClientMessage } from "@/lib/consult";
 
 export async function acceptInvite(fd: FormData) {
@@ -31,7 +31,7 @@ export async function acceptInvite(fd: FormData) {
 const QUESTIONS = ["q1", "q2", "q3", "q4", "q5"] as const;
 
 export async function saveDiagnosis(fd: FormData) {
-  const me = await requireSalonUser("CLIENT");
+  const me = await requireSalonActor("CLIENT");
   const labels: Record<string, string> = {
     q1: "いちばんの悩み",
     q2: "いつごろから",
@@ -53,7 +53,13 @@ export async function saveDiagnosis(fd: FormData) {
 }
 
 export async function sendConsult(_prev: { error?: string }, fd: FormData): Promise<{ error?: string }> {
-  const me = await requireSalonUser("CLIENT");
+  let me;
+  try {
+    me = await requireSalonActor("CLIENT");
+  } catch (err) {
+    if (err instanceof ViewOnlyError) return { error: err.message };
+    throw err;
+  }
   const body = String(fd.get("body") ?? "").trim();
   if (!body) return { error: "相談を書いてください" };
   try {

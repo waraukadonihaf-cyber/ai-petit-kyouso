@@ -3,13 +3,19 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { Choice } from "@prisma/client";
-import { requireSalonUser } from "@/lib/auth";
+import { requireSalonActor, ViewOnlyError } from "@/lib/auth";
 import { resolveHold } from "@/lib/approval";
 
 const CHOICES: Choice[] = ["SEND_AS_IS", "EDIT_SEND", "OWN", "INVITE_SESSION"];
 
 export async function resolveAction(_prev: { error?: string }, fd: FormData): Promise<{ error?: string }> {
-  const me = await requireSalonUser("SUPPORTER");
+  let me;
+  try {
+    me = await requireSalonActor("SUPPORTER");
+  } catch (err) {
+    if (err instanceof ViewOnlyError) return { error: err.message };
+    throw err;
+  }
   const choice = String(fd.get("choice")) as Choice;
   if (!CHOICES.includes(choice)) return { error: "操作を選んでください" };
   try {

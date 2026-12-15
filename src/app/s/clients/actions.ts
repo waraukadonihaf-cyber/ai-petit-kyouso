@@ -2,10 +2,10 @@
 
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
-import { requireSalonUser } from "@/lib/auth";
+import { requireSalonActor } from "@/lib/auth";
 
 async function ownClient(clientId: string) {
-  const me = await requireSalonUser("SUPPORTER");
+  const me = await requireSalonActor("SUPPORTER");
   const client = await prisma.user.findFirst({ where: { id: clientId, salonId: me.salonId, role: "CLIENT" } });
   if (!client) throw new Error("見つかりません");
   return { me, client };
