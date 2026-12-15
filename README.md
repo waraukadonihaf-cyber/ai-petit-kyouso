@@ -52,7 +52,8 @@ npm run dev
 
 `render.dev.yaml` は develop ブランチを無料プランで公開するための Blueprint です。
 Render で「New > Blueprint」→ リポジトリを選び、ブランチ `develop`、Blueprint Path `render.dev.yaml` を指定します。
-画面上部に「テスト環境」と表示されます（環境変数 `APP_ENV_LABEL`）。無料のDBは30日で期限が切れるので、切れたら作り直します。
+画面上部に「テスト環境」と表示されます（環境変数 `APP_ENV_LABEL`）。
+黄色い帯の「アカウントを切り替える」（`/dev/switch`、環境変数 `DEV_ACCOUNT_SWITCH=1` のときだけ）から、運営・先生・相談者をワンクリックで切り替えられます。最初の1回だけ `SETUP_SECRET` を入れます。本番には設定しないこと。無料のDBは30日で期限が切れるので、切れたら作り直します。
 
 ブランチの使い方：直しは作業用ブランチ → develop へのプルリクエスト → テスト環境で確認 → develop から main へのプルリクエスト → 本番に反映。
 

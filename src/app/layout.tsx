@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { devSwitchEnabled } from "@/lib/devSwitch";
 
 export const metadata: Metadata = {
   title: "AIプチ教祖（仮）",
@@ -14,6 +15,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {process.env.APP_ENV_LABEL && (
           <div className="bg-amber-400 px-3 py-1 text-center text-xs font-bold text-amber-950">
             {process.env.APP_ENV_LABEL}（ここでの操作は本番には影響しません）
+            {devSwitchEnabled() && (
+              <a href="/dev/switch" className="ml-3 underline">
+                アカウントを切り替える
+              </a>
+            )}
           </div>
         )}
         {children}
