@@ -1,0 +1,207 @@
+// AIプチ教祖（仮）最初の版のデータ定義
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  OPS // 運営
+  SUPPORTER // 先生
+  CLIENT // 相談者
+}
+
+enum HoldReason {
+  CAUTION // 要注意
+  DIRECT // 直接話したい
+  NEW_BELIEF // 考え方の追加
+  REVIEW // 返信の確認
+  NONE // 保留理由なし（フェーズ1は全件確認）
+}
+
+enum HoldStatus {
+  PENDING
+  DONE
+}
+
+enum Choice {
+  SEND_AS_IS // このまま送る
+  EDIT_SEND // 直して送る
+  OWN // 自分で書く
+  INVITE_SESSION // 個別セッションに誘う
+}
+
+enum Sender {
+  CLIENT
+  SUPPORTER
+  AI // 自動送信（フェーズ1では使わない）
+  SYSTEM // 専門窓口の案内など
+}
+
+model Salon {
+  id              String   @id @default(cuid())
+  name            String
+  supporterName   String // 返信元として表示する名前（例：はるか先生）
+  showAiNote      Boolean  @default(true) // 「AIの補助あり」を相談者に見せる
+  phase1HoldAll   Boolean  @default(true) // 全件を先生が確認する
+  wordsUse        String   @default("") // よく使う言葉
+  wordsAvoid      String   @default("") // 使わない言葉
+  howToCall       String   @default("〇〇さん") // 相談者の呼び方
+  dailyWord       String   @default("")
+  dailyWork       String   @default("")
+  sessionInviteText String @default("文字だけでは伝えきれないこともあるので、一度ゆっくりお話ししませんか？個別セッションの空き日程をお送りしますね。")
+  createdAt       DateTime @default(now())
+
+  users         User[]
+  beliefs       Belief[]
+  messages      Message[]
+  holdItems     HoldItem[]
+  approvalLogs  ApprovalLog[]
+  loginTokens   LoginToken[]
+  notifications Notification[]
+}
+
+model User {
+  id        String   @id @default(cuid())
+  name      String
+  role      Role
+  salonId   String?
+  salon     Salon?   @relation(fields: [salonId], references: [id])
+  createdAt DateTime @default(now())
+
+  // 相談者だけが使う項目
+  concern         String  @default("") // いまの悩み
+  goal            String  @default("") // 本人が決めた目標
+  caution         String  @default("") // 気をつけること
+  worsenedBefore  Boolean @default(false) // 悪化した過去がある
+  diagnosis       Json?
+
+  messages     Message[]     @relation("ClientMessages")
+  holdItems    HoldItem[]    @relation("ClientHolds")
+  notesAbout   SupporterNote[] @relation("NoteClient")
+  notesWritten SupporterNote[] @relation("NoteAuthor")
+  approvals    ApprovalLog[]
+  tokensFor    LoginToken[]  @relation("TokenUser")
+  tokensMade   LoginToken[]  @relation("TokenCreator")
+}
+
+// ログイン用リンク。スタッフ用（何度でも・期限つき）と相談者の招待（一度きり）
+model LoginToken {
+  id          String    @id @default(cuid())
+  tokenHash   String    @unique
+  purpose     String // "staff" | "invite"
+  role        Role
+  salonId     String?
+  salon       Salon?    @relation(fields: [salonId], references: [id])
+  userId      String?
+  user        User?     @relation("TokenUser", fields: [userId], references: [id])
+  label       String    @default("")
+  expiresAt   DateTime
+  usedAt      DateTime?
+  revokedAt   DateTime?
+  createdById String?
+  createdBy   User?     @relation("TokenCreator", fields: [createdById], references: [id])
+  createdAt   DateTime  @default(now())
+}
+
+model Belief {
+  id        String   @id @default(cuid())
+  salonId   String
+  salon     Salon    @relation(fields: [salonId], references: [id])
+  title     String // 例：まず自分の土台を整える
+  summary   String   @default("") // 一言で
+  body      String   @default("") // 詳しい説明・例
+  autonomy  Int      @default(2) // 1:下書きだけ 2:確認してから送る 3:自動で送る
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+}
+
+model Message {
+  id        String   @id @default(cuid())
+  salonId   String
+  salon     Salon    @relation(fields: [salonId], references: [id])
+  clientId  String
+  client    User     @relation("ClientMessages", fields: [clientId], references: [id])
+  sender    Sender
+  body      String
+  createdAt DateTime @default(now())
+
+  holdItem HoldItem? @relation("HoldSource")
+}
+
+model HoldItem {
+  id          String     @id @default(cuid())
+  salonId     String
+  salon       Salon      @relation(fields: [salonId], references: [id])
+  clientId    String
+  client      User       @relation("ClientHolds", fields: [clientId], references: [id])
+  messageId   String     @unique
+  message     Message    @relation("HoldSource", fields: [messageId], references: [id])
+  reason      HoldReason
+  aiReason    HoldReason // AIだけならどうしたか（フェーズ1でもNONEがありうる）
+  level       Int // 行動の重さ L0〜L4
+  draft       String
+  rationale   String     @default("")
+  beliefsUsed String[]
+  topic       String     @default("")
+  danger      Boolean    @default(false)
+  aiMode      String // "claude" | "mock" | "keyword" | "error"
+  status      HoldStatus @default(PENDING)
+  createdAt   DateTime   @default(now())
+  resolvedAt  DateTime?
+
+  approvalLog ApprovalLog?
+}
+
+model ApprovalLog {
+  id            String     @id @default(cuid())
+  salonId       String
+  salon         Salon      @relation(fields: [salonId], references: [id])
+  holdItemId    String     @unique
+  holdItem      HoldItem   @relation(fields: [holdItemId], references: [id])
+  actorId       String
+  actor         User       @relation(fields: [actorId], references: [id])
+  choice        Choice
+  originalDraft String
+  sentText      String
+  note          String     @default("") // 理由を一言
+  reason        HoldReason
+  level         Int
+  beliefsUsed   String[]
+  durationSec   Int?
+  createdAt     DateTime   @default(now())
+}
+
+model SupporterNote {
+  id        String   @id @default(cuid())
+  clientId  String
+  client    User     @relation("NoteClient", fields: [clientId], references: [id])
+  authorId  String
+  author    User     @relation("NoteAuthor", fields: [authorId], references: [id])
+  body      String
+  createdAt DateTime @default(now())
+}
+
+// 運営が編集する安全設定（1行だけ使う）
+model SafetySetting {
+  id          String   @id @default("default")
+  keywords    String // 改行区切り
+  helpMessage String
+  updatedAt   DateTime @updatedAt
+}
+
+model Notification {
+  id         String    @id @default(cuid())
+  salonId    String
+  salon      Salon     @relation(fields: [salonId], references: [id])
+  clientId   String
+  holdItemId String?
+  kind       String // "danger"
+  summary    String // 相談本文は入れない
+  createdAt  DateTime  @default(now())
+  readAt     DateTime?
+}

@@ -1,0 +1,37 @@
+# Render の Blueprint。Render の画面で「New > Blueprint」からこのリポジトリを選ぶと、
+# Webサービスとデータベースがまとめて作られます。
+services:
+  - type: web
+    name: ai-petit-kyouso
+    runtime: node
+    region: singapore
+    plan: starter # 月7ドル。無料(free)にもできますが、15分使わないとスリープします
+    buildCommand: npm ci --include=dev && npx prisma migrate deploy && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: ai-petit-kyouso-db
+          property: connectionString
+      - key: AUTH_SECRET
+        generateValue: true
+      - key: SETUP_SECRET
+        sync: false # 最初の運営アカウントを作るときの合言葉。自分で決めて入れる
+      - key: APP_BASE_URL
+        sync: false # 公開URL（例：https://ai-petit-kyouso.onrender.com）
+      - key: ANTHROPIC_API_KEY
+        sync: false # 入れるまでは仮のAIで動く
+      - key: ANTHROPIC_MODEL
+        value: claude-opus-5-5
+      - key: OPERATOR_NOTIFY_WEBHOOK_URL
+        sync: false # 任意。Slackなどに危険通知を送るとき
+
+databases:
+  - name: ai-petit-kyouso-db
+    region: singapore
+    plan: basic-256mb # 月6ドル。データは消えません
+    postgresMajorVersion: "16"

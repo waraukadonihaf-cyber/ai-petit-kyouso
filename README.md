@@ -1,36 +1,59 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# AIプチ教祖（仮）最初の版
 
-## Getting Started
+先生（伴走支援者）の「考え方」と「言葉づかい」をもとに、AI（分身）が相談への返信を下書きし、
+**先生が確認してから**相談者に届けるWebアプリです。先生の選択はすべて「承認の記録」に残り、
+あとで「どこまでAIに任せるか」を決める材料になります。
 
-First, run the development server:
+## 使う人と画面
 
-```bash
+| 使う人 | 入り方 | 画面 |
+| --- | --- | --- |
+| 運営 | 最初の1人は `/setup`、2人目からは運営画面で発行するログインリンク | `/admin`：サロン（先生）の作成、ログインリンク、安全設定、危ない相談の通知、全体CSV |
+| 先生 | 運営が発行したログインリンク（30日・何度でも） | `/s` ホーム、`/s/queue` 確認待ち、`/s/clients` 相談者とカルテ、`/s/beliefs` わたしの考え方、`/s/invites` 招待リンク、`/s/logs` 承認の記録 |
+| 相談者 | 先生が発行した招待リンク（14日・一度きり） | `/c` ホーム、`/c/start` 悩み診断、`/c/chat` 相談 |
+
+## 判断のしくみ（`src/lib/holdRules.ts`）
+
+AIは相談ごとに「下書き・行動の重さ(L0〜L4)・使った考え方・危険/医療法律/直接話したい/考え方の衝突」を返します。
+最終判断はコードで行います。優先度は **要注意 ＞ 直接話したい ＞ 考え方の追加 ＞ 返信の確認**。
+
+- 要注意：運営のキーワードに当たる、AIの危険フラグ、医療・法律、L4。危険なときは相談者に窓口の案内をすぐ表示し、運営に通知。
+- 考え方の追加：登録済みの考え方を使っていない。
+- 返信の確認：L3、考え方がぶつかる、悪化した過去がある人へのL2以上。
+- サロン設定「全件を先生が確認する」（初期値オン）の間は、すべて確認待ちになります。オフにすると、保留理由がなく、使った考え方がすべて「3：自動で送る」のときだけ自動送信します（本物のAIのときのみ）。
+- 「直して送る」の内容は、次からAIへのお手本として渡されます。
+
+`ANTHROPIC_API_KEY` が無いときは、決まったルールで動く**仮のAI**で全画面が動きます（画面に表示されます）。
+
+## ローカルで動かす
+
+```
+npm install
+cp .env.example .env    # 値を入れる
+npx prisma migrate deploy
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+`http://localhost:3000/setup` で最初の運営を作ります。
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+チェック：`npm test` ／ `npm run typecheck` ／ `npm run lint` ／ `npm run build`
+（`TEST_DATABASE_URL` を入れると、相談→承認→返信の通し試験も動きます。中身を消すので名前に test を含むDBだけ）
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Render で公開する
 
-## Learn More
+1. Render で「New > Blueprint」を選び、このリポジトリをつなぐ（`render.yaml` が読まれます）
+2. 聞かれた値を入れる：`SETUP_SECRET`（自分で決める合言葉）、`APP_BASE_URL`（例：`https://ai-petit-kyouso.onrender.com`）、`ANTHROPIC_API_KEY`（まだなら空でよい）
+3. デプロイが終わったら `/setup` を開き、合言葉と名前を入れて運営アカウントを作る
+4. 運営画面でサロン（先生）を作り、出てきたログインリンクを先生に渡す
 
-To learn more about Next.js, take a look at the following resources:
+費用の目安：Web 月7ドル＋DB 月6ドル＋AI従量。AIは `ANTHROPIC_MODEL` で切り替えられます（初期値 `claude-opus-5-5`、安くするなら `claude-sonnet-5-5`）。
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## 最初の版で作っていないもの
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+LINE連携、セッション・イベント予約、教え・記録帳、決済、発信・集客、診断からの先生紹介、メール送信。
+悩み診断の質問は夫婦の悩み向けの例です（`src/app/c/(app)/start/page.tsx`）。
 
-## Deploy on Vercel
+## 大事な決まり
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- APIキー・合言葉などの秘密の値はリポジトリに書かず、Render の Environment に入れる
+- ログインリンクは本人以外に渡さない。漏れたら運営画面で「無効にする」

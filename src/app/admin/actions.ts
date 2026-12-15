@@ -1,0 +1,86 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { prisma } from "@/lib/db";
+import { requireRole } from "@/lib/auth";
+import { issueStaffLink } from "@/lib/tokens";
+import type { LinkResult } from "@/components/LinkForm";
+
+function str(fd: FormData, key: string, max = 200) {
+  return String(fd.get(key) ?? "").trim().slice(0, max);
+}
+
+/** サロンと先生を作り、先生のログインリンクを返す */
+export async function createSalon(_prev: LinkResult, fd: FormData): Promise<LinkResult> {
+  const ops = await requireRole("OPS");
+  const salonName = str(fd, "salonName", 80);
+  const supporterName = str(fd, "supporterName", 40);
+  const personName = str(fd, "personName", 40) || supporterName;
+  if (!salonName || !supporterName) return { error: "サロン名と表示名を入れてください" };
+
+  const supporter = await prisma.$transaction(async (tx) => {
+    const salon = await tx.salon.create({ data: { name: salonName, supporterName } });
+    return tx.user.create({ data: { name: personName, role: "SUPPORTER", salonId: salon.id } });
+  });
+  const link = await issueStaffLink(supporter.id, ops.id, "サロン作成時");
+  revalidatePath("/admin");
+  return { link, note: `${personName}さん（先生）用のログインリンクです。30日間、何度でも使えます。` };
+}
+
+export async function issueLinkFor(_prev: LinkResult, fd: FormData): Promise<LinkResult> {
+  const ops = await requireRole("OPS");
+  const userId = str(fd, "userId", 40);
+  const user = await prisma.user.findUnique({ where: { id: userId } });
+  if (!user || user.role === "CLIENT") return { error: "相手を選んでください" };
+  const link = await issueStaffLink(user.id, ops.id, "運営画面から発行");
+  revalidatePath("/admin");
+  return { link, note: `${user.name}さん用のログインリンクです。30日間、何度でも使えます。` };
+}
+
+export async function addOperator(_prev: LinkResult, fd: FormData): Promise<LinkResult> {
+  const ops = await requireRole("OPS");
+  const name = str(fd, "name", 40);
+  if (!name) return { error: "名前を入れてください" };
+  const user = await prisma.user.create({ data: { name, role: "OPS" } });
+  const link = await issueStaffLink(user.id, ops.id, "運営の追加");
+  revalidatePath("/admin");
+  return { link, note: `${name}さん（運営）用のログインリンクです。` };
+}
+
+export async function revokeToken(fd: FormData) {
+  await requireRole("OPS");
+  await prisma.loginToken.update({ where: { id: str(fd, "id", 40) }, data: { revokedAt: new Date() } });
+  revalidatePath("/admin");
+}
+
+export async function updateSalonFlags(fd: FormData) {
+  await requireRole("OPS");
+  await prisma.salon.update({
+    where: { id: str(fd, "salonId", 40) },
+    data: {
+      name: str(fd, "name", 80) || undefined,
+      supporterName: str(fd, "supporterName", 40) || undefined,
+      phase1HoldAll: fd.get("phase1HoldAll") === "on",
+      showAiNote: fd.get("showAiNote") === "on",
+    },
+  });
+  revalidatePath("/admin");
+}
+
+export async function saveSafety(fd: FormData) {
+  await requireRole("OPS");
+  const keywords = str(fd, "keywords", 5000);
+  const helpMessage = str(fd, "helpMessage", 2000);
+  await prisma.safetySetting.upsert({
+    where: { id: "default" },
+    create: { id: "default", keywords, helpMessage },
+    update: { keywords, helpMessage },
+  });
+  revalidatePath("/admin");
+}
+
+export async function markNotificationsRead() {
+  await requireRole("OPS");
+  await prisma.notification.updateMany({ where: { readAt: null }, data: { readAt: new Date() } });
+  revalidatePath("/admin");
+}

@@ -1,0 +1,57 @@
+import { describe, expect, it, beforeAll } from "vitest";
+import { findDangerKeyword, splitKeywords, DEFAULT_KEYWORDS } from "@/lib/safety";
+import { mockDraft } from "@/lib/ai/mock";
+import { DraftSchema, type DraftContext } from "@/lib/ai/types";
+import { makeSessionValue, readSessionValue } from "@/lib/auth";
+
+beforeAll(() => {
+  process.env.AUTH_SECRET = "test-secret-test-secret-123";
+});
+
+const ctx = (message: string): DraftContext => ({
+  supporterName: "はるか先生",
+  howToCall: "〇〇さん",
+  wordsUse: "",
+  wordsAvoid: "",
+  beliefs: [{ title: "まず自分の土台を整える", summary: "相手を変える前に、自分の立ち位置を決める。", body: "話し合いの前に自分の気持ちを整える", autonomy: 2 }],
+  client: { name: "B", concern: "", goal: "", caution: "", worsenedBefore: false },
+  history: [],
+  examples: [],
+  message,
+});
+
+describe("安全キーワード", () => {
+  it("全角・半角の違いがあっても見つける", () => {
+    expect(findDangerKeyword("もう死にたいです", DEFAULT_KEYWORDS)).toBe("死にたい");
+    expect(findDangerKeyword("ふつうの相談です", DEFAULT_KEYWORDS)).toBeNull();
+  });
+  it("改行・読点区切りで分ける", () => {
+    expect(splitKeywords("a\nb、c, d\n\n")).toEqual(["a", "b", "c", "d"]);
+  });
+});
+
+describe("仮のAI", () => {
+  it("決まった形の結果を返す", () => {
+    const r = mockDraft(ctx("夫に話し合いを切り出したい。自分の気持ちを整えるには？"));
+    expect(DraftSchema.safeParse(r).success).toBe(true);
+    expect(r.level).toBe(3);
+    expect(r.beliefs_used).toEqual(["まず自分の土台を整える"]);
+    expect(r.draft).toContain("Bさん");
+  });
+  it("離婚はL4、直接話したいを拾う", () => {
+    expect(mockDraft(ctx("離婚したほうがいいでしょうか")).level).toBe(4);
+    expect(mockDraft(ctx("先生と直接話したいです")).wants_direct).toBe(true);
+  });
+});
+
+describe("ログインのクッキー", () => {
+  it("署名が正しく、期限内なら読める", () => {
+    const v = makeSessionValue("user1", 1000);
+    expect(readSessionValue(v, 2000)).toBe("user1");
+  });
+  it("改ざん・期限切れは読めない", () => {
+    const v = makeSessionValue("user1", 1000);
+    expect(readSessionValue(v.replace("user1", "user2"), 2000)).toBeNull();
+    expect(readSessionValue(v, 1000 + 31 * 24 * 3600 * 1000)).toBeNull();
+  });
+});

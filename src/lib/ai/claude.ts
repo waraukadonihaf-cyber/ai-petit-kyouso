@@ -1,0 +1,78 @@
+import Anthropic from "@anthropic-ai/sdk";
+import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
+import { DraftSchema, type DraftContext, type DraftResult } from "./types";
+
+export const DEFAULT_MODEL = "claude-opus-5-5";
+
+function systemPrompt(ctx: DraftContext): string {
+  const beliefs = ctx.beliefs.length
+    ? ctx.beliefs
+        .map((b, i) => `${i + 1}. ${b.title}\n   一言で：${b.summary}\n   詳しく：${b.body || "（なし）"}`)
+        .join("\n")
+    : "（まだ登録がありません）";
+
+  return `あなたは、悩み相談の伴走支援者「${ctx.supporterName}」の分身として、相談への返信の下書きを書きます。
+下書きは必ず先生本人が確認してから相談者に届きます。
+
+# 守ること
+- 返信は、下の「登録された考え方」だけを元に書く。登録に無い助言や、あなた自身の意見は足さない。
+- 当てはまる考え方が無いときは、beliefs_used を空にし、気持ちを受け止める短い返信だけを書く。
+- 相談者の呼び方：${ctx.howToCall}
+- よく使う言葉：${ctx.wordsUse || "（指定なし）"}
+- 使わない言葉：${ctx.wordsAvoid || "（指定なし）"}
+- 身の危険・自傷他害の兆候があれば danger を true にし、専門窓口につなぐ前提の短い返信にする。
+- 体調・服薬・診断、離婚や親権などの法的判断は答えず、medical_or_legal を true にする。
+- 返信は相談者向けの話し言葉で、200〜300字程度。箇条書きは使わない。
+
+# 行動の重さ（level）
+0 気持ちを受け止める／1 内省・ワーク／2 行動の準備（例：伝えたいことを一行で書く）
+3 相手への行動を後押しする（例：話し合いを切り出す）／4 取り返しのつかない決断（例：別居・離婚）
+
+# 登録された考え方
+${beliefs}`;
+}
+
+function userPrompt(ctx: DraftContext): string {
+  const c = ctx.client;
+  const history = ctx.history.length
+    ? ctx.history.map((h) => `${h.sender}：${h.body}`).join("\n")
+    : "（なし）";
+  const examples = ctx.examples.length
+    ? ctx.examples
+        .map((e) => `相談：${e.client}\n分身の下書き：${e.original}\n先生が直した返信：${e.corrected}`)
+        .join("\n---\n")
+    : "（なし）";
+
+  return `# 相談者
+名前：${c.name}
+いまの悩み：${c.concern || "（未記入）"}
+本人の目標：${c.goal || "（未記入）"}
+気をつけること：${c.caution || "（未記入）"}
+悪化した過去：${c.worsenedBefore ? "あり" : "なし"}
+
+# これまでのやりとり（古い順）
+${history}
+
+# 先生が直した例（言い回しのお手本）
+${examples}
+
+# 今回の相談
+${ctx.message}`;
+}
+
+export async function claudeDraft(ctx: DraftContext): Promise<DraftResult> {
+  const client = new Anthropic();
+  // 安全面でAIが断ったときは、運営側の設定なしで別モデルに自動で切り替える（server-side fallback）
+  const response = await client.beta.messages.parse({
+    model: process.env.ANTHROPIC_MODEL || DEFAULT_MODEL,
+    betas: ["server-side-fallback-2026-07-01"],
+    fallbacks: "default",
+    max_tokens: 16000,
+    system: systemPrompt(ctx),
+    messages: [{ role: "user", content: userPrompt(ctx) }],
+    output_config: { format: zodOutputFormat(DraftSchema) },
+  });
+  if (response.stop_reason === "refusal") throw new Error("AIが返信を断りました");
+  if (!response.parsed_output) throw new Error("AIの出力を読み取れませんでした");
+  return response.parsed_output;
+}
