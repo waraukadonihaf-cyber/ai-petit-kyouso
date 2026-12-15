@@ -3,9 +3,9 @@ import { prisma } from "@/lib/db";
 import { setupFirstOperator } from "./actions";
 
 export default async function SetupPage({ searchParams }: PageProps<"/setup">) {
+  const { error } = await searchParams; // 先に読むことで、毎回リクエスト時に描画される
   const opsCount = await prisma.user.count({ where: { role: "OPS" } });
   if (opsCount > 0) redirect("/login");
-  const { error } = await searchParams;
 
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-6 p-6">

@@ -48,6 +48,14 @@ npm run dev
 
 費用の目安：Web 月7ドル＋DB 月6ドル＋AI従量。AIは `ANTHROPIC_MODEL` で切り替えられます（初期値 `claude-opus-5-5`、安くするなら `claude-sonnet-5-5`）。
 
+## テスト環境（develop ブランチ）
+
+`render.dev.yaml` は develop ブランチを無料プランで公開するための Blueprint です。
+Render で「New > Blueprint」→ リポジトリを選び、ブランチ `develop`、Blueprint Path `render.dev.yaml` を指定します。
+画面上部に「テスト環境」と表示されます（環境変数 `APP_ENV_LABEL`）。無料のDBは30日で期限が切れるので、切れたら作り直します。
+
+ブランチの使い方：直しは作業用ブランチ → develop へのプルリクエスト → テスト環境で確認 → develop から main へのプルリクエスト → 本番に反映。
+
 ## 最初の版で作っていないもの
 
 LINE連携、セッション・イベント予約、教え・記録帳、決済、発信・集客、診断からの先生紹介、メール送信。

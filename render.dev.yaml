@@ -1,0 +1,40 @@
+# テスト環境（develop ブランチ）用の Blueprint。すべて無料プラン。
+# Render で「New > Blueprint」→ ブランチ develop、Blueprint Path に render.dev.yaml を指定して作る。
+# ・無料のWebは15分アクセスが無いと止まり、次に開くと1分ほどかかります
+# ・無料のデータベースは作ってから30日で期限が切れます（テスト用なので、切れたら作り直せばOK）
+services:
+  - type: web
+    name: ai-petit-kyouso-dev
+    runtime: node
+    region: singapore
+    plan: free
+    branch: develop
+    buildCommand: npm ci --include=dev && npx prisma migrate deploy && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: APP_ENV_LABEL
+        value: テスト環境
+      - key: DATABASE_URL
+        fromDatabase:
+          name: ai-petit-kyouso-dev-db
+          property: connectionString
+      - key: AUTH_SECRET
+        generateValue: true
+      - key: SETUP_SECRET
+        sync: false
+      - key: APP_BASE_URL
+        sync: false # 例：https://ai-petit-kyouso-dev.onrender.com
+      - key: ANTHROPIC_API_KEY
+        sync: false # 空なら仮のAI
+      - key: ANTHROPIC_MODEL
+        value: claude-opus-5-5
+
+databases:
+  - name: ai-petit-kyouso-dev-db
+    region: singapore
+    plan: free
+    postgresMajorVersion: "16"
