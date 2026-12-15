@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
-import { requireRole } from "@/lib/auth";
+import { requireActor } from "@/lib/auth";
 import { issueStaffLink } from "@/lib/tokens";
 import type { LinkResult } from "@/components/LinkForm";
 
@@ -12,7 +12,7 @@ function str(fd: FormData, key: string, max = 200) {
 
 /** サロンと先生を作り、先生のログインリンクを返す */
 export async function createSalon(_prev: LinkResult, fd: FormData): Promise<LinkResult> {
-  const ops = await requireRole("OPS");
+  const ops = await requireActor("OPS");
   const salonName = str(fd, "salonName", 80);
   const supporterName = str(fd, "supporterName", 40);
   const personName = str(fd, "personName", 40) || supporterName;
@@ -28,7 +28,7 @@ export async function createSalon(_prev: LinkResult, fd: FormData): Promise<Link
 }
 
 export async function issueLinkFor(_prev: LinkResult, fd: FormData): Promise<LinkResult> {
-  const ops = await requireRole("OPS");
+  const ops = await requireActor("OPS");
   const userId = str(fd, "userId", 40);
   const user = await prisma.user.findUnique({ where: { id: userId } });
   if (!user || user.role === "CLIENT") return { error: "相手を選んでください" };
@@ -38,7 +38,7 @@ export async function issueLinkFor(_prev: LinkResult, fd: FormData): Promise<Lin
 }
 
 export async function addOperator(_prev: LinkResult, fd: FormData): Promise<LinkResult> {
-  const ops = await requireRole("OPS");
+  const ops = await requireActor("OPS");
   const name = str(fd, "name", 40);
   if (!name) return { error: "名前を入れてください" };
   const user = await prisma.user.create({ data: { name, role: "OPS" } });
@@ -48,13 +48,13 @@ export async function addOperator(_prev: LinkResult, fd: FormData): Promise<Link
 }
 
 export async function revokeToken(fd: FormData) {
-  await requireRole("OPS");
+  await requireActor("OPS");
   await prisma.loginToken.update({ where: { id: str(fd, "id", 40) }, data: { revokedAt: new Date() } });
   revalidatePath("/admin");
 }
 
 export async function updateSalonFlags(fd: FormData) {
-  await requireRole("OPS");
+  await requireActor("OPS");
   await prisma.salon.update({
     where: { id: str(fd, "salonId", 40) },
     data: {
@@ -68,7 +68,7 @@ export async function updateSalonFlags(fd: FormData) {
 }
 
 export async function saveSafety(fd: FormData) {
-  await requireRole("OPS");
+  await requireActor("OPS");
   const keywords = str(fd, "keywords", 5000);
   const helpMessage = str(fd, "helpMessage", 2000);
   await prisma.safetySetting.upsert({
@@ -80,7 +80,7 @@ export async function saveSafety(fd: FormData) {
 }
 
 export async function markNotificationsRead() {
-  await requireRole("OPS");
+  await requireActor("OPS");
   await prisma.notification.updateMany({ where: { readAt: null }, data: { readAt: new Date() } });
   revalidatePath("/admin");
 }

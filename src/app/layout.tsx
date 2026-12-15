@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { ViewAsBanner } from "@/components/ViewAsBanner";
 
 export const metadata: Metadata = {
   title: "AIプチ教祖（仮）",
@@ -16,6 +17,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             {process.env.APP_ENV_LABEL}（ここでの操作は本番には影響しません）
           </div>
         )}
+        <ViewAsBanner />
         {children}
       </body>
     </html>

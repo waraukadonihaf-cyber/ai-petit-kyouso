@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
-import { requireSalonUser } from "@/lib/auth";
+import { requireSalonActor } from "@/lib/auth";
 
 const s = (fd: FormData, k: string, max = 2000) => String(fd.get(k) ?? "").trim().slice(0, max);
 
@@ -13,7 +13,7 @@ function autonomyFrom(fd: FormData, phase1: boolean) {
 }
 
 export async function addBelief(fd: FormData) {
-  const me = await requireSalonUser("SUPPORTER");
+  const me = await requireSalonActor("SUPPORTER");
   const salon = await prisma.salon.findUniqueOrThrow({ where: { id: me.salonId } });
   const title = s(fd, "title", 100);
   if (!title) return;
@@ -30,7 +30,7 @@ export async function addBelief(fd: FormData) {
 }
 
 export async function updateBelief(fd: FormData) {
-  const me = await requireSalonUser("SUPPORTER");
+  const me = await requireSalonActor("SUPPORTER");
   const salon = await prisma.salon.findUniqueOrThrow({ where: { id: me.salonId } });
   const id = s(fd, "id", 40);
   const title = s(fd, "title", 100);
@@ -49,7 +49,7 @@ export async function updateBelief(fd: FormData) {
 }
 
 export async function saveStyle(fd: FormData) {
-  const me = await requireSalonUser("SUPPORTER");
+  const me = await requireSalonActor("SUPPORTER");
   await prisma.salon.update({
     where: { id: me.salonId },
     data: {

@@ -16,10 +16,11 @@ import {
   saveSafety,
   updateSalonFlags,
 } from "./actions";
+import { startViewAs } from "./viewAs";
 
 export default async function AdminPage() {
   const me = await requireRole("OPS");
-  const [salons, staff, tokens, notifications, safety] = await Promise.all([
+  const [salons, staff, tokens, notifications, safety, people, viewLogs] = await Promise.all([
     prisma.salon.findMany({
       orderBy: { createdAt: "asc" },
       include: { _count: { select: { users: { where: { role: "CLIENT" } } } } },
@@ -33,6 +34,11 @@ export default async function AdminPage() {
     }),
     prisma.notification.findMany({ orderBy: { createdAt: "desc" }, take: 30, include: { salon: true } }),
     getSafety(),
+    prisma.user.findMany({
+      where: { role: { in: ["SUPPORTER", "CLIENT"] } },
+      orderBy: [{ role: "desc" }, { createdAt: "asc" }],
+    }),
+    prisma.viewAsLog.findMany({ orderBy: { startedAt: "desc" }, take: 20, include: { ops: true, target: true } }),
   ]);
   const unread = notifications.filter((n) => !n.readAt).length;
 
@@ -190,6 +196,61 @@ export default async function AdminPage() {
             })}
           </tbody>
         </table>
+      </section>
+
+      <section className="card space-y-3">
+        <h2 className="font-bold">先生・相談者の画面を見る</h2>
+        <p className="text-sm text-stone-600">
+          困ったときの確認用です。運営だけが使えて、<strong>見るだけ</strong>（送信や保存はできません）。だれがいつ誰の画面を見たかは下に記録されます。60分たつと自動で終わります。
+        </p>
+        {salons.map((s) => {
+          const inSalon = people.filter((p) => p.salonId === s.id);
+          return (
+            <div key={s.id} className="space-y-2 rounded-lg border border-stone-200 p-3">
+              <p className="text-sm font-medium">{s.name}</p>
+              {inSalon.length === 0 && <p className="text-xs text-stone-500">まだだれもいません。</p>}
+              <div className="flex flex-wrap gap-2">
+                {inSalon.map((p) => (
+                  <form key={p.id} action={startViewAs}>
+                    <input type="hidden" name="userId" value={p.id} />
+                    <button className="btn-secondary">
+                      {p.name}さん
+                      <span className="ml-1 text-xs text-stone-500">（{p.role === "SUPPORTER" ? "先生" : "相談者"}）の画面を見る</span>
+                    </button>
+                  </form>
+                ))}
+              </div>
+            </div>
+          );
+        })}
+        <details>
+          <summary className="cursor-pointer text-sm font-medium">見た記録（最近20件）</summary>
+          <table className="mt-2 w-full text-sm">
+            <thead className="text-left text-xs text-stone-500">
+              <tr>
+                <th className="py-1">いつ</th>
+                <th>運営</th>
+                <th>だれの画面</th>
+                <th>終了</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-stone-100">
+              {viewLogs.map((l) => (
+                <tr key={l.id}>
+                  <td className="py-1">{fmtDate(l.startedAt)}</td>
+                  <td>{l.ops.name}</td>
+                  <td>{l.target.name}さん</td>
+                  <td>{l.endedAt ? fmtDate(l.endedAt) : "—"}</td>
+                </tr>
+              ))}
+              {viewLogs.length === 0 && (
+                <tr>
+                  <td colSpan={4} className="py-1 text-stone-500">まだありません。</td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </details>
       </section>
 
       <section className="card space-y-3">
