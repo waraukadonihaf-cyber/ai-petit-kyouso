@@ -2,6 +2,13 @@ import { prisma } from "@/lib/db";
 import { hashToken } from "@/lib/auth";
 import { acceptInvite } from "../../actions";
 
+const ERRORS: Record<string, string> = {
+  "1": "名前を入れて、同意にチェックしてください。",
+  id: "ログインIDは、半角の英数字（と . _ -）で3〜30文字にしてください。",
+  pw: "パスワードは8文字以上で、確認用と同じものを入れてください。",
+  taken: "このログインIDはほかの人が使っています。別のIDにしてください。",
+};
+
 export default async function InvitePage({ params, searchParams }: PageProps<"/c/invite/[token]">) {
   const { token } = await params;
   const { error } = await searchParams;
@@ -30,13 +37,26 @@ export default async function InvitePage({ params, searchParams }: PageProps<"/c
               <label className="label" htmlFor="name">呼ばれたい名前（ニックネームでも大丈夫です）</label>
               <input id="name" name="name" required maxLength={30} className="input" />
             </div>
+            <div>
+              <label className="label" htmlFor="loginId">ログインID（半角英数字 3〜30文字）</label>
+              <input id="loginId" name="loginId" required autoComplete="username" className="input" placeholder="例：hanako" />
+            </div>
+            <div>
+              <label className="label" htmlFor="password">パスワード（8文字以上）</label>
+              <input id="password" name="password" type="password" required minLength={8} autoComplete="new-password" className="input" />
+            </div>
+            <div>
+              <label className="label" htmlFor="password2">パスワード（確認のためもう一度）</label>
+              <input id="password2" name="password2" type="password" required minLength={8} autoComplete="new-password" className="input" />
+            </div>
+            <p className="text-xs text-stone-500">次からは、このIDとパスワードでログイン画面から入れます。</p>
             <label className="flex items-start gap-2 text-sm">
               <input type="checkbox" name="agree" required className="mt-1" />
               <span>
                 相談の内容は、先生と運営が返信と安全のために読みます。身の危険があるときは、専門の窓口を案内することに同意します。
               </span>
             </label>
-            {error && <p className="text-sm text-red-700">名前を入れて、同意にチェックしてください。</p>}
+            {error && <p className="text-sm text-red-700">{ERRORS[String(error)] ?? ERRORS["1"]}</p>}
             <button className="btn-primary w-full">はじめる</button>
           </form>
         </>

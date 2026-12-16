@@ -43,9 +43,12 @@ export default async function AdminPage() {
           <h1 className="text-xl font-bold">運営の管理画面</h1>
           <p className="text-sm text-stone-500">{me.name} さん</p>
         </div>
-        <form action={logout}>
-          <button className="btn-secondary">ログアウト</button>
-        </form>
+        <div className="flex gap-2">
+          <Link href="/account" className="btn-secondary">ID・パスワード</Link>
+          <form action={logout}>
+            <button className="btn-secondary">ログアウト</button>
+          </form>
+        </div>
       </header>
 
       {!aiEnabled() && (

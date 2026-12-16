@@ -12,7 +12,7 @@ export default async function SetupPage({ searchParams }: PageProps<"/setup">) {
       <p className="text-sm text-stone-600">
         {first
           ? "最初の運営アカウントを作ります。サーバーに設定した「SETUP_SECRET」の値を入れてください。"
-          : "運営のログインリンクをなくしたときに使います。サーバーに設定した「SETUP_SECRET」の値と、運営画面で使っている名前を入れてください。運営としてだけ入れます。"}
+          : "運営のパスワードを忘れたときに使います。サーバーに設定した「SETUP_SECRET」の値と、運営画面で使っている名前を入れてください。運営としてだけ入れ、パスワードを決め直せます。"}
       </p>
       {!process.env.SETUP_SECRET && (
         <p className="card text-sm text-red-700">サーバーに SETUP_SECRET が設定されていません。</p>
