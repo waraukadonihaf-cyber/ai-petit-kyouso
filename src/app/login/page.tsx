@@ -24,6 +24,9 @@ export default async function LoginPage() {
           <p>この場所は招待制です。</p>
           <p>先生または運営から届いた<strong>ログインリンク</strong>を開いてください。</p>
           <p className="text-stone-500">リンクの期限が切れたときは、送ってくれた人にもう一度発行してもらってください。</p>
+          <p className="text-stone-500">
+            運営の方でリンクをなくしたときは <Link href="/setup" className="underline">運営の入り直し</Link> へ。
+          </p>
         </div>
       )}
     </main>
