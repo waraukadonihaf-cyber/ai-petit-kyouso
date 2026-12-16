@@ -6,6 +6,8 @@ import { choiceLabel, fmtDate, reasonColor, reasonLabel } from "@/lib/labels";
 import { DAY_MS, daysAgo, now } from "@/lib/time";
 import { addNote, saveProfile, sendDirect } from "../actions";
 import { MOODS, fmtEventDate } from "@/lib/platform";
+import { reissueClientLink } from "../../invites/actions";
+import { LinkForm } from "@/components/LinkForm";
 
 export default async function ClientCard({ params }: PageProps<"/s/clients/[id]">) {
   const me = await requireSalonUser("SUPPORTER");
@@ -39,6 +41,15 @@ export default async function ClientCard({ params }: PageProps<"/s/clients/[id]"
           加入 {joinedDays}日目・{fmtDate(client.createdAt)} に登録
         </p>
       </div>
+
+      <details className="card text-sm">
+        <summary className="cursor-pointer font-medium">ログインリンクを出し直す（入れなくなったとき）</summary>
+        <div className="mt-3">
+          <LinkForm action={reissueClientLink} submitLabel="ログインリンクを出し直す">
+            <input type="hidden" name="clientId" value={client.id} />
+          </LinkForm>
+        </div>
+      </details>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <section className="card space-y-3">

@@ -55,3 +55,26 @@ describe("ログインのクッキー", () => {
     expect(readSessionValue(v, 1000 + 31 * 24 * 3600 * 1000)).toBeNull();
   });
 });
+
+import { hashPassword, normalizeLoginId, passwordProblem, verifyPassword } from "../src/lib/password";
+
+describe("password", () => {
+  it("hashes and verifies", async () => {
+    const h = await hashPassword("correct horse");
+    expect(h.startsWith("scrypt$")).toBe(true);
+    expect(await verifyPassword("correct horse", h)).toBe(true);
+    expect(await verifyPassword("wrong horse", h)).toBe(false);
+    expect(await verifyPassword("x", null)).toBe(false);
+  });
+  it("normalizes login ids", () => {
+    expect(normalizeLoginId(" Hanako ")).toBe("hanako");
+    expect(normalizeLoginId("ＨＡＮＡ_01")).toBe("hana_01");
+    expect(normalizeLoginId("ab")).toBeNull();
+    expect(normalizeLoginId("はなこ")).toBeNull();
+  });
+  it("checks new passwords", () => {
+    expect(passwordProblem("short", "short")).toMatch(/8文字/);
+    expect(passwordProblem("longenough", "different")).toMatch(/一致/);
+    expect(passwordProblem("longenough", "longenough")).toBeNull();
+  });
+});

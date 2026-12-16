@@ -14,9 +14,12 @@ export default async function ClientLayout({ children }: { children: React.React
   const salon = await prisma.salon.findUniqueOrThrow({ where: { id: me.salonId } });
   return (
     <div className="mx-auto flex w-full max-w-lg flex-1 flex-col">
-      <header className="border-b border-stone-200 bg-white px-4 py-3">
+      <header className="flex items-center justify-between border-b border-stone-200 bg-white px-4 py-3">
         <Link href="/c" className="font-bold">
           {salon.name}
+        </Link>
+        <Link href="/account" className="text-sm text-stone-600">
+          設定
         </Link>
       </header>
       <div className="flex flex-1 flex-col p-4 pb-24">{children}</div>

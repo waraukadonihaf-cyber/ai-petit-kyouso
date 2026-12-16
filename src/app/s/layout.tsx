@@ -14,6 +14,7 @@ const NAV = [
   { href: "/s/invites", label: "招待リンク" },
   { href: "/s/profile", label: "紹介ページ" },
   { href: "/s/logs", label: "承認の記録" },
+  { href: "/account", label: "ID・パスワード" },
 ];
 
 export default async function SupporterLayout({ children }: LayoutProps<"/s">) {
