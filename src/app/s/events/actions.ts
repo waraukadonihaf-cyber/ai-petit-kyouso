@@ -1,0 +1,44 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
+import { prisma } from "@/lib/db";
+import { requireSalonUser } from "@/lib/auth";
+import { EVENT_KINDS, parseJstLocal } from "@/lib/platform";
+
+const s = (fd: FormData, k: string, max: number) => String(fd.get(k) ?? "").trim().slice(0, max);
+const int = (fd: FormData, k: string, min: number, max: number, def: number) => {
+  const n = Number(fd.get(k));
+  return Number.isInteger(n) && n >= min && n <= max ? n : def;
+};
+
+export async function createEvent(fd: FormData) {
+  const me = await requireSalonUser("SUPPORTER");
+  const kind = s(fd, "kind", 20) in EVENT_KINDS ? s(fd, "kind", 20) : "ROUNDTABLE";
+  const startsAt = parseJstLocal(s(fd, "startsAt", 20));
+  const title = s(fd, "title", 100) || (kind === "SESSION" ? "個別セッション" : "オンライン座談会");
+  if (!startsAt || startsAt.getTime() < Date.now()) redirect("/s/events?error=date");
+  await prisma.event.create({
+    data: {
+      salonId: me.salonId,
+      kind,
+      title,
+      startsAt,
+      durationMin: int(fd, "durationMin", 10, 600, 60),
+      capacity: int(fd, "capacity", 0, 1000, kind === "SESSION" ? 1 : 0),
+      place: s(fd, "place", 500),
+      note: s(fd, "note", 1000),
+    },
+  });
+  revalidatePath("/s/events");
+  redirect("/s/events?saved=1");
+}
+
+export async function cancelEvent(fd: FormData) {
+  const me = await requireSalonUser("SUPPORTER");
+  await prisma.event.updateMany({
+    where: { id: s(fd, "id", 40), salonId: me.salonId, cancelledAt: null },
+    data: { cancelledAt: new Date() },
+  });
+  revalidatePath("/s/events");
+}
