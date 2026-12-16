@@ -4,12 +4,13 @@ import { requireSalonUser } from "@/lib/auth";
 import { reasonColor, reasonLabel } from "@/lib/labels";
 import { daysAgo } from "@/lib/time";
 import { clientStatus, statusColor } from "@/lib/clientStatus";
+import { fmtEventDate } from "@/lib/platform";
 
 
 export default async function SupporterHome() {
   const me = await requireSalonUser("SUPPORTER");
   const since = daysAgo(1);
-  const [pending, handledYesterday, clients, lastMessages] = await Promise.all([
+  const [pending, handledYesterday, clients, lastMessages, newWorks, weekEvents] = await Promise.all([
     prisma.holdItem.findMany({
       where: { salonId: me.salonId, status: "PENDING" },
       include: { client: true },
@@ -21,6 +22,17 @@ export default async function SupporterHome() {
       by: ["clientId"],
       where: { salonId: me.salonId, sender: "CLIENT" },
       _max: { createdAt: true },
+    }),
+    prisma.workEntry.findMany({
+      where: { salonId: me.salonId, reply: "" },
+      include: { client: true },
+      orderBy: { createdAt: "desc" },
+      take: 5,
+    }),
+    prisma.event.findMany({
+      where: { salonId: me.salonId, cancelledAt: null, startsAt: { gt: new Date(), lt: daysAgo(-7) } },
+      include: { _count: { select: { entries: true } } },
+      orderBy: { startsAt: "asc" },
     }),
   ]);
 
@@ -79,6 +91,48 @@ export default async function SupporterHome() {
           </ul>
         )}
       </section>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <section className="card space-y-2">
+          <div className="flex items-center justify-between">
+            <h2 className="font-bold">ワークの回答（まだ返していない）</h2>
+            <Link href="/s/works" className="text-sm text-teal-700 underline">
+              返す →
+            </Link>
+          </div>
+          {newWorks.length === 0 ? (
+            <p className="text-sm text-stone-500">新しい回答はありません。</p>
+          ) : (
+            <ul className="space-y-1 text-sm">
+              {newWorks.map((w) => (
+                <li key={w.id} className="line-clamp-1">
+                  <span className="font-medium">{w.client.name}さん</span>：{w.body}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+        <section className="card space-y-2">
+          <div className="flex items-center justify-between">
+            <h2 className="font-bold">今週の生身の接点</h2>
+            <Link href="/s/events" className="text-sm text-teal-700 underline">
+              予定を出す →
+            </Link>
+          </div>
+          {weekEvents.length === 0 ? (
+            <p className="text-sm text-stone-500">今週の予定はありません。</p>
+          ) : (
+            <ul className="space-y-1 text-sm">
+              {weekEvents.map((e) => (
+                <li key={e.id}>
+                  {fmtEventDate(e.startsAt)}　{e.title}
+                  <span className="ml-1 text-xs text-stone-500">（申込 {e._count.entries}人）</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
 
       {drifting.length > 0 && (
         <section className="card space-y-2">

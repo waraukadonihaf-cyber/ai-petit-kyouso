@@ -5,6 +5,7 @@ import { requireSalonUser } from "@/lib/auth";
 import { choiceLabel, fmtDate, reasonColor, reasonLabel } from "@/lib/labels";
 import { DAY_MS, daysAgo, now } from "@/lib/time";
 import { addNote, saveProfile, sendDirect } from "../actions";
+import { MOODS, fmtEventDate } from "@/lib/platform";
 
 export default async function ClientCard({ params }: PageProps<"/s/clients/[id]">) {
   const me = await requireSalonUser("SUPPORTER");
@@ -15,6 +16,8 @@ export default async function ClientCard({ params }: PageProps<"/s/clients/[id]"
       messages: { orderBy: { createdAt: "asc" } },
       notesAbout: { orderBy: { createdAt: "desc" }, include: { author: true } },
       holdItems: { orderBy: { createdAt: "desc" }, take: 20, include: { approvalLog: true } },
+      workEntries: { orderBy: { createdAt: "desc" }, take: 30 },
+      eventEntries: { include: { event: true }, orderBy: { createdAt: "desc" }, take: 20 },
     },
   });
   if (!client) notFound();
@@ -103,6 +106,44 @@ export default async function ClientCard({ params }: PageProps<"/s/clients/[id]"
               </li>
             ))}
           </ul>
+        </section>
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <section className="card space-y-2">
+          <h2 className="font-bold">ワークの回答</h2>
+          {client.workEntries.length === 0 ? (
+            <p className="text-sm text-stone-500">まだありません。</p>
+          ) : (
+            <ul className="max-h-80 space-y-2 overflow-y-auto text-sm">
+              {client.workEntries.map((w) => (
+                <li key={w.id} className="border-b border-stone-100 pb-2">
+                  <p className="text-xs text-stone-500">
+                    {w.day}
+                    {w.mood && `・気持ち：${MOODS.find((m) => m.value === w.mood)?.label}`}
+                  </p>
+                  <p className="whitespace-pre-wrap">{w.body}</p>
+                  {w.reply && <p className="mt-1 text-xs text-teal-800">あなた：{w.reply}</p>}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+        <section className="card space-y-2">
+          <h2 className="font-bold">セッション・イベント</h2>
+          {client.eventEntries.length === 0 ? (
+            <p className="text-sm text-stone-500">まだ申し込みはありません。</p>
+          ) : (
+            <ul className="space-y-1 text-sm">
+              {client.eventEntries
+                .filter((x) => !x.event.cancelledAt)
+                .map((x) => (
+                  <li key={x.id}>
+                    {fmtEventDate(x.event.startsAt)}　{x.event.title}
+                  </li>
+                ))}
+            </ul>
+          )}
         </section>
       </div>
 

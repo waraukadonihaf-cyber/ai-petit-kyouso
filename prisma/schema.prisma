@@ -54,6 +54,11 @@ model Salon {
   dailyWord       String   @default("")
   dailyWork       String   @default("")
   sessionInviteText String @default("文字だけでは伝えきれないこともあるので、一度ゆっくりお話ししませんか？個別セッションの空き日程をお送りしますね。")
+  // 紹介ページ（トップページに載せる情報）
+  isPublic        Boolean  @default(false) // トップページに載せる
+  category        String   @default("") // 悩みのカテゴリー（例：夫婦関係・不倫）
+  catchphrase     String   @default("") // 人柄が伝わる一文
+  intro           String   @default("") // 紹介文
   createdAt       DateTime @default(now())
 
   users         User[]
@@ -63,6 +68,8 @@ model Salon {
   approvalLogs  ApprovalLog[]
   loginTokens   LoginToken[]
   notifications Notification[]
+  workEntries   WorkEntry[]
+  events        Event[]
 }
 
 model User {
@@ -87,6 +94,8 @@ model User {
   approvals    ApprovalLog[]
   tokensFor    LoginToken[]  @relation("TokenUser")
   tokensMade   LoginToken[]  @relation("TokenCreator")
+  workEntries  WorkEntry[]   @relation("WorkClient")
+  eventEntries EventEntry[]
 }
 
 // ログイン用リンク。スタッフ用（何度でも・期限つき）と相談者の招待（一度きり）
@@ -204,4 +213,50 @@ model Notification {
   summary    String // 相談本文は入れない
   createdAt  DateTime  @default(now())
   readAt     DateTime?
+}
+
+// 今日のワークへの回答（相談者の記録帳に残る。先生がひとこと返せる）
+model WorkEntry {
+  id        String    @id @default(cuid())
+  salonId   String
+  salon     Salon     @relation(fields: [salonId], references: [id])
+  clientId  String
+  client    User      @relation("WorkClient", fields: [clientId], references: [id])
+  day       String // 日本時間の日付（例：2026-12-16）。1日1回
+  prompt    String // そのときのワークの問い
+  body      String
+  mood      Int? // いまの気持ち 1（しんどい）〜5（おだやか）
+  reply     String    @default("") // 先生からのひとこと
+  repliedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  @@unique([clientId, day])
+}
+
+// 座談会・個別セッションなどの「生身の接点」
+model Event {
+  id          String       @id @default(cuid())
+  salonId     String
+  salon       Salon        @relation(fields: [salonId], references: [id])
+  kind        String // "ROUNDTABLE"（座談会・イベント） | "SESSION"（個別セッション枠）
+  title       String
+  startsAt    DateTime
+  durationMin Int          @default(60)
+  capacity    Int          @default(0) // 0 は上限なし
+  place       String       @default("") // 参加する人だけに見せる（URLや場所）
+  note        String       @default("")
+  cancelledAt DateTime?
+  createdAt   DateTime     @default(now())
+  entries     EventEntry[]
+}
+
+model EventEntry {
+  id        String   @id @default(cuid())
+  eventId   String
+  event     Event    @relation(fields: [eventId], references: [id])
+  clientId  String
+  client    User     @relation(fields: [clientId], references: [id])
+  createdAt DateTime @default(now())
+
+  @@unique([eventId, clientId])
 }

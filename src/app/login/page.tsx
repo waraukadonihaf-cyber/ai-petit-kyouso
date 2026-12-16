@@ -6,7 +6,7 @@ export default async function LoginPage() {
   const user = await currentUser();
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-6 p-6">
-      <h1 className="text-xl font-bold">AIプチ教祖（仮）</h1>
+      <Link href="/" className="text-xl font-bold">AIプチ教祖（仮）</Link>
       {user ? (
         <div className="card space-y-3">
           <p className="text-sm">{user.name} さんとしてログインしています。</p>
