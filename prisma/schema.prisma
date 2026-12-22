@@ -135,6 +135,19 @@ model Message {
   createdAt DateTime @default(now())
 
   holdItem HoldItem? @relation("HoldSource")
+  voice    VoiceClip?
+}
+
+// 先生の音声メッセージ。文字起こしは Message.body に入れる。
+// 音声は重いので別の表に分け、再生するときだけ読む
+model VoiceClip {
+  id          String   @id @default(cuid())
+  messageId   String   @unique
+  message     Message  @relation(fields: [messageId], references: [id])
+  mimeType    String
+  durationSec Int
+  data        Bytes
+  createdAt   DateTime @default(now())
 }
 
 model HoldItem {

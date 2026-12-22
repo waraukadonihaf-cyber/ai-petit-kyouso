@@ -4,6 +4,10 @@ import { prisma } from "@/lib/db";
 import { requireSalonUser } from "@/lib/auth";
 import { choiceLabel, fmtDate, reasonColor, reasonLabel } from "@/lib/labels";
 import { DAY_MS, daysAgo, now } from "@/lib/time";
+import { VOICE_ONLY_TEXT } from "@/lib/voice";
+import { serverTranscription } from "@/lib/transcribe";
+import { VoicePlayer } from "@/components/VoicePlayer";
+import { VoiceRecorder } from "@/components/VoiceRecorder";
 import { addNote, saveProfile, sendDirect } from "../actions";
 import { reissueClientLink } from "../../invites/actions";
 import { LinkForm } from "@/components/LinkForm";
@@ -14,7 +18,7 @@ export default async function ClientCard({ params }: PageProps<"/s/clients/[id]"
   const client = await prisma.user.findFirst({
     where: { id, salonId: me.salonId, role: "CLIENT" },
     include: {
-      messages: { orderBy: { createdAt: "asc" } },
+      messages: { orderBy: { createdAt: "asc" }, include: { voice: { select: { durationSec: true } } } },
       notesAbout: { orderBy: { createdAt: "desc" }, include: { author: true } },
       holdItems: { orderBy: { createdAt: "desc" }, take: 20, include: { approvalLog: true } },
     },
@@ -127,7 +131,8 @@ export default async function ClientCard({ params }: PageProps<"/s/clients/[id]"
                   m.sender === "CLIENT" ? "bg-stone-100" : m.sender === "SYSTEM" ? "bg-red-50 text-red-900" : "bg-teal-50"
                 }`}
               >
-                {m.body}
+                {m.voice && <VoicePlayer messageId={m.id} durationSec={m.voice.durationSec} hasText={m.body !== VOICE_ONLY_TEXT} />}
+                {!(m.voice && m.body === VOICE_ONLY_TEXT) && m.body}
                 <p className="mt-1 text-[10px] text-stone-500">
                   {m.sender === "CLIENT" ? "相談者" : m.sender === "SYSTEM" ? "自動の案内" : m.sender === "AI" ? "分身（自動）" : "先生"}・
                   {fmtDate(m.createdAt)}
@@ -141,6 +146,7 @@ export default async function ClientCard({ params }: PageProps<"/s/clients/[id]"
           <textarea name="body" rows={2} className="input" placeholder="先生から直接メッセージを送る" />
           <button className="btn-primary shrink-0">送る</button>
         </form>
+        <VoiceRecorder clientId={client.id} serverTranscription={serverTranscription()} />
       </section>
     </div>
   );
