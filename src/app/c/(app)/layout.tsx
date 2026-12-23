@@ -14,6 +14,7 @@ export default async function ClientLayout({ children }: { children: React.React
         <nav className="flex gap-3 text-sm">
           <Link href="/c">ホーム</Link>
           <Link href="/c/chat">相談</Link>
+          <Link href="/account">設定</Link>
         </nav>
       </header>
       <div className="flex flex-1 flex-col p-4">{children}</div>

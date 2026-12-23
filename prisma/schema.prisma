@@ -73,6 +73,10 @@ model User {
   salon     Salon?   @relation(fields: [salonId], references: [id])
   createdAt DateTime @default(now())
 
+  // ログイン（決まったURL /login から入るため）
+  loginId      String? @unique // 本人が決めるID（小文字にそろえて保存）
+  passwordHash String? // scrypt
+
   // 相談者だけが使う項目
   concern         String  @default("") // いまの悩み
   goal            String  @default("") // 本人が決めた目標
@@ -131,6 +135,19 @@ model Message {
   createdAt DateTime @default(now())
 
   holdItem HoldItem? @relation("HoldSource")
+  voice    VoiceClip?
+}
+
+// 先生の音声メッセージ。文字起こしは Message.body に入れる。
+// 音声は重いので別の表に分け、再生するときだけ読む
+model VoiceClip {
+  id          String   @id @default(cuid())
+  messageId   String   @unique
+  message     Message  @relation(fields: [messageId], references: [id])
+  mimeType    String
+  durationSec Int
+  data        Bytes
+  createdAt   DateTime @default(now())
 }
 
 model HoldItem {

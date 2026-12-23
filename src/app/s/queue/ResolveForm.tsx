@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState } from "react";
+import { VoiceRecorder } from "@/components/VoiceRecorder";
 import { resolveAction } from "./actions";
 
 type Mode = "EDIT_SEND" | "OWN" | "INVITE_SESSION" | null;
@@ -10,15 +11,21 @@ export function ResolveForm({
   draft,
   inviteText,
   noDraft,
+  clientId,
+  serverTranscription,
 }: {
   holdItemId: string;
   draft: string;
   inviteText: string;
   noDraft: boolean;
+  clientId: string;
+  serverTranscription: boolean;
 }) {
   const [state, action, pending] = useActionState(resolveAction, {});
   const [mode, setMode] = useState<Mode>(noDraft ? "OWN" : null);
   const [text, setText] = useState("");
+  const [voice, setVoice] = useState(false);
+  const [shownAt] = useState(() => Date.now());
   const openedAt = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (openedAt.current) openedAt.current.value = String(Date.now());
@@ -27,6 +34,17 @@ export function ResolveForm({
   function pick(m: Mode) {
     setMode(m);
     setText(m === "EDIT_SEND" ? draft : m === "INVITE_SESSION" ? inviteText : "");
+  }
+
+  if (voice) {
+    return (
+      <div className="space-y-2">
+        <VoiceRecorder clientId={clientId} holdItemId={holdItemId} openedAt={shownAt} serverTranscription={serverTranscription} />
+        <button type="button" className="text-sm text-stone-600 underline" onClick={() => setVoice(false)}>
+          声で返信するのをやめる
+        </button>
+      </div>
+    );
   }
 
   return (
@@ -73,12 +91,20 @@ export function ResolveForm({
           <button type="button" className="btn-secondary" onClick={() => pick("INVITE_SESSION")}>
             個別セッションに誘う
           </button>
+          <button type="button" className="btn-secondary" onClick={() => setVoice(true)}>
+            声で返信する
+          </button>
         </div>
       ) : (
         <div className="flex flex-wrap gap-2">
           <button className="btn-primary" disabled={pending}>
             {pending ? "送信中…" : "この内容で送る"}
           </button>
+          {mode === "OWN" && (
+            <button type="button" className="btn-secondary" onClick={() => setVoice(true)}>
+              声で返信する
+            </button>
+          )}
           {!noDraft && (
             <button type="button" className="btn-secondary" onClick={() => setMode(null)}>
               もどる

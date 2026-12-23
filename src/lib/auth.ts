@@ -62,14 +62,19 @@ export async function currentUser(): Promise<User | null> {
 /** 役割が合わなければログイン画面へ。先生・相談者は必ずサロンに属する */
 export async function requireRole(...roles: Role[]): Promise<User & { salonId: string | null }> {
   const user = await currentUser();
-  if (!user || !roles.includes(user.role)) redirect("/login");
+  if (!user || !roles.includes(user.role)) redirect(loginPathFor(roles[0]));
   return user;
 }
 
 export async function requireSalonUser(...roles: Role[]): Promise<User & { salonId: string }> {
   const user = await requireRole(...roles);
-  if (!user.salonId) redirect("/login");
+  if (!user.salonId) redirect(loginPathFor(roles[0]));
   return user as User & { salonId: string };
+}
+
+/** 役割ごとの、決まったログイン画面 */
+export function loginPathFor(role: Role): string {
+  return role === "OPS" ? "/login/unei" : role === "SUPPORTER" ? "/login/sensei" : "/login";
 }
 
 export function homeFor(role: Role): string {
