@@ -1,14 +1,16 @@
 import { prisma } from "@/lib/db";
 import { requireSalonUser } from "@/lib/auth";
 import { fmtDate } from "@/lib/labels";
+import { VOICE_ONLY_TEXT } from "@/lib/voice";
 import { ChatForm } from "./ChatForm";
 import { AutoRefresh } from "./AutoRefresh";
+import { VoicePlayer } from "@/components/VoicePlayer";
 
 export default async function ChatPage() {
   const me = await requireSalonUser("CLIENT");
   const [salon, messages, pending] = await Promise.all([
     prisma.salon.findUniqueOrThrow({ where: { id: me.salonId } }),
-    prisma.message.findMany({ where: { clientId: me.id }, orderBy: { createdAt: "asc" }, take: 200 }),
+    prisma.message.findMany({ where: { clientId: me.id }, orderBy: { createdAt: "asc" }, take: 200, include: { voice: { select: { durationSec: true } } } }),
     prisma.holdItem.count({ where: { clientId: me.id, status: "PENDING" } }),
   ]);
 
@@ -35,10 +37,11 @@ export default async function ChatPage() {
                     {m.sender === "SYSTEM" ? "大切なお知らせ" : salon.supporterName}
                   </p>
                 )}
-                {m.body}
+                {m.voice && <VoicePlayer messageId={m.id} durationSec={m.voice.durationSec} hasText={m.body !== VOICE_ONLY_TEXT} />}
+                {!(m.voice && m.body === VOICE_ONLY_TEXT) && m.body}
                 <p className={`mt-1 text-[10px] ${mine ? "text-teal-100" : "text-stone-400"}`}>
                   {fmtDate(m.createdAt)}
-                  {!mine && m.sender !== "SYSTEM" && salon.showAiNote && "・AIの補助あり"}
+                  {!mine && m.sender !== "SYSTEM" && !m.voice && salon.showAiNote && "・AIの補助あり"}
                 </p>
               </div>
             </div>

@@ -72,6 +72,18 @@ describe.skipIf(!enabled)("相談から承認までの流れ", () => {
     expect(ex[0].note).toBe("かたかった");
   });
 
+  it("声で返信すると、音声と文字起こしが届き、承認ログに残る", async () => {
+    const hold = await handleClientMessage(clientId, "声が聞きたいです");
+    const voice = { mimeType: "audio/webm", durationSec: 7, data: new Uint8Array([1, 2, 3]) };
+    await resolveHold({ holdItemId: hold!.id, actorId: supporterId, salonId, choice: "OWN", text: "大丈夫ですよ", voice });
+    const msg = await prisma.message.findFirstOrThrow({ where: { clientId, voice: { isNot: null } }, include: { voice: true } });
+    expect(msg.body).toBe("大丈夫ですよ");
+    expect(msg.voice?.durationSec).toBe(7);
+    expect(Array.from(msg.voice!.data)).toEqual([1, 2, 3]);
+    const log = await prisma.approvalLog.findUniqueOrThrow({ where: { holdItemId: hold!.id } });
+    expect(log.sentText).toBe("大丈夫ですよ");
+  });
+
   it("全件確認をオフにし、自律レベル3なら自動で送る", async () => {
     await prisma.salon.update({ where: { id: salonId }, data: { phase1HoldAll: false } });
     await prisma.belief.updateMany({ where: { salonId }, data: { autonomy: 3 } });

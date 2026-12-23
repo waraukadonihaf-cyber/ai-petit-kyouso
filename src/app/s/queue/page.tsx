@@ -3,6 +3,7 @@ import type { HoldReason } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { requireSalonUser } from "@/lib/auth";
 import { fmtDate, levelLabel, reasonColor, reasonLabel } from "@/lib/labels";
+import { serverTranscription } from "@/lib/transcribe";
 import { ResolveForm } from "./ResolveForm";
 
 const FILTERS: (HoldReason | "ALL")[] = ["ALL", "CAUTION", "DIRECT", "NEW_BELIEF", "REVIEW", "NONE"];
@@ -140,6 +141,8 @@ export default async function QueuePage({ searchParams }: PageProps<"/s/queue">)
                 draft={selected.draft}
                 inviteText={salon.sessionInviteText}
                 noDraft={!selected.draft}
+                clientId={selected.clientId}
+                serverTranscription={serverTranscription()}
               />
             ) : (
               <p className="text-sm text-stone-500">この相談は対応済みです。</p>

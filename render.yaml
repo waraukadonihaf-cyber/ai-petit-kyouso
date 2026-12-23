@@ -25,6 +25,8 @@ services:
         sync: false # 公開URL（例：https://ai-petit-kyouso.onrender.com）
       - key: ANTHROPIC_API_KEY
         sync: false # 入れるまでは仮のAIで動く
+      - key: OPENAI_API_KEY
+        sync: false # 音声の文字起こし用。空でもよい
       - key: ANTHROPIC_MODEL
         value: claude-opus-5-5
       - key: OPERATOR_NOTIFY_WEBHOOK_URL
