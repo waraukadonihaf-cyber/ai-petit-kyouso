@@ -22,9 +22,10 @@ export async function LoginScreen({ role }: { role: Role }) {
   return (
     <div className={`flex flex-1 flex-col bg-canvas text-gray-900 ${role === "CLIENT" ? "" : "theme-staff"}`}>
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-6 p-6">
+      {role === "CLIENT" && <div aria-hidden className="bg-orb h-28 w-28" />}
       <div>
         <p className="text-sm text-gray-500">AIプチ教祖（仮）</p>
-        <h1 className={role === "CLIENT" ? "font-serif text-3xl font-black" : "text-2xl font-bold"}>{TITLE[role]}</h1>
+        <h1 className={role === "CLIENT" ? "headline text-3xl" : "text-2xl font-bold"}>{TITLE[role]}</h1>
       </div>
       {user ? (
         <div className="card space-y-3">
