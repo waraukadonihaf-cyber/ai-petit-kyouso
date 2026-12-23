@@ -109,6 +109,7 @@ model User {
   tokensFor    LoginToken[]  @relation("TokenUser")
   tokensMade   LoginToken[]  @relation("TokenCreator")
   workEntries  WorkEntry[]   @relation("WorkClient")
+  dailyDigests DailyDigest[]
   eventEntries EventEntry[]
 }
 
@@ -155,6 +156,20 @@ model Message {
 
   holdItem HoldItem? @relation("HoldSource")
   voice    VoiceClip?
+}
+
+// 先生から届いた言葉の、一日ごとのまとめ（AIが作る）。もとのメッセージは Message にある
+model DailyDigest {
+  id        String   @id @default(cuid())
+  clientId  String
+  client    User     @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  day       String // 日本時間の日付（例：2026-12-23）
+  quote     String // その日のメッセージから、そのまま抜き出した一文
+  points    String[] // 要約（1〜3行）。AIが断ったときは空
+  sourceKey String // どのメッセージから作ったか。あとから届いたら作り直す
+  updatedAt DateTime @updatedAt
+
+  @@unique([clientId, day])
 }
 
 // 先生の音声メッセージ。文字起こしは Message.body に入れる。
