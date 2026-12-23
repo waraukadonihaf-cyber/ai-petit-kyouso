@@ -2,29 +2,34 @@
 
 /*
  * 色はここだけで決める。
- * 何も付けなければ相談者側（夜とオレンジ）、.theme-staff を付けた中は先生・運営側（白と青）になる。
+ * 何も付けなければ相談者側（白っぽい地に、にじんで混ざる色）、.theme-staff を付けた中は先生・運営側（白と青）になる。
  */
 @theme {
-  --font-serif: "Noto Serif JP Variable", "Hiragino Mincho ProN", "Yu Mincho", serif;
+  --font-weight-bold: 500;
+  --radius-card: 1.75rem;
 
-  --color-canvas: #fffaf5;
-  --color-night: #0b0d1a;
-  --color-fill: #ff8a4c;
-  --color-fill-hover: #f97a37;
-  --color-on-fill: #1a0f08;
-  --color-brand-50: #fff3ea;
-  --color-brand-100: #ffe4d3;
-  --color-brand-200: #ffcdb0;
-  --color-brand-400: #ffb07f;
-  --color-brand-500: #ff8a4c;
-  --color-brand-600: #d9601f;
-  --color-brand-700: #ad450d;
-  --color-brand-800: #8f3a0c;
-  --color-brand-900: #6b2c0b;
-  --color-brand-950: #3a1806;
+  --color-canvas: #f6f5f3;
+  --color-line: transparent;
+  --color-fill: #17181c;
+  --color-fill-hover: #33353d;
+  --color-on-fill: #ffffff;
+  --color-brand-50: #fff4ec;
+  --color-brand-100: #ffe6d6;
+  --color-brand-200: #ffd3b8;
+  --color-brand-400: #ffab80;
+  --color-brand-500: #ff7d4d;
+  --color-brand-600: #d9551f;
+  --color-brand-700: #a8420f;
+  --color-brand-800: #8a370d;
+  --color-brand-900: #672a0b;
+  --color-brand-950: #371706;
 }
 
 .theme-staff {
+  font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP Variable", "Yu Gothic", Meiryo, sans-serif;
+  --font-weight-bold: 700;
+  --radius-card: 0.75rem;
+  --color-line: var(--color-gray-200);
   --color-canvas: #ffffff;
   --color-fill: #2a74c4;
   --color-fill-hover: #1f62ab;
@@ -51,7 +56,7 @@ html {
 }
 
 body {
-  font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", Meiryo, sans-serif;
+  font-family: "Noto Sans JP Variable", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, sans-serif;
 }
 
 @utility btn {
@@ -70,7 +75,7 @@ body {
   @apply btn border border-red-300 bg-white text-red-700 hover:bg-red-50;
 }
 @utility card {
-  @apply rounded-xl border border-gray-200 bg-white p-4 shadow-xs;
+  @apply rounded-card border border-line bg-white p-4 shadow-xs;
 }
 @utility input {
   @apply w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-base focus:border-brand-600 focus:outline-none sm:text-sm;
@@ -86,15 +91,82 @@ body {
   word-break: auto-phrase;
   text-wrap: pretty;
 }
-/* 相談者側の、夜の背景 */
-@utility bg-night-glow {
-  background: radial-gradient(420px 330px at 100% 0, #5a3026, var(--color-night) 75%);
+/* 相談者側の見出し。太くせず、字間をつめて大きく見せる */
+@utility headline {
+  font-weight: 500;
+  letter-spacing: -0.035em;
+  font-feature-settings: "palt";
+}
+/* 相談者側の、にじんで混ざる色（1枚目は紙のようなざらつき） */
+@utility bg-mesh {
+  background-color: #ffab86;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E"), radial-gradient(70% 58% at 0% 104%, #a4c1ff 12%, transparent),
+    radial-gradient(75% 62% at 104% 82%, #ff9cba 20%, transparent), radial-gradient(68% 75% at 104% -5%, #ffcb74 20%, transparent),
+    radial-gradient(95% 90% at 0% 10%, #ff7040 15%, transparent);
+  background-blend-mode: overlay, normal, normal, normal, normal;
+}
+@utility bg-mesh-cool {
+  background-color: #c6d6ff;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E"), radial-gradient(70% 90% at 100% 10%, #ffc4b4, transparent),
+    radial-gradient(80% 90% at 0% 0%, #8fb2ff, transparent), radial-gradient(70% 70% at 60% 100%, #e6eeff, transparent);
+  background-blend-mode: overlay, normal, normal, normal, normal;
+}
+@utility bg-orb {
+  background-color: #ff7a4a;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E"), radial-gradient(62% 48% at 38% 104%, #a7c3ff 35%, transparent),
+    radial-gradient(58% 64% at 104% 55%, #ffa4c6 38%, transparent), radial-gradient(72% 66% at 22% 22%, #ffd08a 30%, transparent);
+  background-blend-mode: overlay, normal, normal, normal, normal;
+  border-radius: 9999px;
+  box-shadow: 0 30px 70px rgb(255 138 90 / 0.27);
+}
+/* 画面に浮かぶ、すりガラスのボタンやメニュー */
+@utility glass {
+  border: 1px solid rgb(255 255 255 / 0.85);
+  background: rgb(255 255 255 / 0.74);
+  backdrop-filter: blur(22px) saturate(1.5);
+  box-shadow: 0 10px 34px rgb(26 26 42 / 0.12);
 }
 /* 先生・運営側の、青いグラデーション */
 @utility bg-sky-glow {
   background:
     radial-gradient(420px 320px at 100% 0, rgb(255 255 255 / 0.22), transparent 70%),
     linear-gradient(155deg, #1a5fae, #2f7fc9 55%, #4f9fc4);
+}
+
+/* 気持ちのスライダー */
+.mood-range {
+  display: block;
+  width: 100%;
+  height: 44px;
+  appearance: none;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, #8fa3c8, #b9c4e6, #ffd3b0, #ffb27a, #ff8f5e);
+  cursor: pointer;
+  touch-action: pan-y;
+}
+.mood-range:focus-visible {
+  outline: 2px solid var(--color-fill);
+  outline-offset: 3px;
+}
+.mood-range::-webkit-slider-thumb {
+  appearance: none;
+  width: 36px;
+  height: 36px;
+  margin: 0 4px;
+  border-radius: 9999px;
+  background: #fff;
+  box-shadow: 0 3px 10px rgb(0 0 0 / 0.22);
+}
+.mood-range::-moz-range-thumb {
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 9999px;
+  background: #fff;
+  box-shadow: 0 3px 10px rgb(0 0 0 / 0.22);
 }
 
 @keyframes voice-bar {

@@ -12,7 +12,7 @@ export default function StartPage() {
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="font-serif text-3xl font-black">かんたん悩み診断</h1>
+        <h1 className="headline text-3xl">かんたん悩み診断</h1>
         <p className="mt-1 text-sm text-gray-600">5つの質問に答えると、最初の相談がスムーズになります。答えは先生だけが見ます。</p>
       </div>
       <form action={saveDiagnosis} className="space-y-4">

@@ -3,8 +3,8 @@ import { currentUser, homeFor } from "@/lib/auth";
 import { publicSalons } from "@/lib/publicSalons";
 import { CATEGORIES, POPULAR_WORDS, matchSalon } from "@/lib/platform";
 import { Icon } from "@/components/Icons";
-import { NightScene } from "@/components/NightScene";
 import { SalonFace } from "@/components/SalonFace";
+import { TalkLink } from "@/components/TalkLink";
 import { WhatYouGet } from "@/components/WhatYouGet";
 
 /** 「いま、いちばん近いのはどれ？」に並べる心の声。選ぶと、そのカテゴリーの先生を出す */
@@ -29,33 +29,27 @@ export default async function Top({ searchParams }: PageProps<"/">) {
 
   return (
     <div className="flex flex-1 flex-col">
-      <section className="relative overflow-hidden bg-night text-white">
-        <NightScene className="absolute inset-x-0 bottom-0 h-[62%] w-full overflow-visible md:left-auto md:h-4/5 md:w-auto lg:h-full" />
-        <div className="absolute inset-x-0 bottom-0 h-72 bg-gradient-to-t from-night from-45% to-transparent md:hidden" />
-        <div className="relative mx-auto flex min-h-[calc(100svh-1px)] max-w-5xl flex-col px-5 md:min-h-[680px]">
-          <header className="flex items-center justify-between py-5 text-sm font-bold">
+      <section className="relative overflow-hidden">
+        <div aria-hidden className="bg-orb absolute left-[23.5%] top-20 aspect-square w-[min(87vw,26rem)] md:left-auto md:right-[-4rem] md:top-24 md:w-[34rem] lg:right-[6%]" />
+        <div className="relative mx-auto flex min-h-[calc(100svh-1px)] max-w-5xl flex-col px-4 md:min-h-[720px] md:px-5">
+          <header className="flex items-center justify-between px-1 py-6 text-sm font-medium">
             <Link href="/">AIプチ教祖（仮）</Link>
             {user ? <Link href={homeFor(user.role)}>マイページへ</Link> : <Link href="/login">ログイン</Link>}
           </header>
-          <div className="pt-6 md:pt-20">
-            <p className="text-sm font-bold text-brand-400">午前2時14分</p>
-            <h1 className="mt-3 font-serif text-[min(14.5vw,3.75rem)] font-black leading-tight tracking-tight md:text-7xl md:leading-tight">
-              夫の不倫、
+          <div className="mt-auto pt-[min(80vw,24rem)] md:mb-auto md:pt-0">
+            <h1 className="headline px-1 text-[min(13vw,3.5rem)] leading-[1.28] md:text-7xl md:leading-[1.28]">
+              「大丈夫」って
               <br />
-              まだ誰にも
+              言うの、
               <br />
-              言えてない。
+              今日はお休み。
             </h1>
-          </div>
-          <div className="mt-auto pb-8 pt-72 md:mt-10 md:max-w-sm md:pb-20 md:pt-0">
-            <p className="mb-4 font-bold leading-relaxed">
+            <p className="mt-4 px-1 text-[15px] leading-relaxed md:text-base">
               今日の気持ちを話すと、
               <br />
               先生が目を通した返事が届く。
             </p>
-            <a href={talkHref} className="btn-primary h-14 w-full text-base">
-              今日の気持ちを話す
-            </a>
+            <TalkLink href={talkHref} className="mb-7 mt-8 md:max-w-md" />
           </div>
         </div>
       </section>
@@ -63,7 +57,7 @@ export default async function Top({ searchParams }: PageProps<"/">) {
       {searching && (
         <section id="results" className="mx-auto w-full max-w-5xl scroll-mt-4 space-y-5 px-5 pt-14">
           <div className="flex items-end justify-between gap-3">
-            <h2 className="phrase font-serif text-2xl font-black leading-snug">「{cat || q}」に寄りそう先生</h2>
+            <h2 className="phrase headline text-2xl leading-snug">「{cat || q}」に寄りそう先生</h2>
             <Link href="/" className="shrink-0 text-sm text-brand-700 underline">
               条件をはずす
             </Link>
@@ -77,17 +71,17 @@ export default async function Top({ searchParams }: PageProps<"/">) {
       )}
 
       <section id="voices" className="mx-auto w-full max-w-5xl scroll-mt-4 px-5 py-14 md:py-20">
-        <h2 className="mb-6 font-serif text-3xl font-black leading-snug md:text-4xl md:leading-snug">
+        <h2 className="mb-6 headline text-3xl leading-snug md:text-4xl md:leading-snug">
           いま、いちばん
           <br />
           近いのはどれ？
         </h2>
-        <ul className="border-b-2 border-gray-900">
+        <ul className="border-b border-gray-900/15">
           {VOICES.map((v) => (
-            <li key={v.category} className="border-t-2 border-gray-900">
+            <li key={v.category} className="border-t border-gray-900/15">
               <Link href={`/?cat=${encodeURIComponent(v.category)}#results`} className="flex items-center gap-3 py-4 hover:text-brand-700">
                 <span className="flex-1">
-                  <span className="phrase block font-serif text-xl font-bold leading-relaxed">{v.text}</span>
+                  <span className="phrase block headline text-xl leading-relaxed">{v.text}</span>
                   <span className="text-xs font-bold text-brand-700">{v.category}</span>
                 </span>
                 <Icon name="next" />
@@ -122,7 +116,7 @@ export default async function Top({ searchParams }: PageProps<"/">) {
       <main className="mx-auto w-full max-w-5xl space-y-14 px-5 py-14 md:py-20">
         {!searching && (
           <section className="space-y-5">
-            <h2 className="font-serif text-3xl font-black leading-snug md:text-4xl md:leading-snug">
+            <h2 className="headline text-3xl leading-snug md:text-4xl md:leading-snug">
               同じ道を歩いてきた
               <br className="sm:hidden" />
               先生がいます。
@@ -142,8 +136,8 @@ export default async function Top({ searchParams }: PageProps<"/">) {
           </section>
         )}
 
-        <section className="rounded-3xl bg-fill p-7 text-on-fill md:p-10">
-          <p className="phrase font-serif text-2xl font-black leading-snug">あなたの手が届く範囲を、もっと広く。</p>
+        <section className="bg-mesh rounded-card p-7 md:p-10">
+          <p className="phrase headline text-2xl leading-snug">あなたの手が届く範囲を、もっと広く。</p>
           <p className="mt-2 text-sm">先生として始めたい方は、運営までご連絡ください。（いまはテスト中のため招待制です）</p>
         </section>
       </main>
@@ -155,7 +149,7 @@ type SalonCard = Awaited<ReturnType<typeof publicSalons>>[number];
 
 function Chip({ href, children }: { href: string; children: React.ReactNode }) {
   return (
-    <Link href={href} className="rounded-full bg-brand-100 px-4 py-2 text-sm font-bold text-gray-900 hover:bg-brand-200">
+    <Link href={href} className="rounded-full bg-white px-4 py-2.5 text-sm font-medium text-gray-900 hover:bg-brand-100">
       {children}
     </Link>
   );
@@ -165,11 +159,11 @@ function SalonGrid({ salons }: { salons: SalonCard[] }) {
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {salons.map((s) => (
-        <Link key={s.id} href={`/t/${s.id}`} className="group relative block aspect-[4/5] overflow-hidden rounded-3xl bg-night">
+        <Link key={s.id} href={`/t/${s.id}`} className="group relative block aspect-[4/5] overflow-hidden rounded-card bg-gray-200">
           <SalonFace salon={s} className="h-full w-full transition group-hover:scale-[1.02]" textClass="text-[9rem]" />
           {s.category && <span className="badge absolute left-4 top-4 bg-white text-gray-900">{s.category}</span>}
           <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/55 to-transparent p-5 pt-20 text-white">
-            <p className="font-serif text-2xl font-black">{s.supporterName}</p>
+            <p className="headline text-2xl">{s.supporterName}</p>
             <p className="phrase mt-1 text-sm leading-relaxed">{s.catchphrase || s.name}</p>
             <p className="mt-2 text-xs text-white/80">参加者 {s.members}人</p>
           </div>
@@ -183,12 +177,12 @@ function SalonList({ title, salons, ranked }: { title: string; salons: SalonCard
   const List = ranked ? "ol" : "ul";
   return (
     <div>
-      <h2 className="mb-3 font-serif text-2xl font-black">{title}</h2>
+      <h2 className="mb-3 headline text-2xl">{title}</h2>
       <List className="space-y-1">
         {salons.map((s, i) => (
           <li key={s.id}>
             <Link href={`/t/${s.id}`} className="flex items-center gap-4 rounded-2xl py-2 hover:text-brand-700">
-              {ranked && <span className="w-5 text-center font-serif text-xl font-black text-brand-700">{i + 1}</span>}
+              {ranked && <span className="w-5 text-center headline text-xl text-brand-700">{i + 1}</span>}
               <SalonFace salon={s} className="h-16 w-16 rounded-2xl" textClass="text-2xl" />
               <span className="flex-1">
                 <span className="block font-bold">{ranked ? s.supporterName : s.name}</span>

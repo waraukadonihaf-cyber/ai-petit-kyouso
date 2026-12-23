@@ -27,7 +27,7 @@ export default async function ChatPage() {
       </div>
       <div className="flex-1 space-y-4">
         {messages.length === 0 && (
-          <p className="phrase rounded-2xl bg-white p-5 font-serif text-lg font-bold leading-relaxed">
+          <p className="phrase rounded-card bg-white p-6 headline text-lg leading-relaxed">
             どんなことでも、あなたの言葉で書いてください。{salon.supporterName}の考え方で返信します。
           </p>
         )}
@@ -37,7 +37,7 @@ export default async function ChatPage() {
             <div key={m.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
               <div
                 className={`max-w-[85%] whitespace-pre-wrap rounded-3xl px-5 py-3 text-[15px] leading-relaxed ${
-                  mine ? "rounded-br-md bg-fill text-on-fill" : m.sender === "SYSTEM" ? "border border-red-200 bg-red-50 text-red-900" : "rounded-tl-md bg-white shadow-xs"
+                  mine ? "rounded-br-md bg-brand-200 text-gray-900" : m.sender === "SYSTEM" ? "border border-red-200 bg-red-50 text-red-900" : "rounded-tl-md bg-white shadow-xs"
                 }`}
               >
                 {!mine && (
@@ -47,7 +47,7 @@ export default async function ChatPage() {
                 )}
                 {m.voice && <VoicePlayer messageId={m.id} durationSec={m.voice.durationSec} hasText={m.body !== VOICE_ONLY_TEXT} />}
                 {!(m.voice && m.body === VOICE_ONLY_TEXT) && m.body}
-                <p className={`mt-1 text-[10px] ${mine ? "opacity-70" : "text-gray-500"}`}>
+                <p className={`mt-1 text-[10px] ${mine ? "text-gray-700" : "text-gray-500"}`}>
                   {fmtDate(m.createdAt)}
                   {!mine && m.sender !== "SYSTEM" && !m.voice && salon.showAiNote && "・AIの補助あり"}
                 </p>
@@ -59,7 +59,7 @@ export default async function ChatPage() {
           <p className="text-center text-xs text-gray-500">{salon.supporterName}が確認中です。返信までしばらくお待ちください。</p>
         )}
       </div>
-      <div className="sticky bottom-14 bg-canvas py-3">
+      <div className="sticky bottom-20 bg-canvas py-3">
         <ChatForm />
       </div>
     </div>

@@ -26,7 +26,7 @@ export default async function InvitePage({ params, searchParams }: PageProps<"/c
         <>
           <div>
             <p className="text-sm text-gray-500">ようこそ</p>
-            <h1 className="font-serif text-3xl font-black">{row.salon!.name}</h1>
+            <h1 className="headline text-3xl">{row.salon!.name}</h1>
             <p className="mt-2 text-sm text-gray-600">
               ここでは、{row.salon!.supporterName}の考え方で、今日の気持ちを話せます。まずは呼ばれたい名前を教えてください。
             </p>

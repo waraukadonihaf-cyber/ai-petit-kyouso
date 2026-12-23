@@ -18,7 +18,7 @@ export function SalonFace({
     );
   }
   return (
-    <span className={`flex shrink-0 items-center justify-center bg-gradient-to-br from-brand-200 to-brand-400 font-serif font-bold text-brand-950 ${textClass} ${className}`}>
+    <span className={`flex shrink-0 items-center justify-center bg-mesh font-medium text-gray-900 ${textClass} ${className}`}>
       {salon.supporterName.slice(0, 1)}
     </span>
   );

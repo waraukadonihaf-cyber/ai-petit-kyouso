@@ -39,16 +39,16 @@ export default async function RecordsPage() {
   ].sort((a, b) => b.at.getTime() - a.at.getTime());
 
   const color: Record<Item["kind"], string> = {
-    consult: "border-l-gray-400",
-    reply: "border-l-brand-600",
-    work: "border-l-amber-500",
-    event: "border-l-violet-500",
+    consult: "bg-gray-400",
+    reply: "bg-brand-500",
+    work: "bg-[#ffc46b]",
+    event: "bg-[#8fb2ff]",
   };
 
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="font-serif text-3xl font-black">記録帳</h1>
+        <h1 className="headline text-3xl">記録帳</h1>
         <p className="mt-1 text-sm text-gray-600">相談、ワークの答え、{salon.supporterName}と会った日が残ります。あなたと{salon.supporterName}だけが見られます。</p>
       </div>
       {items.length === 0 ? (
@@ -56,8 +56,9 @@ export default async function RecordsPage() {
       ) : (
         <ul className="space-y-3">
           {items.map((it, i) => (
-            <li key={i} className={`card border-l-4 ${color[it.kind]} space-y-1`}>
-              <p className="text-xs text-gray-500">
+            <li key={i} className={`card space-y-1 px-6 py-5`}>
+              <p className="flex items-center gap-2 text-xs text-gray-600">
+                <span aria-hidden className={`h-2.5 w-2.5 rounded-full ${color[it.kind]}`} />
                 {fmtDate(it.at)}・{it.title}
               </p>
               <p className="whitespace-pre-wrap text-sm leading-relaxed">{it.body}</p>
