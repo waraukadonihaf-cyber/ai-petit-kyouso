@@ -16,15 +16,15 @@ export default async function ClientLayout({ children }: { children: React.React
   return (
     <div className="mx-auto flex w-full max-w-lg flex-1 flex-col">
       <header className="flex items-center justify-between px-5 py-4">
-        <Link href="/c" className="font-serif text-lg font-black">
+        <Link href="/c" className="font-medium">
           {salon.name}
         </Link>
-        <Link href="/account" className="text-sm text-gray-600">
+        <Link href="/account" className="text-sm">
           設定
         </Link>
       </header>
-      <div className="flex flex-1 flex-col px-5 pb-28">{children}</div>
-      <BottomNav items={NAV} />
+      <div className="flex flex-1 flex-col px-5 pb-32">{children}</div>
+      <BottomNav items={NAV} floating />
     </div>
   );
 }

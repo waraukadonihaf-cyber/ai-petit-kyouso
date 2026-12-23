@@ -26,7 +26,7 @@ export default async function EventsPage({ searchParams }: PageProps<"/c/events"
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="font-serif text-3xl font-black">{salon.supporterName}に会える</h1>
+        <h1 className="headline text-3xl">{salon.supporterName}に会える</h1>
         <p className="mt-1 text-sm text-gray-600">座談会や個別セッションに申し込めます。</p>
       </div>
       {notice && <p className="rounded-lg bg-brand-50 p-3 text-sm text-brand-900">{notice}</p>}
