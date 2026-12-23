@@ -47,7 +47,7 @@ export default async function ClientCard({ params }: PageProps<"/s/clients/[id]"
       </div>
 
       <details className="card text-sm">
-        <summary className="cursor-pointer font-medium">ログインリンクを出し直す（入れなくなったとき）</summary>
+        <summary className="cursor-pointer font-medium">ログインリンクを出し直す（パスワードを忘れたとき）</summary>
         <div className="mt-3">
           <LinkForm action={reissueClientLink} submitLabel="ログインリンクを出し直す">
             <input type="hidden" name="clientId" value={client.id} />

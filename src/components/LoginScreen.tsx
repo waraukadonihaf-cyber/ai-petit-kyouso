@@ -6,12 +6,13 @@ import { LoginForm } from "./LoginForm";
 
 const TITLE: Record<Role, string> = { CLIENT: "ログイン", SUPPORTER: "先生のログイン", OPS: "運営のログイン" };
 
+/** IDやパスワードを忘れたときの、役割ごとの案内 */
 const FORGOT: Record<Role, React.ReactNode> = {
-  CLIENT: "パスワードを忘れたときは、先生に「ログインリンク」を出し直してもらってください。",
-  SUPPORTER: "パスワードを忘れたときは、運営に「ログインリンク」を出し直してもらってください。",
+  CLIENT: "先生か運営に「ログインリンクを出し直してください」と伝えてください。届いたリンクを開くと、新しいパスワードを決められます。",
+  SUPPORTER: "運営に「ログインリンクを出し直してください」と伝えてください。届いたリンクを開くと、新しいパスワードを決められます。",
   OPS: (
     <>
-      パスワードを忘れたときは <Link href="/setup" className="underline">運営の入り直し</Link> へ。
+      <Link href="/setup" className="font-bold underline">運営の入り直し</Link> から、合言葉と名前で入って決め直せます。ほかの運営にログインリンクを出し直してもらうこともできます。
     </>
   ),
 };
@@ -42,10 +43,11 @@ export async function LoginScreen({ role }: { role: Role }) {
       ) : (
         <>
           <LoginForm role={role} />
-          <div className="space-y-1 text-sm text-gray-500">
-            <p>はじめての方は、届いた招待リンク・ログインリンクから登録してください。</p>
-            <p>{FORGOT[role]}</p>
+          <div className="card space-y-1 text-sm">
+            <h2 className="font-bold">パスワードやIDを忘れたとき</h2>
+            <p className="text-gray-600">{FORGOT[role]}</p>
           </div>
+          <p className="text-sm text-gray-500">はじめての方は、届いた招待リンク・ログインリンクから登録してください。</p>
         </>
       )}
     </main>

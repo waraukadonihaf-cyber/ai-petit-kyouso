@@ -16,5 +16,5 @@ export async function GET(_req: NextRequest, ctx: RouteContext<"/enter/[token]">
   await prisma.loginToken.update({ where: { id: row.id }, data: { usedAt: new Date() } });
   await startSession(row.user.id);
   // リンクで入ったら、IDとパスワードを決める（決め直す）画面へ
-  return NextResponse.redirect(`${baseUrl()}/account${row.user.passwordHash ? "" : "?first=1"}`);
+  return NextResponse.redirect(`${baseUrl()}/account${row.user.passwordHash ? "?reset=1" : "?first=1"}`);
 }

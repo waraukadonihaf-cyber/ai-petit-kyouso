@@ -8,10 +8,10 @@ import { tokenState } from "@/lib/tokens";
 import { LinkForm } from "@/components/LinkForm";
 import { Icon, type IconName } from "@/components/Icons";
 import { logout } from "@/app/login/actions";
+import { LoginLinkList } from "./LoginLinkList";
 import {
   addOperator,
   createSalon,
-  issueLinkFor,
   markNotificationsRead,
   revokeToken,
   saveSafety,
@@ -20,20 +20,20 @@ import {
 
 const MENU: { href: string; label: string; icon: IconName }[] = [
   { href: "#alerts", label: "通知", icon: "bell" },
+  { href: "#links", label: "ログイン・パスワード", icon: "link" },
   { href: "#salons", label: "サロン", icon: "people" },
-  { href: "#links", label: "ログインリンク", icon: "link" },
   { href: "#safety", label: "安全設定", icon: "shield" },
   { href: "#export", label: "承認の記録", icon: "file" },
 ];
 
 export default async function AdminPage() {
   const me = await requireRole("OPS");
-  const [salons, staff, tokens, notifications, safety] = await Promise.all([
+  const [salons, people, tokens, notifications, safety] = await Promise.all([
     prisma.salon.findMany({
       orderBy: { createdAt: "asc" },
       include: { _count: { select: { users: { where: { role: "CLIENT" } } } } },
     }),
-    prisma.user.findMany({ where: { role: { in: ["OPS", "SUPPORTER"] } }, include: { salon: true }, orderBy: { createdAt: "asc" } }),
+    prisma.user.findMany({ include: { salon: true }, orderBy: [{ role: "asc" }, { createdAt: "asc" }] }),
     prisma.loginToken.findMany({
       where: { purpose: "staff" },
       include: { user: true },
@@ -83,7 +83,7 @@ export default async function AdminPage() {
       </section>
       <div className="grid grid-cols-3 gap-3">
         <Stat label="サロン" value={`${salons.length}`} />
-        <Stat label="先生" value={`${staff.filter((u) => u.role === "SUPPORTER").length}名`} />
+        <Stat label="先生" value={`${people.filter((u) => u.role === "SUPPORTER").length}名`} />
         <Stat label="相談者" value={`${salons.reduce((n, s) => n + s._count.users, 0)}名`} />
       </div>
 
@@ -118,6 +118,64 @@ export default async function AdminPage() {
             ))}
           </ul>
         )}
+      </section>
+
+      <section id="links" className="card scroll-mt-4 space-y-4 md:p-6">
+        <h2 className="text-lg font-bold">ログインリンク・パスワードの再設定</h2>
+        <p className="text-sm text-gray-600">
+          パスワードやIDを忘れた人のリンクを出して、LINEなどで本人に送ってください。開くとログインして、新しいパスワードを決める画面になります。リンクを開いた人はその人としてログインするので、本人以外には送らないでください。
+        </p>
+        <LoginLinkList
+          people={people.map((u) => ({ id: u.id, name: u.name, role: u.role, salonName: u.salon?.name ?? "", loginId: u.loginId }))}
+        />
+        <details className="rounded-lg border border-dashed border-gray-300 p-3">
+          <summary className="cursor-pointer text-sm font-medium">＋ 運営を追加する</summary>
+          <div className="mt-3">
+            <LinkForm action={addOperator} submitLabel="追加して、ログインリンクを発行">
+              <div>
+                <label className="label">名前</label>
+                <input name="name" required className="input" />
+              </div>
+            </LinkForm>
+          </div>
+        </details>
+        <details className="rounded-lg border border-dashed border-gray-300 p-3">
+          <summary className="cursor-pointer text-sm font-medium">これまでに出したリンク（無効にする）</summary>
+          <div className="mt-3 overflow-x-auto">
+          <table className="w-full min-w-[480px] text-sm">
+            <thead className="text-left text-xs text-gray-500">
+              <tr>
+                <th className="py-1">相手</th>
+                <th>作成</th>
+                <th>期限</th>
+                <th>状態</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-100">
+              {tokens.map((t) => {
+                const state = tokenState(t);
+                return (
+                  <tr key={t.id}>
+                    <td className="py-1">{t.user?.name}</td>
+                    <td>{fmtDate(t.createdAt)}</td>
+                    <td>{fmtDate(t.expiresAt)}</td>
+                    <td>{state}</td>
+                    <td className="text-right">
+                      {state === "有効" && (
+                        <form action={revokeToken}>
+                          <input type="hidden" name="id" value={t.id} />
+                          <button className="text-xs text-red-700 underline">無効にする</button>
+                        </form>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+          </div>
+        </details>
       </section>
 
       <section id="salons" className="card scroll-mt-4 space-y-4 md:p-6">
@@ -170,67 +228,6 @@ export default async function AdminPage() {
             </LinkForm>
           </div>
         </details>
-      </section>
-
-      <section id="links" className="card scroll-mt-4 space-y-4 md:p-6">
-        <h2 className="text-lg font-bold">ログインリンク（先生・運営）</h2>
-        <LinkForm action={issueLinkFor} submitLabel="ログインリンクを発行">
-          <div>
-            <label className="label">だれのリンク？</label>
-            <select name="userId" className="input">
-              {staff.map((u) => (
-                <option key={u.id} value={u.id}>
-                  {u.name}（{u.role === "OPS" ? "運営" : `先生・${u.salon?.name ?? ""}`}）
-                </option>
-              ))}
-            </select>
-          </div>
-        </LinkForm>
-        <details className="rounded-lg border border-dashed border-gray-300 p-3">
-          <summary className="cursor-pointer text-sm font-medium">＋ 運営を追加する</summary>
-          <div className="mt-3">
-            <LinkForm action={addOperator} submitLabel="追加して、ログインリンクを発行">
-              <div>
-                <label className="label">名前</label>
-                <input name="name" required className="input" />
-              </div>
-            </LinkForm>
-          </div>
-        </details>
-        <div className="overflow-x-auto">
-        <table className="w-full min-w-[480px] text-sm">
-          <thead className="text-left text-xs text-gray-500">
-            <tr>
-              <th className="py-1">相手</th>
-              <th>作成</th>
-              <th>期限</th>
-              <th>状態</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-gray-100">
-            {tokens.map((t) => {
-              const state = tokenState(t);
-              return (
-                <tr key={t.id}>
-                  <td className="py-1">{t.user?.name}</td>
-                  <td>{fmtDate(t.createdAt)}</td>
-                  <td>{fmtDate(t.expiresAt)}</td>
-                  <td>{state}</td>
-                  <td className="text-right">
-                    {state === "有効" && (
-                      <form action={revokeToken}>
-                        <input type="hidden" name="id" value={t.id} />
-                        <button className="text-xs text-red-700 underline">無効にする</button>
-                      </form>
-                    )}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-        </div>
       </section>
 
       <section id="safety" className="card scroll-mt-4 space-y-3 md:p-6">
