@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { hashToken, requireSalonUser, startSession } from "@/lib/auth";
 import { handleClientMessage } from "@/lib/consult";
+import { refreshDigestLater } from "@/lib/digest";
 import { DEFAULT_WORK, jstDay } from "@/lib/platform";
 import { hashPassword, normalizeLoginId, passwordProblem } from "@/lib/password";
 
@@ -66,7 +67,8 @@ export async function sendConsult(_prev: { error?: string }, fd: FormData): Prom
   const body = String(fd.get("body") ?? "").trim();
   if (!body) return { error: "相談を書いてください" };
   try {
-    await handleClientMessage(me.id, body);
+    const hold = await handleClientMessage(me.id, body);
+    if (hold?.status === "DONE") refreshDigestLater(me.id); // 自動で返信が届いたとき
   } catch (err) {
     console.error("[consult]", err);
     return { error: "送れませんでした。少し時間をおいてもう一度お試しください。" };

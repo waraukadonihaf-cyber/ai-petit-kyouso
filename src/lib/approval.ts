@@ -13,8 +13,8 @@ export type ResolveInput = {
   voice?: VoiceInput; // 声で返信するとき（choice は OWN）。text は文字起こし
 };
 
-/** 先生の選択を処理する：相談者へ送信 → 確認待ちを閉じる → 承認ログに残す */
-export async function resolveHold(input: ResolveInput) {
+/** 先生の選択を処理する：相談者へ送信 → 確認待ちを閉じる → 承認ログに残す。送った相手のIDを返す */
+export async function resolveHold(input: ResolveInput): Promise<string> {
   const item = await prisma.holdItem.findUnique({ where: { id: input.holdItemId } });
   if (!item || item.salonId !== input.salonId) throw new Error("見つかりません");
   if (item.status !== "PENDING") throw new Error("この相談はもう対応済みです");
@@ -73,4 +73,5 @@ export async function resolveHold(input: ResolveInput) {
       },
     });
   });
+  return item.clientId;
 }

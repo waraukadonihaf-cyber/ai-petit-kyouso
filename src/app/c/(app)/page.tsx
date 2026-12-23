@@ -4,9 +4,11 @@ import { requireSalonUser } from "@/lib/auth";
 import { DEFAULT_WORD, DEFAULT_WORK, MOODS, fmtEventDate, jstDay, seatsLeft, workStreak } from "@/lib/platform";
 import { daysAgo } from "@/lib/time";
 import { Icon } from "@/components/Icons";
+import { IdeaCard } from "@/components/IdeaCard";
 import { MoodLine } from "@/components/MoodLine";
 import { MoodSlider } from "@/components/MoodSlider";
 import { SalonFace } from "@/components/SalonFace";
+import { dayWords, wordMessages } from "@/lib/digest";
 import { TalkLink } from "@/components/TalkLink";
 import { joinEvent, submitWork } from "../actions";
 
@@ -14,7 +16,7 @@ export default async function ClientHome({ searchParams }: PageProps<"/c">) {
   const me = await requireSalonUser("CLIENT");
   const sp = await searchParams;
   const today = jstDay(new Date());
-  const [salon, pending, lastReply, works, events] = await Promise.all([
+  const [salon, pending, lastReply, works, events, todayMessages, todayDigest] = await Promise.all([
     prisma.salon.findUniqueOrThrow({ where: { id: me.salonId }, include: { photo: { select: { updatedAt: true } } } }),
     prisma.holdItem.count({ where: { clientId: me.id, status: "PENDING" } }),
     prisma.message.findFirst({
@@ -31,6 +33,8 @@ export default async function ClientHome({ searchParams }: PageProps<"/c">) {
       orderBy: { startsAt: "asc" },
       take: 2,
     }),
+    wordMessages(me.id, { day: today }),
+    prisma.dailyDigest.findUnique({ where: { clientId_day: { clientId: me.id, day: today } } }),
   ]);
 
   const todayEntry = works.find((w) => w.day === today);
@@ -57,15 +61,28 @@ export default async function ClientHome({ searchParams }: PageProps<"/c">) {
       </section>
       <TalkLink href="/c/chat" />
 
-      {pending > 0 ? (
+      {pending > 0 && (
         <p className="rounded-card bg-white px-6 py-4 text-sm text-brand-950">{salon.supporterName}が、あなたの相談を確認中です。</p>
+      )}
+      {todayMessages.length > 0 ? (
+        <Link href={`/c/records/${today}`} className="card block p-6">
+          <span className="block text-[13px] text-gray-600">今日、あなたに届いた言葉</span>
+          <span className="phrase headline mb-4 mt-2 block text-[1.6rem] leading-snug">{dayWords(todayMessages, todayDigest).quote}</span>
+          <span className="flex items-center justify-between border-t border-gray-200 pt-3.5 text-sm font-medium">
+            今日のメッセージを見返す
+            <Icon name="next" />
+          </span>
+        </Link>
       ) : (
+        pending === 0 &&
         lastReply && (
           <Link href="/c/chat" className="flex items-center justify-between rounded-card bg-white px-6 py-4 text-sm font-medium">
             {salon.supporterName}から返信が届いています<Icon name="next" />
           </Link>
         )
       )}
+
+      <IdeaCard salon={salon} waiting={pending > 0} />
 
       <section className="card space-y-4 p-6" id="work">
         <div>
@@ -120,7 +137,7 @@ export default async function ClientHome({ searchParams }: PageProps<"/c">) {
             {lastWithReply.body.length > 30 ? "…" : ""}」と書いていました。
           </p>
         )}
-        <Link href="/c/records" className="text-xs text-brand-700 underline">
+        <Link href="/c/records?tab=all" className="text-xs text-brand-700 underline">
           記録帳を見る →
         </Link>
       </section>
