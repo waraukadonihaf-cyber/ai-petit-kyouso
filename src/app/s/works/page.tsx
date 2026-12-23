@@ -1,0 +1,59 @@
+import Link from "next/link";
+import { prisma } from "@/lib/db";
+import { requireSalonUser } from "@/lib/auth";
+import { fmtDate } from "@/lib/labels";
+import { MOODS } from "@/lib/platform";
+import { replyWork } from "./actions";
+
+export default async function WorksPage({ searchParams }: PageProps<"/s/works">) {
+  const me = await requireSalonUser("SUPPORTER");
+  const sp = await searchParams;
+  const showAll = sp.all === "1";
+  const works = await prisma.workEntry.findMany({
+    where: { salonId: me.salonId, ...(showAll ? {} : { reply: "" }) },
+    include: { client: true },
+    orderBy: { createdAt: "desc" },
+    take: 100,
+  });
+
+  return (
+    <div className="space-y-4">
+      <div>
+        <h1 className="text-2xl font-bold">ワークの回答</h1>
+        <p className="text-sm text-gray-600">相談者が書いた「今日のワーク」です。ひとこと返すと、相談者のホームと記録帳に届きます。</p>
+      </div>
+      <div className="flex gap-2 text-sm">
+        <Link href="/s/works" className={showAll ? "btn-secondary" : "btn-primary"}>
+          まだ返していない
+        </Link>
+        <Link href="/s/works?all=1" className={showAll ? "btn-primary" : "btn-secondary"}>
+          すべて
+        </Link>
+      </div>
+      {works.length === 0 ? (
+        <p className="card text-sm text-gray-500">{showAll ? "まだ回答はありません。" : "返していない回答はありません。"}</p>
+      ) : (
+        <ul className="space-y-3">
+          {works.map((w) => (
+            <li key={w.id} className="card space-y-2">
+              <p className="text-xs text-gray-500">
+                <Link href={`/s/clients/${w.clientId}`} className="font-medium text-gray-800 underline">
+                  {w.client.name}さん
+                </Link>
+                ・{fmtDate(w.createdAt)}
+                {w.mood && `・気持ち：${MOODS.find((m) => m.value === w.mood)?.label}`}
+              </p>
+              <p className="text-xs text-gray-500">問い：{w.prompt}</p>
+              <p className="whitespace-pre-wrap text-sm leading-relaxed">{w.body}</p>
+              <form action={replyWork} className="flex gap-2">
+                <input type="hidden" name="id" value={w.id} />
+                <textarea name="reply" rows={2} className="input" defaultValue={w.reply} placeholder="ひとこと返す" />
+                <button className="btn-primary self-end">{w.reply ? "直す" : "返す"}</button>
+              </form>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}

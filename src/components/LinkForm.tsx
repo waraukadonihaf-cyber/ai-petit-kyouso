@@ -25,9 +25,9 @@ export function LinkForm({
       </button>
       {state.error && <p className="text-sm text-red-700">{state.error}</p>}
       {state.link && (
-        <div className="rounded-lg border border-teal-200 bg-teal-50 p-3 text-sm">
+        <div className="rounded-lg border border-brand-200 bg-brand-50 p-3 text-sm">
           <p className="mb-2 font-medium">リンクができました。この画面を閉じると二度と表示されません。</p>
-          {state.note && <p className="mb-2 text-stone-600">{state.note}</p>}
+          {state.note && <p className="mb-2 text-gray-600">{state.note}</p>}
           <div className="flex gap-2">
             <input readOnly value={state.link} className="input font-mono text-xs" onFocus={(e) => e.target.select()} />
             <button

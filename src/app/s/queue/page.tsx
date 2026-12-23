@@ -4,6 +4,10 @@ import { prisma } from "@/lib/db";
 import { requireSalonUser } from "@/lib/auth";
 import { fmtDate, levelLabel, reasonColor, reasonLabel } from "@/lib/labels";
 import { serverTranscription } from "@/lib/transcribe";
+import { MOODS } from "@/lib/platform";
+import { Icon } from "@/components/Icons";
+import { MoodLine } from "@/components/MoodLine";
+import { WaitingCard } from "@/components/WaitingCard";
 import { ResolveForm } from "./ResolveForm";
 
 const FILTERS: (HoldReason | "ALL")[] = ["ALL", "CAUTION", "DIRECT", "NEW_BELIEF", "REVIEW", "NONE"];
@@ -19,7 +23,7 @@ export default async function QueuePage({ searchParams }: PageProps<"/s/queue">)
     prisma.holdItem.findMany({
       where: { salonId: me.salonId, status: "PENDING", ...(filter !== "ALL" ? { reason: filter } : {}) },
       include: { client: true, message: true },
-      orderBy: { createdAt: "asc" },
+      orderBy: [{ reason: "asc" }, { createdAt: "asc" }], // 要注意が先（HoldReason の並び順）
     }),
   ]);
 
@@ -38,118 +42,162 @@ export default async function QueuePage({ searchParams }: PageProps<"/s/queue">)
       })
     : [];
 
+  const moods = selected
+    ? (
+        await prisma.workEntry.findMany({
+          where: { clientId: selected.clientId, mood: { not: null } },
+          select: { mood: true },
+          orderBy: { createdAt: "desc" },
+          take: 7,
+        })
+      )
+        .map((w) => w.mood!)
+        .reverse()
+    : [];
+  const mood = MOODS.find((m) => m.value === moods[moods.length - 1])?.label;
+  const position = selected ? items.findIndex((h) => h.id === selected.id) + 1 : 0;
+  const waiting = new Set(items.map((h) => h.clientId)).size;
+  const listHref = filter === "ALL" ? "/s/queue" : `/s/queue?reason=${filter}`;
+
+  // スマホでは、一覧と1件の画面を分ける（PCでは横に並べる）
   return (
-    <div className="space-y-4">
-      <div>
-        <h1 className="text-2xl font-bold">確認待ち</h1>
-        <p className="text-sm text-stone-600">
+    <div className="grid gap-6 lg:grid-cols-[340px_1fr]">
+      <div className={`space-y-4 ${selectedId ? "hidden lg:block" : ""}`}>
+        <div className="rounded-2xl bg-sky-glow p-6 text-white">
+          <h1 className="phrase text-2xl font-bold leading-snug">
+            {filter !== "ALL" ? `${reasonLabel[filter]}：${items.length}件` : waiting > 0 ? `${waiting}人が、先生の言葉を待っています。` : "いま、待っている人はいません。"}
+          </h1>
+        </div>
+        {sp.done && <p className="rounded-lg bg-brand-50 p-3 text-sm font-bold text-brand-800">送信しました。</p>}
+        <div className="flex flex-wrap gap-1.5">
+          {FILTERS.map((f) => (
+            <Link
+              key={f}
+              href={f === "ALL" ? "/s/queue" : `/s/queue?reason=${f}`}
+              className={`rounded-full border px-3 py-1 text-xs font-bold ${filter === f ? "border-fill bg-fill text-on-fill" : "border-gray-300 bg-white"}`}
+            >
+              {f === "ALL" ? "すべて" : reasonLabel[f]}
+            </Link>
+          ))}
+        </div>
+        <ul className="space-y-2.5">
+          {items.map((h) => (
+            <li key={h.id}>
+              <WaitingCard
+                href={`/s/queue?id=${h.id}${filter !== "ALL" ? `&reason=${filter}` : ""}`}
+                name={h.client.name}
+                body={h.message.body}
+                reason={h.reason}
+                selected={selected?.id === h.id}
+              />
+            </li>
+          ))}
+        </ul>
+        <p className="text-xs leading-relaxed text-gray-600">
           {salon.phase1HoldAll
             ? "いまは全件を確認する期間です。分身の下書きをすべてここで確認してから送ります。"
             : "分身が判断を保留したものだけが届きます。"}
           直した内容は、次から分身の返信に反映されます。
         </p>
-        {sp.done && <p className="mt-2 text-sm text-teal-700">送信しました。</p>}
       </div>
 
-      <div className="flex flex-wrap gap-1">
-        {FILTERS.map((f) => (
-          <Link
-            key={f}
-            href={f === "ALL" ? "/s/queue" : `/s/queue?reason=${f}`}
-            className={`rounded-full border px-3 py-1 text-xs ${filter === f ? "border-teal-700 bg-teal-700 text-white" : "border-stone-300 bg-white"}`}
-          >
-            {f === "ALL" ? "すべて" : reasonLabel[f]}
-          </Link>
-        ))}
-      </div>
-
-      <div className="grid gap-4 lg:grid-cols-[280px_1fr]">
-        <ul className="space-y-2">
-          {items.length === 0 && <li className="text-sm text-stone-500">確認待ちはありません。</li>}
-          {items.map((h) => (
-            <li key={h.id}>
-              <Link
-                href={`/s/queue?id=${h.id}${filter !== "ALL" ? `&reason=${filter}` : ""}`}
-                className={`block rounded-lg border p-3 text-sm ${selected?.id === h.id ? "border-teal-600 bg-teal-50" : "border-stone-200 bg-white hover:bg-stone-50"}`}
-              >
-                <span className={`badge ${reasonColor[h.reason]}`}>{reasonLabel[h.reason]}</span>
-                <p className="mt-1 font-medium">{h.client.name}さん</p>
-                <p className="line-clamp-1 text-stone-600">{h.topic}</p>
-              </Link>
-            </li>
-          ))}
-        </ul>
-
-        {selected && (
-          <section className="card space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="font-bold">
-                {selected.client.name}さん：{selected.topic}
-              </h2>
-              <Link href={`/s/clients/${selected.clientId}`} className="text-sm text-teal-700 underline">
-                カルテを開く →
-              </Link>
-            </div>
-
-            <div className="rounded-lg bg-stone-50 p-3 text-sm">
-              <p>
-                <span className={`badge ${reasonColor[selected.reason]}`}>{reasonLabel[selected.reason]}</span>
-                <span className="ml-2 text-stone-600">行動の重さ：{levelLabel[selected.level]}</span>
-              </p>
-              {salon.phase1HoldAll && selected.aiReason === "NONE" && (
-                <p className="mt-1 text-stone-600">分身だけなら、そのまま送っていた相談です（フェーズ1のため確認に回っています）。</p>
-              )}
-              <p className="mt-1 text-stone-600">根拠：{selected.rationale}</p>
-            </div>
-
-            {selected.danger && (
-              <p className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-800">
-                危険な兆候があります。相談者には専門窓口の案内をすでに表示し、運営にも通知しました。
-              </p>
+      {selected && (
+        <section className={`space-y-5 lg:rounded-2xl lg:border lg:border-gray-200 lg:p-8 ${selectedId ? "" : "hidden lg:block"}`}>
+          <div className="flex items-center justify-between lg:hidden">
+            <Link href={listHref} className="flex items-center gap-1 font-bold">
+              <Icon name="back" />
+              一覧
+            </Link>
+            {position > 0 && (
+              <span className="text-sm font-bold text-gray-600">
+                {position}件目 / {items.length}件
+              </span>
             )}
+          </div>
 
-            {history.length > 0 && (
-              <div className="space-y-1 text-xs text-stone-500">
-                <p>直前のやりとり</p>
+          <div className="flex items-center gap-3">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-brand-100 text-lg font-bold text-brand-700">
+              {selected.client.name.slice(0, 1)}
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="font-bold">{selected.client.name}さん</p>
+              <p className="text-xs text-gray-600">
+                {fmtDate(selected.message.createdAt)}
+                {mood && `・さいきんの気持ち：${mood}`}
+              </p>
+            </div>
+            <MoodLine moods={moods} className="h-10 w-24" />
+          </div>
+          <Link href={`/s/clients/${selected.clientId}`} className="inline-block text-sm font-bold underline">
+            カルテを見る
+          </Link>
+
+          {selected.danger && (
+            <p className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-800">
+              危険な兆候があります。相談者には専門窓口の案内をすでに表示し、運営にも通知しました。
+            </p>
+          )}
+
+          <p
+            className={`phrase whitespace-pre-wrap break-words font-bold leading-relaxed ${selected.message.body.length <= 60 ? "text-2xl leading-relaxed" : "text-base"}`}
+          >
+            「{selected.message.body}」
+          </p>
+
+          <div className="rounded-xl border border-brand-100 bg-brand-50 p-5">
+            <p className="mb-2 text-xs font-bold text-brand-700">
+              分身の下書き（{selected.status === "PENDING" ? "まだ送っていません" : "対応済み"}）
+              {selected.aiMode !== "claude" && <span className="ml-1 text-amber-700">仮のAI</span>}
+            </p>
+            <p className="whitespace-pre-wrap text-[15px] leading-loose">{selected.draft || "下書きはありません。先生の言葉で返してください。"}</p>
+            <p className="mt-3 border-t border-brand-100 pt-3 text-xs text-gray-600">
+              使った考え方：{selected.beliefsUsed.length ? selected.beliefsUsed.join("、") : "なし（登録がない話題）"}
+            </p>
+          </div>
+
+          <details className="text-sm text-gray-700">
+            <summary className="cursor-pointer font-bold">
+              分身の判断
+              <span className={`badge ml-2 ${reasonColor[selected.reason]}`}>{reasonLabel[selected.reason]}</span>
+            </summary>
+            <div className="mt-2 space-y-1 rounded-lg bg-gray-50 p-3">
+              <p>話題：{selected.topic}</p>
+              <p>行動の重さ：{levelLabel[selected.level]}</p>
+              <p>根拠：{selected.rationale}</p>
+              {salon.phase1HoldAll && selected.aiReason === "NONE" && (
+                <p>分身だけなら、そのまま送っていた相談です（フェーズ1のため確認に回っています）。</p>
+              )}
+            </div>
+          </details>
+
+          {history.length > 0 && (
+            <details className="text-sm text-gray-700">
+              <summary className="cursor-pointer font-bold">直前のやりとり</summary>
+              <div className="mt-2 space-y-1 rounded-lg bg-gray-50 p-3">
                 {history.reverse().map((m) => (
-                  <p key={m.id} className="line-clamp-2">
+                  <p key={m.id} className="line-clamp-3">
                     {m.sender === "CLIENT" ? "相談者" : m.sender === "SYSTEM" ? "案内" : "先生"}：{m.body}
                   </p>
                 ))}
               </div>
-            )}
+            </details>
+          )}
 
-            <div>
-              <p className="label">
-                {selected.client.name}さんからの相談（{fmtDate(selected.message.createdAt)}）
-              </p>
-              <p className="whitespace-pre-wrap rounded-lg border border-stone-200 p-3 text-sm">{selected.message.body}</p>
-            </div>
-
-            <div>
-              <p className="label">分身の下書き {selected.aiMode !== "claude" && <span className="text-amber-700">（仮のAI）</span>}</p>
-              <p className="whitespace-pre-wrap rounded-lg border border-teal-200 bg-teal-50 p-3 text-sm">{selected.draft}</p>
-              <p className="mt-1 text-xs text-stone-500">
-                使った考え方：{selected.beliefsUsed.length ? selected.beliefsUsed.join("、") : "なし（登録がない話題）"}
-              </p>
-            </div>
-
-            {selected.status === "PENDING" ? (
-              <ResolveForm
-                key={selected.id}
-                holdItemId={selected.id}
-                draft={selected.draft}
-                inviteText={salon.sessionInviteText}
-                noDraft={!selected.draft}
-                clientId={selected.clientId}
-                serverTranscription={serverTranscription()}
-              />
-            ) : (
-              <p className="text-sm text-stone-500">この相談は対応済みです。</p>
-            )}
-          </section>
-        )}
-      </div>
+          {selected.status === "PENDING" ? (
+            <ResolveForm
+              key={selected.id}
+              holdItemId={selected.id}
+              draft={selected.draft}
+              inviteText={salon.sessionInviteText}
+              noDraft={!selected.draft}
+              clientId={selected.clientId}
+              serverTranscription={serverTranscription()}
+            />
+          ) : (
+            <p className="text-sm text-gray-500">この相談は対応済みです。</p>
+          )}
+        </section>
+      )}
     </div>
   );
 }

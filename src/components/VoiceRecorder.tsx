@@ -2,7 +2,10 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { Icon } from "./Icons";
 import { VOICE_MAX_SEC, fmtDuration, voiceExt, voiceMime } from "@/lib/voice";
+
+const BARS = [30, 55, 80, 45, 95, 60, 35, 70, 100, 65, 40, 85, 55, 90, 45, 30, 75, 50, 95, 60, 35, 70, 40];
 
 type Phase = "idle" | "starting" | "recording" | "transcribing" | "review" | "sending";
 
@@ -33,11 +36,14 @@ export function VoiceRecorder({
   clientId,
   holdItemId,
   openedAt,
+  hints = [],
   serverTranscription,
 }: {
   clientId: string;
   holdItemId?: string;
   openedAt?: number;
+  /** 録音中に見せる、話すヒント */
+  hints?: string[];
   serverTranscription: boolean;
 }) {
   const router = useRouter();
@@ -209,21 +215,47 @@ export function VoiceRecorder({
   }
 
   return (
-    <div className="space-y-3 rounded-lg border border-stone-200 bg-stone-50 p-3">
-      <p className="label">声で送る（3分まで）</p>
+    <div className="space-y-4 rounded-2xl border border-brand-100 bg-gradient-to-b from-white to-brand-100 p-5">
+      <p className="text-xl font-bold">いつもの声で、大丈夫です。</p>
 
       {(phase === "idle" || phase === "starting") && (
-        <button type="button" className="btn-secondary" onClick={start} disabled={phase === "starting"}>
-          {phase === "starting" ? "マイクを準備しています…" : "録音を始める"}
-        </button>
+        <div className="space-y-2">
+          <button type="button" className="btn-primary h-14 w-full text-base" onClick={start} disabled={phase === "starting"}>
+            <Icon name="mic" />
+            {phase === "starting" ? "マイクを準備しています…" : "録音を始める"}
+          </button>
+          <p className="text-xs text-gray-600">3分まで。送る前に聞き直して、文字も直せます。</p>
+        </div>
       )}
 
       {phase === "recording" && (
-        <div className="flex items-center gap-3">
-          <button type="button" className="btn-danger" onClick={() => recorder.current?.stop()}>
+        <div className="space-y-3 text-center">
+          <div aria-hidden className="flex h-24 items-center justify-center gap-1">
+            {BARS.map((h, i) => (
+              <span
+                key={i}
+                className="w-1.5 rounded-full bg-brand-600 motion-safe:animate-voice-bar"
+                style={{ height: `${h}%`, animationDelay: `${(i % 7) * -0.17}s` }}
+              />
+            ))}
+          </div>
+          <p className="text-5xl font-bold tabular-nums">{fmtDuration(seconds)}</p>
+          <p className="text-xs text-gray-600">録音中・3分まで</p>
+          <button type="button" className="btn-primary h-14 w-full text-base" onClick={() => recorder.current?.stop()}>
+            <span aria-hidden className="h-4 w-4 rounded bg-on-fill" />
             録音を終える
           </button>
-          <p className="text-sm text-red-700">録音中　{fmtDuration(seconds)}</p>
+        </div>
+      )}
+
+      {hints.length > 0 && !clip && (
+        <div className="rounded-xl border border-brand-100 bg-white p-4">
+          <p className="mb-1 text-xs font-bold text-brand-700">話すヒント（分身の下書きから）</p>
+          <ul className="list-inside list-disc text-sm leading-relaxed">
+            {hints.map((h, i) => (
+              <li key={i}>{h}</li>
+            ))}
+          </ul>
         </div>
       )}
 
@@ -231,7 +263,7 @@ export function VoiceRecorder({
         <>
           <audio controls src={clip.url} className="h-10 w-full max-w-sm" />
           {phase === "transcribing" ? (
-            <p className="text-sm text-stone-600">文字にしています…</p>
+            <p className="text-sm text-gray-600">文字にしています…</p>
           ) : (
             <div>
               <label className="label" htmlFor="voice-text">
@@ -259,7 +291,7 @@ export function VoiceRecorder({
       )}
 
       {error && <p className="text-sm text-red-700">{error}</p>}
-      {sent && <p className="text-sm text-teal-700">送信しました。</p>}
+      {sent && <p className="text-sm text-brand-700">送信しました。</p>}
     </div>
   );
 }

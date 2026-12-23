@@ -25,10 +25,10 @@ export default async function InvitePage({ params, searchParams }: PageProps<"/c
       ) : (
         <>
           <div>
-            <p className="text-sm text-stone-500">ようこそ</p>
-            <h1 className="text-xl font-bold">{row.salon!.name}</h1>
-            <p className="mt-2 text-sm text-stone-600">
-              ここでは、{row.salon!.supporterName}の考え方で、いつでも相談できます。まずは呼ばれたい名前を教えてください。
+            <p className="text-sm text-gray-500">ようこそ</p>
+            <h1 className="font-serif text-3xl font-black">{row.salon!.name}</h1>
+            <p className="mt-2 text-sm text-gray-600">
+              ここでは、{row.salon!.supporterName}の考え方で、今日の気持ちを話せます。まずは呼ばれたい名前を教えてください。
             </p>
           </div>
           <form action={acceptInvite} className="card space-y-4">
@@ -49,7 +49,7 @@ export default async function InvitePage({ params, searchParams }: PageProps<"/c
               <label className="label" htmlFor="password2">パスワード（確認のためもう一度）</label>
               <input id="password2" name="password2" type="password" required minLength={8} autoComplete="new-password" className="input" />
             </div>
-            <p className="text-xs text-stone-500">次からは、このIDとパスワードでログイン画面から入れます。</p>
+            <p className="text-xs text-gray-500">次からは、このIDとパスワードでログイン画面から入れます。</p>
             <label className="flex items-start gap-2 text-sm">
               <input type="checkbox" name="agree" required className="mt-1" />
               <span>

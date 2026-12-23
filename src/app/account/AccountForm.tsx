@@ -20,7 +20,7 @@ export function AccountForm({ loginId }: { loginId: string }) {
         <input id="password2" name="password2" type="password" required minLength={8} autoComplete="new-password" className="input" />
       </div>
       {state.error && <p className="text-sm text-red-700">{state.error}</p>}
-      {state.done && <p className="rounded-lg border border-teal-200 bg-teal-50 p-3 text-sm">{state.done}</p>}
+      {state.done && <p className="rounded-lg border border-brand-200 bg-brand-50 p-3 text-sm">{state.done}</p>}
       <button className="btn-primary w-full" disabled={pending}>
         {pending ? "保存中…" : "保存する"}
       </button>

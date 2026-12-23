@@ -20,10 +20,11 @@ const FORGOT: Record<Role, React.ReactNode> = {
 export async function LoginScreen({ role }: { role: Role }) {
   const user = await currentUser();
   return (
+    <div className={`flex flex-1 flex-col bg-canvas text-gray-900 ${role === "CLIENT" ? "" : "theme-staff"}`}>
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-6 p-6">
       <div>
-        <p className="text-sm text-stone-500">AIプチ教祖（仮）</p>
-        <h1 className="text-xl font-bold">{TITLE[role]}</h1>
+        <p className="text-sm text-gray-500">AIプチ教祖（仮）</p>
+        <h1 className={role === "CLIENT" ? "font-serif text-3xl font-black" : "text-2xl font-bold"}>{TITLE[role]}</h1>
       </div>
       {user ? (
         <div className="card space-y-3">
@@ -40,12 +41,13 @@ export async function LoginScreen({ role }: { role: Role }) {
       ) : (
         <>
           <LoginForm role={role} />
-          <div className="space-y-1 text-sm text-stone-500">
+          <div className="space-y-1 text-sm text-gray-500">
             <p>はじめての方は、届いた招待リンク・ログインリンクから登録してください。</p>
             <p>{FORGOT[role]}</p>
           </div>
         </>
       )}
     </main>
+    </div>
   );
 }
