@@ -50,5 +50,5 @@ export async function recoverOperator(formData: FormData) {
     redirect("/setup?error=1");
   }
   await startSession(ops[0].id);
-  redirect("/account");
+  redirect(ops[0].passwordHash ? "/account?reset=1" : "/account?first=1");
 }

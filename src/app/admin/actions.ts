@@ -27,14 +27,15 @@ export async function createSalon(_prev: LinkResult, fd: FormData): Promise<Link
   return { link, note: `${personName}さん（先生）用のログインリンクです。30日間、何度でも使えます。` };
 }
 
+/** 運営・先生・相談者のだれにでも、ログインリンクを出し直す */
 export async function issueLinkFor(_prev: LinkResult, fd: FormData): Promise<LinkResult> {
   const ops = await requireRole("OPS");
   const userId = str(fd, "userId", 40);
   const user = await prisma.user.findUnique({ where: { id: userId } });
-  if (!user || user.role === "CLIENT") return { error: "相手を選んでください" };
+  if (!user) return { error: "相手を選んでください" };
   const link = await issueStaffLink(user.id, ops.id, "運営画面から発行");
   revalidatePath("/admin");
-  return { link, note: `${user.name}さん用のログインリンクです。30日間、何度でも使えます。` };
+  return { link, note: `${user.name}さん専用のログインリンクです。30日間、何度でも使えます。開くと、新しいパスワードを決められます。` };
 }
 
 export async function addOperator(_prev: LinkResult, fd: FormData): Promise<LinkResult> {
