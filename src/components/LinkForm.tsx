@@ -8,19 +8,21 @@ export type LinkResult = { link?: string; error?: string; note?: string };
 export function LinkForm({
   action,
   submitLabel,
+  buttonClass = "btn-primary",
   children,
 }: {
   action: (prev: LinkResult, formData: FormData) => Promise<LinkResult>;
   submitLabel: string;
+  buttonClass?: string;
   children?: React.ReactNode;
 }) {
   const [state, formAction, pending] = useActionState(action, {});
-  const [copied, setCopied] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(""); // 出し直したら「コピー」に戻す
 
   return (
     <form action={formAction} className="space-y-3">
       {children}
-      <button className="btn-primary" disabled={pending}>
+      <button className={buttonClass} disabled={pending}>
         {pending ? "作成中…" : submitLabel}
       </button>
       {state.error && <p className="text-sm text-red-700">{state.error}</p>}
@@ -35,10 +37,10 @@ export function LinkForm({
               className="btn-secondary shrink-0"
               onClick={async () => {
                 await navigator.clipboard.writeText(state.link!);
-                setCopied(true);
+                setCopiedLink(state.link!);
               }}
             >
-              {copied ? "コピーしました" : "コピー"}
+              {copiedLink === state.link ? "コピーしました" : "コピー"}
             </button>
           </div>
         </div>
