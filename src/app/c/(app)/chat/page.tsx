@@ -1,18 +1,21 @@
 import { prisma } from "@/lib/db";
 import { requireSalonUser } from "@/lib/auth";
 import { fmtDate } from "@/lib/labels";
+import { talkAbout } from "@/lib/ideas";
 import { VOICE_ONLY_TEXT } from "@/lib/voice";
 import { ChatForm } from "./ChatForm";
 import { AutoRefresh } from "./AutoRefresh";
 import { SalonFace } from "@/components/SalonFace";
 import { VoicePlayer } from "@/components/VoicePlayer";
 
-export default async function ChatPage() {
+export default async function ChatPage({ searchParams }: PageProps<"/c/chat">) {
   const me = await requireSalonUser("CLIENT");
-  const [salon, messages, pending] = await Promise.all([
+  const { about } = await searchParams;
+  const [salon, messages, pending, idea] = await Promise.all([
     prisma.salon.findUniqueOrThrow({ where: { id: me.salonId }, include: { photo: { select: { updatedAt: true } } } }),
     prisma.message.findMany({ where: { clientId: me.id }, orderBy: { createdAt: "asc" }, take: 200, include: { voice: { select: { durationSec: true } } } }),
     prisma.holdItem.count({ where: { clientId: me.id, status: "PENDING" } }),
+    typeof about === "string" ? prisma.idea.findFirst({ where: { id: about, salonId: me.salonId, publishedAt: { not: null } } }) : null,
   ]);
 
   return (
@@ -60,7 +63,7 @@ export default async function ChatPage() {
         )}
       </div>
       <div className="sticky bottom-20 bg-canvas py-3">
-        <ChatForm />
+        <ChatForm key={idea?.id} initial={idea ? talkAbout(idea) : ""} />
       </div>
     </div>
   );

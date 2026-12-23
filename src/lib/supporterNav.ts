@@ -16,6 +16,7 @@ export async function supporterNav(salonId: string) {
       { href: "/s/clients", label: "相談者" },
       { href: "/s/events", label: "セッション・イベント" },
       { href: "/s/beliefs", label: "わたしの考え方" },
+      { href: "/s/ideas", label: "相談者に見せる考え方" },
       { href: "/s/invites", label: "招待リンク" },
       { href: "/s/profile", label: "紹介ページ・写真" },
       { href: "/s/logs", label: "承認の記録" },

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { requireSalonUser } from "@/lib/auth";
 import { autonomyLabel } from "@/lib/labels";
@@ -27,7 +28,10 @@ export default async function BeliefsPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold">わたしの考え方</h1>
-        <p className="text-sm text-gray-600">ここに登録したことだけを元に、分身があなたの言葉で下書きを作ります。</p>
+        <p className="text-sm text-gray-600">ここに登録したことだけを元に、分身があなたの言葉で下書きを作ります。相談者には見えません。</p>
+        <Link href="/s/ideas" className="text-sm text-brand-700 underline">
+          相談者に見せる考え方（動画・文章）はこちら
+        </Link>
       </div>
 
       <section className="card space-y-2">
