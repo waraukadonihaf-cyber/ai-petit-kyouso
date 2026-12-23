@@ -5,6 +5,7 @@ import { currentUser } from "@/lib/auth";
 import { DEFAULT_WORD, EVENT_KINDS, fmtEventDate } from "@/lib/platform";
 import { Icon } from "@/components/Icons";
 import { SalonFace } from "@/components/SalonFace";
+import { TalkLink } from "@/components/TalkLink";
 import { WhatYouGet } from "@/components/WhatYouGet";
 
 export default async function SalonIntro({ params }: PageProps<"/t/[id]">) {
@@ -39,25 +40,23 @@ export default async function SalonIntro({ params }: PageProps<"/t/[id]">) {
         </div>
         <div className="relative -mt-7 rounded-t-3xl bg-canvas px-5 pb-12 pt-7 md:mt-0 md:px-0 md:pt-4">
           {salon.category && <span className="badge bg-brand-100 px-3 py-1 text-brand-800">{salon.category}</span>}
-          <h1 className="mt-3 font-serif text-4xl font-black">{salon.supporterName}</h1>
+          <h1 className="mt-3 headline text-4xl">{salon.supporterName}</h1>
           <p className="mt-1 text-sm text-gray-600">
             {salon.name}・参加者 {salon._count.users}人
           </p>
-          {salon.catchphrase && <p className="phrase mt-5 font-serif text-xl font-bold leading-relaxed">{salon.catchphrase}</p>}
+          {salon.catchphrase && <p className="phrase mt-5 headline text-xl leading-relaxed">{salon.catchphrase}</p>}
           {salon.intro && <p className="mt-4 whitespace-pre-wrap text-sm leading-loose text-gray-700">{salon.intro}</p>}
           {member ? (
-            <Link href="/c/chat" className="btn-primary mt-6 h-14 w-full text-base">
-              今日の気持ちを話す
-            </Link>
+            <TalkLink href="/c/chat" className="mt-6" />
           ) : (
-            <div className="mt-6 rounded-2xl bg-brand-100 p-4 text-sm leading-relaxed">
+            <div className="mt-6 rounded-card bg-white p-6 text-sm leading-relaxed">
               <p className="font-bold">参加するには</p>
               <p>いまはテスト中のため招待制です。{salon.supporterName}から届いた招待リンクを開くと参加できます。</p>
             </div>
           )}
-          <div className="mt-8 border-l-4 border-fill pl-4">
-            <p className="text-xs font-bold text-brand-700">今日のことば</p>
-            <p className="phrase mt-1 font-serif text-xl font-bold leading-relaxed">{salon.dailyWord || DEFAULT_WORD}</p>
+          <div className="bg-mesh-cool mt-6 rounded-card p-6">
+            <p className="text-[13px] font-medium">今日のことば</p>
+            <p className="phrase mt-1 headline text-xl leading-relaxed">{salon.dailyWord || DEFAULT_WORD}</p>
           </div>
         </div>
       </div>
@@ -66,7 +65,7 @@ export default async function SalonIntro({ params }: PageProps<"/t/[id]">) {
 
       {salon.events.length > 0 && (
         <section className="mx-auto w-full max-w-5xl px-5 py-14">
-          <h2 className="mb-4 font-serif text-2xl font-black">これからの予定</h2>
+          <h2 className="mb-4 headline text-2xl">これからの予定</h2>
           <ul className="border-b border-gray-300">
             {salon.events.map((e) => (
               <li key={e.id} className="border-t border-gray-300 py-4">

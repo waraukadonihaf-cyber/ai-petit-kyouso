@@ -6,14 +6,36 @@ import { Icon, type IconName } from "./Icons";
 
 export type NavItem = { href: string; label: string; icon: IconName; badge?: number };
 
-/** スマホの下のメニュー。最初の項目（ホーム）は、そのページだけで選択中にする */
-export function BottomNav({ items, className = "" }: { items: NavItem[]; className?: string }) {
+/** スマホの下のメニュー。floating は相談者側の、浮かぶ形。最初の項目（ホーム）は、そのページだけで選択中にする */
+export function BottomNav({ items, className = "", floating = false }: { items: NavItem[]; className?: string; floating?: boolean }) {
   const path = usePathname();
+  const isOn = (n: NavItem, i: number) => (i === 0 ? path === n.href : path.startsWith(n.href));
+
+  if (floating) {
+    return (
+      <nav className={`pointer-events-none fixed inset-x-0 bottom-0 z-10 flex justify-center pb-[calc(1rem+env(safe-area-inset-bottom))] ${className}`}>
+        <div className="glass pointer-events-auto bg-white/90! flex gap-0.5 rounded-full p-1.5">
+          {items.map((n, i) => (
+            <Link
+              key={n.href}
+              href={n.href}
+              aria-current={isOn(n, i) ? "page" : undefined}
+              className={`flex h-13 min-w-16 flex-col items-center justify-center gap-0.5 rounded-full text-[11px] font-medium ${isOn(n, i) ? "bg-fill text-on-fill" : "text-gray-600"}`}
+            >
+              <Icon name={n.icon} className="h-5 w-5" />
+              {n.label}
+            </Link>
+          ))}
+        </div>
+      </nav>
+    );
+  }
+
   return (
     <nav className={`fixed inset-x-0 bottom-0 z-10 border-t border-gray-200 bg-white pb-[env(safe-area-inset-bottom)] ${className}`}>
       <div className="mx-auto flex max-w-lg">
         {items.map((n, i) => {
-          const on = i === 0 ? path === n.href : path.startsWith(n.href);
+          const on = isOn(n, i);
           return (
             <Link
               key={n.href}
