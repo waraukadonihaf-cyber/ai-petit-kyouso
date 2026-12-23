@@ -11,10 +11,11 @@ export default async function AccountPage({ searchParams }: PageProps<"/account"
   const url = `${baseUrl()}${loginPathFor(me.role)}`;
 
   return (
+    <div className={`flex flex-1 flex-col bg-canvas text-gray-900 ${me.role === "CLIENT" ? "" : "theme-staff"}`}>
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-6 p-6">
       <div>
         <h1 className="text-xl font-bold">{first ? "ログインIDとパスワードを決めてください" : "ログインIDとパスワード"}</h1>
-        <p className="mt-2 text-sm text-stone-600">
+        <p className="mt-2 text-sm text-gray-600">
           {me.name} さんは、次からこの画面で決めたIDとパスワードで入れます。
         </p>
         <p className="mt-1 text-sm">
@@ -23,13 +24,14 @@ export default async function AccountPage({ searchParams }: PageProps<"/account"
       </div>
       <AccountForm loginId={me.loginId ?? ""} />
       <div className="flex items-center justify-between text-sm">
-        <Link href={homeFor(me.role)} className="text-teal-700 underline">
+        <Link href={homeFor(me.role)} className="text-brand-700 underline">
           {first && !me.passwordHash ? "あとで決める" : "もどる"}
         </Link>
         <form action={logout}>
-          <button className="text-stone-500 underline">ログアウト</button>
+          <button className="text-gray-500 underline">ログアウト</button>
         </form>
       </div>
     </main>
+    </div>
   );
 }

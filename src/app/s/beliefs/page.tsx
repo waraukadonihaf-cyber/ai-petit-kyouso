@@ -27,13 +27,13 @@ export default async function BeliefsPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold">わたしの考え方</h1>
-        <p className="text-sm text-stone-600">ここに登録したことだけを元に、分身があなたの言葉で下書きを作ります。</p>
+        <p className="text-sm text-gray-600">ここに登録したことだけを元に、分身があなたの言葉で下書きを作ります。</p>
       </div>
 
       <section className="card space-y-2">
         <h2 className="font-bold">相談が来ているのに、まだ登録がない話題（30日）</h2>
         {unregistered.length === 0 ? (
-          <p className="text-sm text-stone-500">いまはありません。</p>
+          <p className="text-sm text-gray-500">いまはありません。</p>
         ) : (
           <ul className="flex flex-wrap gap-2 text-sm">
             {unregistered.map((u) => (
@@ -43,7 +43,7 @@ export default async function BeliefsPage() {
             ))}
           </ul>
         )}
-        <p className="text-xs text-stone-500">登録されるまでは、分身は「考え方の追加」としてあなたへ回します。</p>
+        <p className="text-xs text-gray-500">登録されるまでは、分身は「考え方の追加」としてあなたへ回します。</p>
       </section>
 
       <section className="card space-y-3">
@@ -60,8 +60,8 @@ export default async function BeliefsPage() {
           <details key={b.id} className={`card ${b.active ? "" : "opacity-60"}`}>
             <summary className="cursor-pointer">
               <span className="font-medium">{b.title}</span>
-              <span className="ml-2 text-sm text-stone-600">{b.summary}</span>
-              <span className="ml-2 text-xs text-stone-500">
+              <span className="ml-2 text-sm text-gray-600">{b.summary}</span>
+              <span className="ml-2 text-xs text-gray-500">
                 ・30日で{usage.get(b.title) ?? 0}回使用・任せ方 {autonomyLabel[b.autonomy]}
                 {!b.active && "・停止中"}
               </span>

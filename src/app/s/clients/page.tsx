@@ -42,7 +42,7 @@ export default async function ClientsPage({ searchParams }: PageProps<"/s/client
     <div className="space-y-4">
       <div>
         <h1 className="text-2xl font-bold">相談者</h1>
-        <p className="text-sm text-stone-600">一人ひとりの状況を、やりとりから整理しています。</p>
+        <p className="text-sm text-gray-600">一人ひとりの状況を、やりとりから整理しています。</p>
       </div>
       <form className="flex gap-2">
         <input name="q" defaultValue={q} placeholder="名前・悩みで探す" className="input max-w-xs" />
@@ -53,15 +53,15 @@ export default async function ClientsPage({ searchParams }: PageProps<"/s/client
           <Link
             key={f}
             href={`/s/clients?f=${encodeURIComponent(f)}${q ? `&q=${encodeURIComponent(q)}` : ""}`}
-            className={`rounded-full border px-3 py-1 text-xs ${filter === f ? "border-teal-700 bg-teal-700 text-white" : "border-stone-300 bg-white"}`}
+            className={`rounded-full border px-3 py-1 text-xs ${filter === f ? "border-fill bg-fill text-on-fill" : "border-gray-300 bg-white"}`}
           >
             {f} {counts[f]}
           </Link>
         ))}
       </div>
       <div className="card overflow-x-auto p-0">
-        <table className="w-full text-sm">
-          <thead className="bg-stone-50 text-left text-xs text-stone-500">
+        <table className="w-full min-w-[560px] text-sm">
+          <thead className="bg-gray-50 text-left text-xs text-gray-500">
             <tr>
               <th className="p-3">名前</th>
               <th>いまの悩み</th>
@@ -69,9 +69,9 @@ export default async function ClientsPage({ searchParams }: PageProps<"/s/client
               <th className="pr-3">最後のやりとり</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-stone-100">
+          <tbody className="divide-y divide-gray-100">
             {shown.map(({ c, status }) => (
-              <tr key={c.id} className="hover:bg-stone-50">
+              <tr key={c.id} className="hover:bg-gray-50">
                 <td className="p-3">
                   <Link href={`/s/clients/${c.id}`} className="font-medium underline">
                     {c.name}さん
@@ -86,7 +86,7 @@ export default async function ClientsPage({ searchParams }: PageProps<"/s/client
             ))}
             {shown.length === 0 && (
               <tr>
-                <td colSpan={4} className="p-3 text-stone-500">
+                <td colSpan={4} className="p-3 text-gray-500">
                   まだいません。「招待リンク」から相談者を招待できます。
                 </td>
               </tr>
