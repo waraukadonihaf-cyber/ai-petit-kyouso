@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { hashToken, requireSalonUser, startSession } from "@/lib/auth";
 import { handleClientMessage } from "@/lib/consult";
+import { DEFAULT_WORK, jstDay } from "@/lib/platform";
 import { hashPassword, normalizeLoginId, passwordProblem } from "@/lib/password";
 
 export async function acceptInvite(fd: FormData) {
@@ -72,4 +73,65 @@ export async function sendConsult(_prev: { error?: string }, fd: FormData): Prom
   }
   revalidatePath("/c/chat");
   return {};
+}
+
+// ---- 今日のワーク・イベント（最終プラットフォームのかんたん版） ----
+
+export async function submitWork(fd: FormData) {
+  const me = await requireSalonUser("CLIENT");
+  const body = String(fd.get("body") ?? "").trim().slice(0, 2000);
+  const moodN = Number(fd.get("mood"));
+  const mood = Number.isInteger(moodN) && moodN >= 1 && moodN <= 5 ? moodN : null;
+  if (!body) redirect("/c?work=empty");
+  const salon = await prisma.salon.findUniqueOrThrow({ where: { id: me.salonId } });
+  const prompt = salon.dailyWork || DEFAULT_WORK;
+  const day = jstDay(new Date());
+  // 1日1回。同じ日に書き直したときは上書きする（先生のひとことは残す）
+  await prisma.workEntry.upsert({
+    where: { clientId_day: { clientId: me.id, day } },
+    create: { salonId: me.salonId, clientId: me.id, day, prompt, body, mood },
+    update: { body, mood, prompt },
+  });
+  revalidatePath("/c");
+  revalidatePath("/c/records");
+  redirect("/c?work=saved");
+}
+
+export async function joinEvent(fd: FormData) {
+  const me = await requireSalonUser("CLIENT");
+  const eventId = String(fd.get("eventId") ?? "");
+  const back = String(fd.get("back") ?? "/c/events") === "/c" ? "/c" : "/c/events";
+  let result: "ok" | "full" | "gone" = "ok";
+  try {
+    result = await prisma.$transaction(
+      async (tx) => {
+        const ev = await tx.event.findFirst({
+          where: { id: eventId, salonId: me.salonId, cancelledAt: null, startsAt: { gt: new Date() } },
+          include: { _count: { select: { entries: true } } },
+        });
+        if (!ev) return "gone" as const;
+        const already = await tx.eventEntry.findUnique({ where: { eventId_clientId: { eventId, clientId: me.id } } });
+        if (already) return "ok" as const;
+        if (ev.capacity > 0 && ev._count.entries >= ev.capacity) return "full" as const;
+        await tx.eventEntry.create({ data: { eventId, clientId: me.id } });
+        return "ok" as const;
+      },
+      { isolationLevel: "Serializable" },
+    );
+  } catch (err) {
+    console.error("[joinEvent]", err);
+    result = "full";
+  }
+  revalidatePath("/c");
+  revalidatePath("/c/events");
+  redirect(`${back}?event=${result}`);
+}
+
+export async function leaveEvent(fd: FormData) {
+  const me = await requireSalonUser("CLIENT");
+  const eventId = String(fd.get("eventId") ?? "");
+  await prisma.eventEntry.deleteMany({ where: { eventId, clientId: me.id, event: { startsAt: { gt: new Date() } } } });
+  revalidatePath("/c");
+  revalidatePath("/c/events");
+  redirect("/c/events?event=left");
 }

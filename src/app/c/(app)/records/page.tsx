@@ -1,0 +1,71 @@
+import { prisma } from "@/lib/db";
+import { requireSalonUser } from "@/lib/auth";
+import { fmtDate } from "@/lib/labels";
+import { MOODS, fmtEventDate } from "@/lib/platform";
+
+type Item = { at: Date; kind: "consult" | "reply" | "work" | "event"; title: string; body: string; extra?: string };
+
+export default async function RecordsPage() {
+  const me = await requireSalonUser("CLIENT");
+  const [salon, messages, works, entries] = await Promise.all([
+    prisma.salon.findUniqueOrThrow({ where: { id: me.salonId } }),
+    prisma.message.findMany({ where: { clientId: me.id, sender: { in: ["CLIENT", "SUPPORTER", "AI"] } }, orderBy: { createdAt: "desc" }, take: 100 }),
+    prisma.workEntry.findMany({ where: { clientId: me.id }, orderBy: { createdAt: "desc" }, take: 100 }),
+    prisma.eventEntry.findMany({ where: { clientId: me.id, event: { cancelledAt: null } }, include: { event: true }, orderBy: { createdAt: "desc" }, take: 50 }),
+  ]);
+
+  const items: Item[] = [
+    ...messages.map<Item>((m) => ({
+      at: m.createdAt,
+      kind: m.sender === "CLIENT" ? "consult" : "reply",
+      title: m.sender === "CLIENT" ? "相談したこと" : `${salon.supporterName}からの返信`,
+      body: m.body,
+    })),
+    ...works.map<Item>((w) => ({
+      at: w.createdAt,
+      kind: "work",
+      title: `ワーク：${w.prompt}`,
+      body: w.body,
+      extra: [w.mood ? `気持ち：${MOODS.find((m) => m.value === w.mood)?.label}` : "", w.reply ? `${salon.supporterName}から：${w.reply}` : ""]
+        .filter(Boolean)
+        .join("\n"),
+    })),
+    ...entries.map<Item>((e) => ({
+      at: e.event.startsAt,
+      kind: "event",
+      title: e.event.startsAt > new Date() ? "これから会う予定" : "会った日",
+      body: `${fmtEventDate(e.event.startsAt)}　${e.event.title}`,
+    })),
+  ].sort((a, b) => b.at.getTime() - a.at.getTime());
+
+  const color: Record<Item["kind"], string> = {
+    consult: "border-l-stone-400",
+    reply: "border-l-teal-600",
+    work: "border-l-amber-500",
+    event: "border-l-violet-500",
+  };
+
+  return (
+    <div className="space-y-4">
+      <div>
+        <h1 className="text-xl font-bold">記録帳</h1>
+        <p className="text-sm text-stone-600">相談、ワークの答え、{salon.supporterName}と会った日が残ります。あなたと{salon.supporterName}だけが見られます。</p>
+      </div>
+      {items.length === 0 ? (
+        <p className="card text-sm text-stone-500">まだ記録はありません。ホームの「今日のワーク」から始めてみましょう。</p>
+      ) : (
+        <ul className="space-y-3">
+          {items.map((it, i) => (
+            <li key={i} className={`card border-l-4 ${color[it.kind]} space-y-1`}>
+              <p className="text-xs text-stone-500">
+                {fmtDate(it.at)}・{it.title}
+              </p>
+              <p className="whitespace-pre-wrap text-sm leading-relaxed">{it.body}</p>
+              {it.extra && <p className="whitespace-pre-wrap rounded-lg bg-stone-50 p-2 text-xs text-stone-700">{it.extra}</p>}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}

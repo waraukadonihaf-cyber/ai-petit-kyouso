@@ -7,19 +7,24 @@ import { logout } from "@/app/login/actions";
 const NAV = [
   { href: "/s", label: "ホーム" },
   { href: "/s/queue", label: "確認待ち" },
+  { href: "/s/works", label: "ワークの回答" },
   { href: "/s/clients", label: "相談者" },
+  { href: "/s/events", label: "セッション・イベント" },
   { href: "/s/beliefs", label: "わたしの考え方" },
   { href: "/s/invites", label: "招待リンク" },
+  { href: "/s/profile", label: "紹介ページ" },
   { href: "/s/logs", label: "承認の記録" },
   { href: "/account", label: "ID・パスワード" },
 ];
 
 export default async function SupporterLayout({ children }: LayoutProps<"/s">) {
   const me = await requireSalonUser("SUPPORTER");
-  const [salon, pending] = await Promise.all([
+  const [salon, pending, works] = await Promise.all([
     prisma.salon.findUniqueOrThrow({ where: { id: me.salonId } }),
     prisma.holdItem.count({ where: { salonId: me.salonId, status: "PENDING" } }),
+    prisma.workEntry.count({ where: { salonId: me.salonId, reply: "" } }),
   ]);
+  const badge: Record<string, number> = { "/s/queue": pending, "/s/works": works };
 
   return (
     <div className="flex min-h-full flex-1 flex-col md:flex-row">
@@ -36,9 +41,7 @@ export default async function SupporterLayout({ children }: LayoutProps<"/s">) {
               className="flex shrink-0 items-center justify-between rounded-lg px-3 py-2 text-sm hover:bg-stone-100"
             >
               {n.label}
-              {n.href === "/s/queue" && pending > 0 && (
-                <span className="ml-2 badge bg-teal-700 text-white">{pending}</span>
-              )}
+              {(badge[n.href] ?? 0) > 0 && <span className="ml-2 badge bg-teal-700 text-white">{badge[n.href]}</span>}
             </Link>
           ))}
         </nav>

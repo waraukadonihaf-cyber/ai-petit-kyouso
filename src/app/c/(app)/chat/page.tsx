@@ -51,7 +51,7 @@ export default async function ChatPage() {
           <p className="text-center text-xs text-stone-500">{salon.supporterName}が確認中です。返信までしばらくお待ちください。</p>
         )}
       </div>
-      <div className="sticky bottom-0 bg-stone-50 pb-2">
+      <div className="sticky bottom-14 bg-stone-50 py-2">
         <ChatForm />
       </div>
     </div>
