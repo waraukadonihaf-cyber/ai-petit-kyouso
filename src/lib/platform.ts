@@ -105,3 +105,23 @@ function relatedCategory(word: string): string | null {
   if (/産後|育児|子ども|子供/.test(word)) return "子育て";
   return null;
 }
+
+/**
+ * この1週間の気持ちの変化。いちばん楽になった人を1人だけ返す（だれも楽になっていなければ null）。
+ * entries は1人分ずつ、古い順に並べた気持ち（1〜5）。
+ */
+export function biggestLift<T extends { moods: number[] }>(people: T[]): (T & { from: string; to: string }) | null {
+  const label = (v: number) => MOODS.find((m) => m.value === v)?.label ?? "";
+  const lift = (p: T) => p.moods[p.moods.length - 1] - p.moods[0];
+  const best = people.filter((p) => p.moods.length >= 2 && lift(p) > 0).sort((a, b) => lift(b) - lift(a))[0];
+  return best ? { ...best, from: label(best.moods[0]), to: label(best.moods[best.moods.length - 1]) } : null;
+}
+
+/** 分身の下書きを、声で話すときのヒント（短い文の一覧）にする */
+export function hintLines(draft: string, max = 4): string[] {
+  return draft
+    .split(/(?<=[。！？!?])|\n+/)
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .slice(0, max);
+}

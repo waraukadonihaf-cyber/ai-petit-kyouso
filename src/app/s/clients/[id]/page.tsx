@@ -36,12 +36,12 @@ export default async function ClientCard({ params }: PageProps<"/s/clients/[id]"
 
   return (
     <div className="space-y-4">
-      <Link href="/s/clients" className="text-sm text-teal-700 underline">
+      <Link href="/s/clients" className="text-sm text-brand-700 underline">
         ← 相談者一覧
       </Link>
       <div>
         <h1 className="text-2xl font-bold">{client.name}さん</h1>
-        <p className="text-sm text-stone-600">
+        <p className="text-sm text-gray-600">
           加入 {joinedDays}日目・{fmtDate(client.createdAt)} に登録
         </p>
       </div>
@@ -79,7 +79,7 @@ export default async function ClientCard({ params }: PageProps<"/s/clients/[id]"
             <button className="btn-secondary">保存</button>
           </form>
           {diagnosis && (
-            <div className="rounded-lg bg-stone-50 p-3 text-xs text-stone-600">
+            <div className="rounded-lg bg-gray-50 p-3 text-xs text-gray-600">
               <p className="mb-1 font-medium">悩み診断の答え</p>
               {Object.entries(diagnosis).map(([k, v]) => (
                 <p key={k}>
@@ -98,10 +98,10 @@ export default async function ClientCard({ params }: PageProps<"/s/clients/[id]"
           <ul className="space-y-1 text-sm">
             {recent.slice(0, 8).map((h) => (
               <li key={h.id} className="flex flex-wrap items-center gap-2">
-                <span className="w-20 text-xs text-stone-500">{fmtDate(h.createdAt)}</span>
+                <span className="w-20 text-xs text-gray-500">{fmtDate(h.createdAt)}</span>
                 <span className={`badge ${reasonColor[h.reason]}`}>{reasonLabel[h.reason]}</span>
                 <span>{h.topic}</span>
-                <span className="text-xs text-stone-500">
+                <span className="text-xs text-gray-500">
                   {h.approvalLog ? choiceLabel[h.approvalLog.choice] : h.status === "PENDING" ? "確認待ち" : ""}
                 </span>
               </li>
@@ -117,7 +117,7 @@ export default async function ClientCard({ params }: PageProps<"/s/clients/[id]"
           <ul className="space-y-1 text-sm">
             {client.notesAbout.map((n) => (
               <li key={n.id}>
-                <span className="text-xs text-stone-500">{fmtDate(n.createdAt)}</span> {n.body}
+                <span className="text-xs text-gray-500">{fmtDate(n.createdAt)}</span> {n.body}
               </li>
             ))}
           </ul>
@@ -128,17 +128,17 @@ export default async function ClientCard({ params }: PageProps<"/s/clients/[id]"
         <section className="card space-y-2">
           <h2 className="font-bold">ワークの回答</h2>
           {client.workEntries.length === 0 ? (
-            <p className="text-sm text-stone-500">まだありません。</p>
+            <p className="text-sm text-gray-500">まだありません。</p>
           ) : (
             <ul className="max-h-80 space-y-2 overflow-y-auto text-sm">
               {client.workEntries.map((w) => (
-                <li key={w.id} className="border-b border-stone-100 pb-2">
-                  <p className="text-xs text-stone-500">
+                <li key={w.id} className="border-b border-gray-100 pb-2">
+                  <p className="text-xs text-gray-500">
                     {w.day}
                     {w.mood && `・気持ち：${MOODS.find((m) => m.value === w.mood)?.label}`}
                   </p>
                   <p className="whitespace-pre-wrap">{w.body}</p>
-                  {w.reply && <p className="mt-1 text-xs text-teal-800">あなた：{w.reply}</p>}
+                  {w.reply && <p className="mt-1 text-xs text-brand-800">あなた：{w.reply}</p>}
                 </li>
               ))}
             </ul>
@@ -147,7 +147,7 @@ export default async function ClientCard({ params }: PageProps<"/s/clients/[id]"
         <section className="card space-y-2">
           <h2 className="font-bold">セッション・イベント</h2>
           {client.eventEntries.length === 0 ? (
-            <p className="text-sm text-stone-500">まだ申し込みはありません。</p>
+            <p className="text-sm text-gray-500">まだ申し込みはありません。</p>
           ) : (
             <ul className="space-y-1 text-sm">
               {client.eventEntries
@@ -169,12 +169,12 @@ export default async function ClientCard({ params }: PageProps<"/s/clients/[id]"
             <div key={m.id} className={`flex ${m.sender === "CLIENT" ? "justify-start" : "justify-end"}`}>
               <div
                 className={`max-w-[80%] whitespace-pre-wrap rounded-xl px-3 py-2 text-sm ${
-                  m.sender === "CLIENT" ? "bg-stone-100" : m.sender === "SYSTEM" ? "bg-red-50 text-red-900" : "bg-teal-50"
+                  m.sender === "CLIENT" ? "bg-gray-100" : m.sender === "SYSTEM" ? "bg-red-50 text-red-900" : "bg-brand-50"
                 }`}
               >
                 {m.voice && <VoicePlayer messageId={m.id} durationSec={m.voice.durationSec} hasText={m.body !== VOICE_ONLY_TEXT} />}
                 {!(m.voice && m.body === VOICE_ONLY_TEXT) && m.body}
-                <p className="mt-1 text-[10px] text-stone-500">
+                <p className="mt-1 text-[10px] text-gray-500">
                   {m.sender === "CLIENT" ? "相談者" : m.sender === "SYSTEM" ? "自動の案内" : m.sender === "AI" ? "分身（自動）" : "先生"}・
                   {fmtDate(m.createdAt)}
                 </p>

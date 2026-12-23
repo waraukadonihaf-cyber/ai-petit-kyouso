@@ -7,9 +7,10 @@ export default async function SetupPage({ searchParams }: PageProps<"/setup">) {
   const first = opsCount === 0;
 
   return (
+    <div className="theme-staff flex flex-1 flex-col bg-canvas text-gray-900">
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-6 p-6">
       <h1 className="text-xl font-bold">{first ? "はじめの設定" : "運営の入り直し"}</h1>
-      <p className="text-sm text-stone-600">
+      <p className="text-sm text-gray-600">
         {first
           ? "最初の運営アカウントを作ります。サーバーに設定した「SETUP_SECRET」の値を入れてください。"
           : "運営のパスワードを忘れたときに使います。サーバーに設定した「SETUP_SECRET」の値と、運営画面で使っている名前を入れてください。運営としてだけ入れ、パスワードを決め直せます。"}
@@ -30,5 +31,6 @@ export default async function SetupPage({ searchParams }: PageProps<"/setup">) {
         <button className="btn-primary w-full">{first ? "運営アカウントを作る" : "運営として入る"}</button>
       </form>
     </main>
+    </div>
   );
 }

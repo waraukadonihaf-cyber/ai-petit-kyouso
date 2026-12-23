@@ -70,6 +70,16 @@ model Salon {
   notifications Notification[]
   workEntries   WorkEntry[]
   events        Event[]
+  photo         SalonPhoto?
+}
+
+// 先生の写真（トップページ・紹介ページ・相談者の画面に出す）。小さくしてから保存する
+model SalonPhoto {
+  salonId   String   @id
+  salon     Salon    @relation(fields: [salonId], references: [id], onDelete: Cascade)
+  mimeType  String
+  data      Bytes
+  updatedAt DateTime @updatedAt
 }
 
 model User {

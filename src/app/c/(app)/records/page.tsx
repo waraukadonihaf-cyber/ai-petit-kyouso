@@ -39,8 +39,8 @@ export default async function RecordsPage() {
   ].sort((a, b) => b.at.getTime() - a.at.getTime());
 
   const color: Record<Item["kind"], string> = {
-    consult: "border-l-stone-400",
-    reply: "border-l-teal-600",
+    consult: "border-l-gray-400",
+    reply: "border-l-brand-600",
     work: "border-l-amber-500",
     event: "border-l-violet-500",
   };
@@ -48,20 +48,20 @@ export default async function RecordsPage() {
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="text-xl font-bold">記録帳</h1>
-        <p className="text-sm text-stone-600">相談、ワークの答え、{salon.supporterName}と会った日が残ります。あなたと{salon.supporterName}だけが見られます。</p>
+        <h1 className="font-serif text-3xl font-black">記録帳</h1>
+        <p className="mt-1 text-sm text-gray-600">相談、ワークの答え、{salon.supporterName}と会った日が残ります。あなたと{salon.supporterName}だけが見られます。</p>
       </div>
       {items.length === 0 ? (
-        <p className="card text-sm text-stone-500">まだ記録はありません。ホームの「今日のワーク」から始めてみましょう。</p>
+        <p className="card text-sm text-gray-500">まだ記録はありません。ホームの「今日のワーク」から始めてみましょう。</p>
       ) : (
         <ul className="space-y-3">
           {items.map((it, i) => (
             <li key={i} className={`card border-l-4 ${color[it.kind]} space-y-1`}>
-              <p className="text-xs text-stone-500">
+              <p className="text-xs text-gray-500">
                 {fmtDate(it.at)}・{it.title}
               </p>
               <p className="whitespace-pre-wrap text-sm leading-relaxed">{it.body}</p>
-              {it.extra && <p className="whitespace-pre-wrap rounded-lg bg-stone-50 p-2 text-xs text-stone-700">{it.extra}</p>}
+              {it.extra && <p className="whitespace-pre-wrap rounded-lg bg-gray-50 p-2 text-xs text-gray-700">{it.extra}</p>}
             </li>
           ))}
         </ul>

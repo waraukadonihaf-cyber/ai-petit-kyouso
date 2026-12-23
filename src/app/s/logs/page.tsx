@@ -22,7 +22,7 @@ export default async function LogsPage() {
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
           <h1 className="text-2xl font-bold">承認の記録</h1>
-          <p className="text-sm text-stone-600">
+          <p className="text-sm text-gray-600">
             あなたの選択はすべて残り、「どこまで分身に任せるか」を決める材料になります。
             {total > 0 && ` これまで${total}件、うち「このまま送る」は${Math.round((asIs / total) * 100)}%。`}
           </p>
@@ -32,8 +32,8 @@ export default async function LogsPage() {
         </Link>
       </div>
       <div className="card overflow-x-auto p-0">
-        <table className="w-full text-sm">
-          <thead className="bg-stone-50 text-left text-xs text-stone-500">
+        <table className="w-full min-w-[560px] text-sm">
+          <thead className="bg-gray-50 text-left text-xs text-gray-500">
             <tr>
               <th className="p-3">日時</th>
               <th>相談者</th>
@@ -43,7 +43,7 @@ export default async function LogsPage() {
               <th className="pr-3">理由</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-stone-100">
+          <tbody className="divide-y divide-gray-100">
             {logs.map((l) => (
               <tr key={l.id}>
                 <td className="p-3 whitespace-nowrap">{fmtDate(l.createdAt)}</td>
@@ -58,7 +58,7 @@ export default async function LogsPage() {
             ))}
             {logs.length === 0 && (
               <tr>
-                <td colSpan={6} className="p-3 text-stone-500">まだ記録はありません。</td>
+                <td colSpan={6} className="p-3 text-gray-500">まだ記録はありません。</td>
               </tr>
             )}
           </tbody>

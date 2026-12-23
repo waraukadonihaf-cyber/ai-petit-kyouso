@@ -26,12 +26,12 @@ export default async function EventsPage({ searchParams }: PageProps<"/c/events"
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="text-xl font-bold">{salon.supporterName}に会える</h1>
-        <p className="text-sm text-stone-600">座談会や個別セッションに申し込めます。</p>
+        <h1 className="font-serif text-3xl font-black">{salon.supporterName}に会える</h1>
+        <p className="mt-1 text-sm text-gray-600">座談会や個別セッションに申し込めます。</p>
       </div>
-      {notice && <p className="rounded-lg bg-teal-50 p-3 text-sm text-teal-900">{notice}</p>}
+      {notice && <p className="rounded-lg bg-brand-50 p-3 text-sm text-brand-900">{notice}</p>}
       {events.length === 0 ? (
-        <p className="card text-sm text-stone-500">いまは予定がありません。{salon.supporterName}が予定を出すと、ここに並びます。</p>
+        <p className="card text-sm text-gray-500">いまは予定がありません。{salon.supporterName}が予定を出すと、ここに並びます。</p>
       ) : (
         <ul className="space-y-3">
           {events.map((e) => {
@@ -45,16 +45,16 @@ export default async function EventsPage({ searchParams }: PageProps<"/c/events"
                       {EVENT_KINDS[e.kind] ?? e.kind}
                     </span>
                     <p className="mt-1 font-bold">{e.title}</p>
-                    <p className="text-sm text-stone-600">
+                    <p className="mt-1 text-sm text-gray-600">
                       {fmtEventDate(e.startsAt)}〜（{e.durationMin}分）
                     </p>
                   </div>
-                  <p className="shrink-0 text-xs text-stone-500">{left === null ? "定員なし" : `残り${left}席`}</p>
+                  <p className="shrink-0 text-xs text-gray-500">{left === null ? "定員なし" : `残り${left}席`}</p>
                 </div>
                 {e.note && <p className="whitespace-pre-wrap text-sm leading-relaxed">{e.note}</p>}
                 {joined ? (
                   <div className="space-y-2">
-                    <p className="rounded-lg bg-teal-50 p-2 text-sm text-teal-900">
+                    <p className="rounded-lg bg-brand-50 p-2 text-sm text-brand-900">
                       申込済みです。
                       {e.place && (
                         <>
@@ -65,11 +65,11 @@ export default async function EventsPage({ searchParams }: PageProps<"/c/events"
                     </p>
                     <form action={leaveEvent}>
                       <input type="hidden" name="eventId" value={e.id} />
-                      <button className="text-xs text-stone-500 underline">申し込みを取り消す</button>
+                      <button className="text-xs text-gray-500 underline">申し込みを取り消す</button>
                     </form>
                   </div>
                 ) : left === 0 ? (
-                  <p className="text-sm text-stone-500">満席です</p>
+                  <p className="text-sm text-gray-500">満席です</p>
                 ) : (
                   <form action={joinEvent}>
                     <input type="hidden" name="eventId" value={e.id} />

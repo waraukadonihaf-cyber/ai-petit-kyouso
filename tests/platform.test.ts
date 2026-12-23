@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { jstDay, matchSalon, parseJstLocal, seatsLeft, workStreak, fmtEventDate } from "@/lib/platform";
+import { biggestLift, hintLines, jstDay, matchSalon, parseJstLocal, seatsLeft, workStreak, fmtEventDate } from "@/lib/platform";
 
 describe("最終プラットフォーム（かんたん版）の小さな関数", () => {
   it("日本時間の日付にする（UTCの15時以降は翌日）", () => {
@@ -42,5 +42,25 @@ describe("最終プラットフォーム（かんたん版）の小さな関数"
     expect(matchSalon(mizuki, "モラハラ")).toBe(true);
     expect(matchSalon(mizuki, "")).toBe(true);
     expect(matchSalon(tetsu, "再構築")).toBe(true);
+  });
+
+  it("この1週間で、いちばん楽になった人を選ぶ", () => {
+    expect(biggestLift([])).toBeNull();
+    expect(biggestLift([{ name: "B", moods: [3] }, { name: "C", moods: [4, 2] }])).toBeNull();
+    expect(biggestLift([{ name: "B", moods: [2, 3] }, { name: "C", moods: [1, 2, 4] }])).toMatchObject({
+      name: "C",
+      from: "しんどい",
+      to: "すこし楽",
+    });
+  });
+
+  it("下書きを、話すヒントに分ける", () => {
+    expect(hintLines("話してくれてありがとう。焦らなくて大丈夫です。\n一緒に考えましょう")).toEqual([
+      "話してくれてありがとう。",
+      "焦らなくて大丈夫です。",
+      "一緒に考えましょう",
+    ]);
+    expect(hintLines("")).toEqual([]);
+    expect(hintLines("一。二。三。四。五。")).toHaveLength(4);
   });
 });

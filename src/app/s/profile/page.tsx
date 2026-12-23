@@ -2,20 +2,30 @@ import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { requireSalonUser } from "@/lib/auth";
 import { CATEGORIES } from "@/lib/platform";
+import { SalonFace } from "@/components/SalonFace";
+import { PhotoForm } from "./PhotoForm";
 import { saveSalonProfile } from "./actions";
 
 export default async function ProfilePage({ searchParams }: PageProps<"/s/profile">) {
   const me = await requireSalonUser("SUPPORTER");
   const sp = await searchParams;
-  const salon = await prisma.salon.findUniqueOrThrow({ where: { id: me.salonId } });
+  const salon = await prisma.salon.findUniqueOrThrow({ where: { id: me.salonId }, include: { photo: { select: { updatedAt: true } } } });
 
   return (
     <div className="space-y-4">
       <div>
         <h1 className="text-2xl font-bold">紹介ページ</h1>
-        <p className="text-sm text-stone-600">トップページの「悩みから探す」に載せる内容です。載せるかどうかは下のチェックで決められます。</p>
+        <p className="text-sm text-gray-600">トップページの「悩みから探す」に載せる内容です。載せるかどうかは下のチェックで決められます。</p>
       </div>
-      {sp.saved === "1" && <p className="rounded-lg bg-teal-50 p-3 text-sm text-teal-900">保存しました。</p>}
+      {sp.saved === "1" && <p className="rounded-lg bg-brand-50 p-3 text-sm text-brand-900">保存しました。</p>}
+      <section className="card flex max-w-2xl items-center gap-4">
+        <SalonFace salon={salon} className="h-24 w-24 rounded-2xl" textClass="text-4xl" />
+        <div className="space-y-2">
+          <p className="font-bold">先生の写真</p>
+          <p className="text-xs text-gray-600">トップページ、紹介ページ、相談者の画面に出ます。選ぶとすぐ保存されます。</p>
+          <PhotoForm hasPhoto={Boolean(salon.photo)} />
+        </div>
+      </section>
       <form action={saveSalonProfile} className="card max-w-2xl space-y-3">
         <div>
           <label className="label">悩みのカテゴリー</label>
@@ -42,7 +52,7 @@ export default async function ProfilePage({ searchParams }: PageProps<"/s/profil
         </label>
         <div className="flex items-center gap-3">
           <button className="btn-primary">保存</button>
-          <Link href={`/t/${salon.id}`} className="text-sm text-teal-700 underline" target="_blank">
+          <Link href={`/t/${salon.id}`} className="text-sm text-brand-700 underline" target="_blank">
             紹介ページを見る
           </Link>
         </div>

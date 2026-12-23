@@ -13,6 +13,7 @@ export async function publicSalons() {
       intro: true,
       dailyWork: true,
       createdAt: true,
+      photo: { select: { updatedAt: true } },
       _count: { select: { users: { where: { role: "CLIENT" } } } },
     },
     orderBy: { createdAt: "desc" },

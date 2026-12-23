@@ -18,7 +18,7 @@ export default async function InvitesPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold">招待リンク</h1>
-        <p className="text-sm text-stone-600">
+        <p className="text-sm text-gray-600">
           相談者さん1人につき1つ作って、LINEやメールで送ってください。開くと名前を入れるだけで登録できます。
         </p>
       </div>
@@ -32,7 +32,7 @@ export default async function InvitesPage() {
       </section>
       <section className="card overflow-x-auto p-0">
         <table className="w-full text-sm">
-          <thead className="bg-stone-50 text-left text-xs text-stone-500">
+          <thead className="bg-gray-50 text-left text-xs text-gray-500">
             <tr>
               <th className="p-3">メモ</th>
               <th>作成</th>
@@ -41,7 +41,7 @@ export default async function InvitesPage() {
               <th></th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-stone-100">
+          <tbody className="divide-y divide-gray-100">
             {invites.map((t) => {
               const state = tokenState(t);
               return (
@@ -63,7 +63,7 @@ export default async function InvitesPage() {
             })}
             {invites.length === 0 && (
               <tr>
-                <td colSpan={5} className="p-3 text-stone-500">まだ作っていません。</td>
+                <td colSpan={5} className="p-3 text-gray-500">まだ作っていません。</td>
               </tr>
             )}
           </tbody>
