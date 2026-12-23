@@ -6,6 +6,7 @@ import { BottomNav, type NavItem } from "@/components/BottomNav";
 const NAV: NavItem[] = [
   { href: "/c", label: "ホーム", icon: "home" },
   { href: "/c/chat", label: "相談", icon: "chat" },
+  { href: "/c/ideas", label: "考え方", icon: "file" },
   { href: "/c/records", label: "記録", icon: "book" },
   { href: "/c/events", label: "会える", icon: "calendar" },
 ];

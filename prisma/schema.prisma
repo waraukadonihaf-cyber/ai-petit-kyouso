@@ -71,6 +71,7 @@ model Salon {
   workEntries   WorkEntry[]
   events        Event[]
   photo         SalonPhoto?
+  ideas         Idea[]
 }
 
 // 先生の写真（トップページ・紹介ページ・相談者の画面に出す）。小さくしてから保存する
@@ -141,6 +142,26 @@ model Belief {
   autonomy  Int      @default(2) // 1:下書きだけ 2:確認してから送る 3:自動で送る
   active    Boolean  @default(true)
   createdAt DateTime @default(now())
+
+  ideas Idea[]
+}
+
+// 相談者に見せる「先生の考え方」（動画か文章）。分身用の Belief とは別で、先生が載せたものだけが見える
+model Idea {
+  id          String    @id @default(cuid())
+  salonId     String
+  salon       Salon     @relation(fields: [salonId], references: [id])
+  kind        String // "VIDEO" | "TEXT"
+  title       String
+  videoId     String    @default("") // YouTubeの動画ID（VIDEOのとき）
+  point       String    @default("") // いちばん伝えたいこと（VIDEOのとき）
+  body        String    @default("") // 文章の本文、または動画の説明
+  publishedAt DateTime? // 相談者に見せた日時。null なら下書き
+  beliefId    String? // もとにした分身用の考え方
+  belief      Belief?   @relation(fields: [beliefId], references: [id], onDelete: SetNull)
+  createdAt   DateTime  @default(now())
+
+  @@index([salonId, publishedAt])
 }
 
 model Message {

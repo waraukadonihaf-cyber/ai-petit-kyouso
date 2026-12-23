@@ -4,6 +4,7 @@ import { requireSalonUser } from "@/lib/auth";
 import { DEFAULT_WORD, DEFAULT_WORK, MOODS, fmtEventDate, jstDay, seatsLeft, workStreak } from "@/lib/platform";
 import { daysAgo } from "@/lib/time";
 import { Icon } from "@/components/Icons";
+import { IdeaCard } from "@/components/IdeaCard";
 import { MoodLine } from "@/components/MoodLine";
 import { MoodSlider } from "@/components/MoodSlider";
 import { SalonFace } from "@/components/SalonFace";
@@ -66,6 +67,8 @@ export default async function ClientHome({ searchParams }: PageProps<"/c">) {
           </Link>
         )
       )}
+
+      <IdeaCard salon={salon} waiting={pending > 0} />
 
       <section className="card space-y-4 p-6" id="work">
         <div>

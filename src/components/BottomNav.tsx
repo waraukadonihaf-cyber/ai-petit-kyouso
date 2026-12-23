@@ -20,7 +20,7 @@ export function BottomNav({ items, className = "", floating = false }: { items: 
               key={n.href}
               href={n.href}
               aria-current={isOn(n, i) ? "page" : undefined}
-              className={`flex h-13 min-w-16 flex-col items-center justify-center gap-0.5 rounded-full text-[11px] font-medium ${isOn(n, i) ? "bg-fill text-on-fill" : "text-gray-600"}`}
+              className={`flex h-13 w-16 max-[359px]:w-14 flex-col items-center justify-center gap-0.5 rounded-full text-[11px] font-medium ${isOn(n, i) ? "bg-fill text-on-fill" : "text-gray-600"}`}
             >
               <Icon name={n.icon} className="h-5 w-5" />
               {n.label}
