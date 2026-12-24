@@ -51,7 +51,18 @@ export default async function EventsPage({ searchParams }: PageProps<"/c/events"
                   </div>
                   <p className="shrink-0 text-xs text-gray-500">{left === null ? "定員なし" : `残り${left}席`}</p>
                 </div>
-                {e.note && <p className="whitespace-pre-wrap text-sm leading-relaxed">{e.note}</p>}
+                {e.note && (
+                  <div className="text-sm leading-relaxed">
+                    <p className="font-bold">当日の内容</p>
+                    <p className="whitespace-pre-wrap break-words">{e.note}</p>
+                  </div>
+                )}
+                {e.bring && (
+                  <div className="text-sm leading-relaxed">
+                    <p className="font-bold">持ち物・準備</p>
+                    <p className="whitespace-pre-wrap break-words">{e.bring}</p>
+                  </div>
+                )}
                 {joined ? (
                   <div className="space-y-2">
                     <p className="rounded-lg bg-brand-50 p-2 text-sm text-brand-900">

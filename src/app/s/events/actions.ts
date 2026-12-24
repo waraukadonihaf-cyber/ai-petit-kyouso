@@ -27,11 +27,27 @@ export async function createEvent(fd: FormData) {
       durationMin: int(fd, "durationMin", 10, 600, 60),
       capacity: int(fd, "capacity", 0, 1000, kind === "SESSION" ? 1 : 0),
       place: s(fd, "place", 500),
-      note: s(fd, "note", 1000),
+      note: s(fd, "note", 2000),
+      bring: s(fd, "bring", 500),
     },
   });
   revalidatePath("/s/events");
   redirect("/s/events?saved=1");
+}
+
+/** 内容・持ち物・自分用のメモを書き直す。終わった予定は、メモだけ直せる */
+export async function saveEventNotes(fd: FormData) {
+  const me = await requireSalonUser("SUPPORTER");
+  const id = s(fd, "id", 40);
+  const memo = s(fd, "memo", 4000);
+  const where = { id, salonId: me.salonId, cancelledAt: null };
+  const upcoming = await prisma.event.updateMany({
+    where: { ...where, startsAt: { gt: new Date() } },
+    data: { note: s(fd, "note", 2000), bring: s(fd, "bring", 500), memo },
+  });
+  if (upcoming.count === 0) await prisma.event.updateMany({ where, data: { memo } });
+  revalidatePath("/s/events");
+  redirect("/s/events?saved=notes");
 }
 
 /** 予定の画面を開いたら、申し込みのお知らせを「見た」にする */

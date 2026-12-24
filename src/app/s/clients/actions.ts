@@ -1,5 +1,6 @@
 "use server";
 
+import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { refreshDigestLater } from "@/lib/digest";
 import { prisma } from "@/lib/db";
@@ -25,6 +26,7 @@ export async function saveProfile(fd: FormData) {
     },
   });
   revalidatePath(`/s/clients/${client.id}`);
+  redirect(`/s/clients/${client.id}?tab=about`);
 }
 
 export async function addNote(fd: FormData) {

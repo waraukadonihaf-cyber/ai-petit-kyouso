@@ -16,6 +16,7 @@ export function Row({
   end,
   side,
   urgent = false,
+  selected = false,
 }: {
   href?: string;
   mark?: ReactNode;
@@ -24,6 +25,7 @@ export function Row({
   end?: ReactNode;
   side?: ReactNode;
   urgent?: boolean;
+  selected?: boolean;
 }) {
   const inner = (
     <>
@@ -37,9 +39,9 @@ export function Row({
   );
   const box = "flex min-h-16 min-w-0 flex-1 items-center gap-3 px-3.5 py-2.5";
   return (
-    <li className={`flex items-center ${urgent ? "bg-red-50" : ""}`}>
+    <li className={`flex items-center ${urgent ? "bg-red-50" : selected ? "bg-brand-50" : ""}`}>
       {href ? (
-        <Link href={href} className={`${box} ${urgent ? "hover:bg-red-100/60" : "hover:bg-gray-50"}`}>
+        <Link href={href} aria-current={selected ? "true" : undefined} className={`${box} ${urgent ? "hover:bg-red-100/60" : "hover:bg-gray-50"}`}>
           {inner}
         </Link>
       ) : (
