@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { CopyMessage } from "@/components/CopyMessage";
 import { Icon } from "@/components/Icons";
 import { InitialFace } from "@/components/InitialFace";
 import { messageToSupporter, type SalonStatus } from "@/lib/salonStatus";
@@ -32,17 +33,7 @@ export function SalonPanel({ salon, queueUrl, onSaved }: { salon: SalonStatus; q
 }
 
 function Status({ salon, queueUrl, onSettings }: { salon: SalonStatus; queueUrl: string; onSettings: () => void }) {
-  const [copied, setCopied] = useState<"ok" | "failed" | null>(null);
   const message = messageToSupporter(salon, queueUrl);
-
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(message);
-      setCopied("ok");
-    } catch {
-      setCopied("failed");
-    }
-  }
 
   return (
     <>
@@ -59,18 +50,8 @@ function Status({ salon, queueUrl, onSettings }: { salon: SalonStatus; queueUrl:
         <Icon name="shield" className="mt-0.5 h-4 w-4 text-brand-700" />
         相談の中身は、ここには出ません。
       </p>
-      <div className="space-y-2" aria-live="polite">
-        {message && (
-          <button type="button" className="btn-primary w-full py-3.5 text-base" onClick={copy}>
-            {copied === "ok" ? "コピーしました" : "先生に送る文章をコピーする"}
-          </button>
-        )}
-        {copied && (
-          <div className="space-y-1 rounded-xl bg-brand-50 p-4 text-sm leading-relaxed">
-            {copied === "failed" && <p className="text-red-700">コピーできませんでした。下の文章を長押しして、コピーしてください。</p>}
-            <p className="whitespace-pre-line break-words">{message}</p>
-          </div>
-        )}
+      <div className="space-y-2">
+        {message && <CopyMessage message={message} />}
         <button type="button" className="btn-secondary w-full" onClick={onSettings}>
           サロンの設定
         </button>
