@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { prisma } from "@/lib/db";
 import { requireSalonUser } from "@/lib/auth";
 import { aiEnabled } from "@/lib/ai";
@@ -5,6 +6,13 @@ import { supporterNav } from "@/lib/supporterNav";
 import { BottomNav } from "@/components/BottomNav";
 import { SideNav } from "@/components/SideNav";
 import { logout } from "@/app/login/actions";
+
+// ホーム画面に追加したとき、先生の画面が開くようにする（iPhoneの通知に必要）
+export const metadata: Metadata = {
+  manifest: "/sensei.webmanifest",
+  appleWebApp: { capable: true, title: "先生の画面", statusBarStyle: "default" },
+  icons: { apple: "/icons/sensei-180.png" },
+};
 
 export default async function SupporterLayout({ children }: LayoutProps<"/s">) {
   const me = await requireSalonUser("SUPPORTER");
@@ -37,10 +45,10 @@ export default async function SupporterLayout({ children }: LayoutProps<"/s">) {
         className="md:hidden"
         items={[
           { href: "/s", label: "ホーム", icon: "home" },
-          { href: "/s/queue", label: "返す", icon: "chat", badge: nav.pending },
+          { href: "/s/queue", label: "返す", icon: "chat", badge: nav.pending + nav.works, also: ["/s/works"] },
           { href: "/s/clients", label: "相談者", icon: "people" },
           { href: "/s/events", label: "予定", icon: "calendar" },
-          { href: "/s/menu", label: "メニュー", icon: "menu", badge: nav.works },
+          { href: "/s/menu", label: "メニュー", icon: "menu", also: nav.menu.map((n) => n.href) },
         ]}
       />
     </div>

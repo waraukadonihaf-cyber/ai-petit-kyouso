@@ -17,6 +17,16 @@ export function daysSince(d: Date, at = now()): number {
   return Math.max(0, day(at) - day(d.getTime()));
 }
 
+/** 例：5分前、3時間前、きのう、12日前 */
+export function agoLabel(d: Date, at = now()): string {
+  const min = Math.max(0, Math.floor((at - d.getTime()) / 60000));
+  if (min < 1) return "いま";
+  if (min < 60) return `${min}分前`;
+  if (min < 24 * 60) return `${Math.floor(min / 60)}時間前`;
+  const days = daysSince(d, at);
+  return days <= 1 ? "きのう" : `${days}日前`;
+}
+
 /** 例：12/24。今年でなければ 2025/12/24 */
 export function dayLabel(d: Date, at = now()): string {
   const jst = new Date(d.getTime() + JST_MS);

@@ -4,12 +4,12 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Icon, type IconName } from "./Icons";
 
-export type NavItem = { href: string; label: string; icon: IconName; badge?: number; urgent?: boolean };
+export type NavItem = { href: string; label: string; icon: IconName; badge?: number; urgent?: boolean; also?: string[] };
 
-/** スマホの下のメニュー。floating は相談者側の、浮かぶ形。最初の項目（ホーム）は、そのページだけで選択中にする */
+/** スマホの下のメニュー。also は、その項目を選択中にするほかのページ。floating は相談者側の、浮かぶ形。最初の項目（ホーム）は、そのページだけで選択中にする */
 export function BottomNav({ items, className = "", floating = false }: { items: NavItem[]; className?: string; floating?: boolean }) {
   const path = usePathname();
-  const isOn = (n: NavItem, i: number) => (i === 0 ? path === n.href : path.startsWith(n.href));
+  const isOn = (n: NavItem, i: number) => (i === 0 ? path === n.href : path.startsWith(n.href)) || (n.also ?? []).some((p) => path.startsWith(p));
 
   if (floating) {
     return (

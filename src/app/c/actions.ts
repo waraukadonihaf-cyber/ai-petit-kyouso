@@ -6,6 +6,8 @@ import { prisma } from "@/lib/db";
 import { hashToken, requireSalonUser, startSession } from "@/lib/auth";
 import { handleClientMessage } from "@/lib/consult";
 import { refreshDigestLater } from "@/lib/digest";
+import { notifySupportersLater } from "@/lib/push";
+import { kindOf } from "@/lib/notifyRules";
 import { DEFAULT_WORK, jstDay } from "@/lib/platform";
 import { hashPassword, normalizeLoginId, passwordProblem } from "@/lib/password";
 
@@ -69,6 +71,7 @@ export async function sendConsult(_prev: { error?: string }, fd: FormData): Prom
   try {
     const hold = await handleClientMessage(me.id, body);
     if (hold?.status === "DONE") refreshDigestLater(me.id); // 自動で返信が届いたとき
+    if (hold?.status === "PENDING") notifySupportersLater(me.salonId, kindOf(hold.reason));
   } catch (err) {
     console.error("[consult]", err);
     return { error: "送れませんでした。少し時間をおいてもう一度お試しください。" };
@@ -88,12 +91,14 @@ export async function submitWork(fd: FormData) {
   const salon = await prisma.salon.findUniqueOrThrow({ where: { id: me.salonId } });
   const prompt = salon.dailyWork || DEFAULT_WORK;
   const day = jstDay(new Date());
+  const rewriting = await prisma.workEntry.findUnique({ where: { clientId_day: { clientId: me.id, day } }, select: { id: true } });
   // 1日1回。同じ日に書き直したときは上書きする（先生のひとことは残す）
   await prisma.workEntry.upsert({
     where: { clientId_day: { clientId: me.id, day } },
     create: { salonId: me.salonId, clientId: me.id, day, prompt, body, mood },
     update: { body, mood, prompt },
   });
+  if (!rewriting) notifySupportersLater(me.salonId, "work");
   revalidatePath("/c");
   revalidatePath("/c/records");
   redirect("/c?work=saved");
@@ -104,9 +109,11 @@ export async function joinEvent(fd: FormData) {
   const eventId = String(fd.get("eventId") ?? "");
   const back = String(fd.get("back") ?? "/c/events") === "/c" ? "/c" : "/c/events";
   let result: "ok" | "full" | "gone" = "ok";
+  let joined = false;
   try {
     result = await prisma.$transaction(
       async (tx) => {
+        joined = false;
         const ev = await tx.event.findFirst({
           where: { id: eventId, salonId: me.salonId, cancelledAt: null, startsAt: { gt: new Date() } },
           include: { _count: { select: { entries: true } } },
@@ -116,6 +123,7 @@ export async function joinEvent(fd: FormData) {
         if (already) return "ok" as const;
         if (ev.capacity > 0 && ev._count.entries >= ev.capacity) return "full" as const;
         await tx.eventEntry.create({ data: { eventId, clientId: me.id } });
+        joined = true;
         return "ok" as const;
       },
       { isolationLevel: "Serializable" },
@@ -123,7 +131,9 @@ export async function joinEvent(fd: FormData) {
   } catch (err) {
     console.error("[joinEvent]", err);
     result = "full";
+    joined = false;
   }
+  if (joined) notifySupportersLater(me.salonId, "event");
   revalidatePath("/c");
   revalidatePath("/c/events");
   redirect(`${back}?event=${result}`);

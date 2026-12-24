@@ -1,10 +1,16 @@
 import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { requireSalonUser } from "@/lib/auth";
-import { fmtDate } from "@/lib/labels";
+import { agoLabel } from "@/lib/time";
 import { clientStatus, statusColor, type ClientStatus } from "@/lib/clientStatus";
+import { Icon } from "@/components/Icons";
+import { InitialFace } from "@/components/InitialFace";
+import { Row, RowList } from "@/components/RowList";
 
-const FILTERS: (ClientStatus | "全員")[] = ["全員", "要注意", "返信待ち", "離れそう", "新しく入った"];
+const FILTERS: (ClientStatus | "全員")[] = ["全員", "要注意", "直接話したい", "返信待ち", "離れそう", "新しく入った"];
+
+/** 上に出す順 */
+const ORDER: ClientStatus[] = ["要注意", "直接話したい", "返信待ち", "離れそう", "新しく入った", "いつも通り"];
 
 export default async function ClientsPage({ searchParams }: PageProps<"/s/clients">) {
   const me = await requireSalonUser("SUPPORTER");
@@ -33,67 +39,58 @@ export default async function ClientsPage({ searchParams }: PageProps<"/s/client
 
   const rows = clients.map((c) => {
     const last = lastBy.get(c.id);
-    return { c, status: clientStatus(c, c.holdItems, last ? { createdAt: last } : null) };
+    return { c, status: clientStatus(c, c.holdItems, last ? { createdAt: last } : null), lastAt: c.messages[0]?.createdAt ?? null };
   });
+  rows.sort((a, b) => ORDER.indexOf(a.status) - ORDER.indexOf(b.status) || (b.lastAt?.getTime() ?? 0) - (a.lastAt?.getTime() ?? 0));
   const counts = Object.fromEntries(FILTERS.map((f) => [f, f === "全員" ? rows.length : rows.filter((r) => r.status === f).length]));
   const shown = filter === "全員" ? rows : rows.filter((r) => r.status === filter);
 
   return (
-    <div className="space-y-4">
-      <div>
+    <div className="max-w-3xl space-y-4">
+      <div className="flex items-center justify-between gap-3">
         <h1 className="text-2xl font-bold">相談者</h1>
-        <p className="text-sm text-gray-600">一人ひとりの状況を、やりとりから整理しています。</p>
+        <Link href="/s/invites" className="btn-soft px-4">
+          <Icon name="link" className="h-4 w-4" />
+          招待する
+        </Link>
       </div>
-      <form className="flex gap-2">
-        <input name="q" defaultValue={q} placeholder="名前・悩みで探す" className="input max-w-xs" />
-        <button className="btn-secondary">検索</button>
+      <form>
+        <input type="search" name="q" defaultValue={q} placeholder="名前・悩みで探す" aria-label="名前・悩みで探す" enterKeyHint="search" className="input" />
       </form>
-      <div className="flex flex-wrap gap-1">
-        {FILTERS.map((f) => (
+      <div className="flex flex-wrap gap-1.5">
+        {FILTERS.filter((f) => f === "全員" || f === filter || counts[f] > 0).map((f) => (
           <Link
             key={f}
             href={`/s/clients?f=${encodeURIComponent(f)}${q ? `&q=${encodeURIComponent(q)}` : ""}`}
-            className={`rounded-full border px-3 py-1 text-xs ${filter === f ? "border-fill bg-fill text-on-fill" : "border-gray-300 bg-white"}`}
+            className={`rounded-full border px-3 py-2 text-xs font-bold ${filter === f ? "border-fill bg-fill text-on-fill" : "border-gray-300 bg-white"}`}
           >
             {f} {counts[f]}
           </Link>
         ))}
       </div>
-      <div className="card overflow-x-auto p-0">
-        <table className="w-full min-w-[560px] text-sm">
-          <thead className="bg-gray-50 text-left text-xs text-gray-500">
-            <tr>
-              <th className="p-3">名前</th>
-              <th>いまの悩み</th>
-              <th>状態</th>
-              <th className="pr-3">最後のやりとり</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-gray-100">
-            {shown.map(({ c, status }) => (
-              <tr key={c.id} className="hover:bg-gray-50">
-                <td className="p-3">
-                  <Link href={`/s/clients/${c.id}`} className="font-medium underline">
-                    {c.name}さん
-                  </Link>
-                </td>
-                <td className="max-w-xs truncate">{c.concern || "—"}</td>
-                <td>
+      {shown.length === 0 ? (
+        <p className="card text-sm text-gray-600">
+          {q ? "見つかりませんでした。" : filter !== "全員" ? "いまはいません。" : "まだいません。「招待する」から相談者を招待できます。"}
+        </p>
+      ) : (
+        <RowList>
+          {shown.map(({ c, status, lastAt }) => (
+            <Row
+              key={c.id}
+              href={`/s/clients/${c.id}`}
+              mark={<InitialFace name={c.name} big />}
+              title={`${c.name}さん`}
+              note={c.concern || undefined}
+              end={
+                <span className="shrink-0 text-right">
                   <span className={`badge ${statusColor[status]}`}>{status}</span>
-                </td>
-                <td className="pr-3">{c.messages[0] ? fmtDate(c.messages[0].createdAt) : "—"}</td>
-              </tr>
-            ))}
-            {shown.length === 0 && (
-              <tr>
-                <td colSpan={4} className="p-3 text-gray-500">
-                  まだいません。「招待リンク」から相談者を招待できます。
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+                  <span className="mt-1 block text-xs text-gray-600">{lastAt ? agoLabel(lastAt) : "まだやりとりなし"}</span>
+                </span>
+              }
+            />
+          ))}
+        </RowList>
+      )}
     </div>
   );
 }

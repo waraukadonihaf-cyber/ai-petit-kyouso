@@ -2,6 +2,8 @@ import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { requireSalonUser } from "@/lib/auth";
 import { fmtDate } from "@/lib/labels";
+import { ReplyTabs } from "@/components/ReplyTabs";
+import { supporterNav } from "@/lib/supporterNav";
 import { MOODS } from "@/lib/platform";
 import { replyWork } from "./actions";
 
@@ -9,6 +11,7 @@ export default async function WorksPage({ searchParams }: PageProps<"/s/works">)
   const me = await requireSalonUser("SUPPORTER");
   const sp = await searchParams;
   const showAll = sp.all === "1";
+  const nav = await supporterNav(me.salonId);
   const works = await prisma.workEntry.findMany({
     where: { salonId: me.salonId, ...(showAll ? {} : { reply: "" }) },
     include: { client: true },
@@ -18,18 +21,11 @@ export default async function WorksPage({ searchParams }: PageProps<"/s/works">)
 
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="text-2xl font-bold">ワークの回答</h1>
-        <p className="text-sm text-gray-600">相談者が書いた「今日のワーク」です。ひとこと返すと、相談者のホームと記録帳に届きます。</p>
-      </div>
-      <div className="flex gap-2 text-sm">
-        <Link href="/s/works" className={showAll ? "btn-secondary" : "btn-primary"}>
-          まだ返していない
-        </Link>
-        <Link href="/s/works?all=1" className={showAll ? "btn-primary" : "btn-secondary"}>
-          すべて
-        </Link>
-      </div>
+      <ReplyTabs on="works" pending={nav.pending} works={nav.works} />
+      <p className="text-sm text-gray-600">相談者が書いた「今日のワーク」です。ひとこと返すと、相談者のホームと記録帳に届きます。</p>
+      <Link href={showAll ? "/s/works" : "/s/works?all=1"} className="inline-block py-1 text-sm font-bold text-brand-700 underline">
+        {showAll ? "まだ返していないものだけ見る" : "返したものも見る"}
+      </Link>
       {works.length === 0 ? (
         <p className="card text-sm text-gray-500">{showAll ? "まだ回答はありません。" : "返していない回答はありません。"}</p>
       ) : (
