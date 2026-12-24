@@ -16,7 +16,7 @@ export default async function AdminMenuPage() {
           { href: "/admin/people", label: "ログイン管理", icon: "link" },
           { href: "/admin/safety", label: "安全設定", icon: "shield" },
           { href: "/admin/logs", label: "承認の記録", icon: "file" },
-          { href: "/account", label: "自分のID・パスワード", icon: "people" },
+          { href: "/admin/account", label: "自分のID・パスワード", icon: "people" },
         ]}
       />
       <form action={logout}>

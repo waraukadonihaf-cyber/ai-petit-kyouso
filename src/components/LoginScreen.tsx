@@ -2,55 +2,46 @@ import Link from "next/link";
 import type { Role } from "@prisma/client";
 import { currentUser, homeFor } from "@/lib/auth";
 import { logout } from "@/app/login/actions";
+import { EntryBox, EntryLink, EntryScreen, EntryTitle } from "./EntryScreen";
+import { Icon } from "./Icons";
 import { LoginForm } from "./LoginForm";
 
-const TITLE: Record<Role, string> = { CLIENT: "ログイン", SUPPORTER: "先生のログイン", OPS: "運営のログイン" };
-
-/** IDやパスワードを忘れたときの、役割ごとの案内 */
-const FORGOT: Record<Role, React.ReactNode> = {
-  CLIENT: "先生か運営に「ログインリンクを出し直してください」と伝えてください。届いたリンクを開くと、新しいパスワードを決められます。",
-  SUPPORTER: "運営に「ログインリンクを出し直してください」と伝えてください。届いたリンクを開くと、新しいパスワードを決められます。",
-  OPS: (
-    <>
-      <Link href="/setup" className="font-bold underline">運営の入り直し</Link> から、合言葉と名前で入って決め直せます。ほかの運営にログインリンクを出し直してもらうこともできます。
-    </>
-  ),
-};
+const TITLE: Record<Role, string> = { CLIENT: "おかえりなさい", SUPPORTER: "先生のログイン", OPS: "運営のログイン" };
 
 /** 役割ごとの決まったログイン画面（/login・/login/sensei・/login/unei） */
 export async function LoginScreen({ role }: { role: Role }) {
   const user = await currentUser();
   return (
-    <div className={`flex flex-1 flex-col bg-canvas text-gray-900 ${role === "CLIENT" ? "" : "theme-staff"}`}>
-    <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-6 p-6">
-      {role === "CLIENT" && <div aria-hidden className="bg-orb h-28 w-28" />}
-      <div>
-        <p className="text-sm text-gray-500">AIプチ教祖（仮）</p>
-        <h1 className={role === "CLIENT" ? "headline text-3xl" : "text-2xl font-bold"}>{TITLE[role]}</h1>
-      </div>
+    <EntryScreen role={role}>
+      {role === "CLIENT" ? (
+        <div aria-hidden className="bg-orb h-20 w-20" />
+      ) : (
+        <span aria-hidden className="flex h-14 w-14 items-center justify-center rounded-2xl bg-sky-glow text-white">
+          <Icon name={role === "OPS" ? "shield" : "chat"} className="h-7 w-7" />
+        </span>
+      )}
+      <EntryTitle note={user ? `${user.name} さんとして、ログインしています。` : undefined}>{TITLE[role]}</EntryTitle>
       {user ? (
-        <div className="card space-y-3">
-          <p className="text-sm">{user.name} さんとしてログインしています。</p>
-          <div className="flex gap-2">
-            <Link href={homeFor(user.role)} className="btn-primary">
-              画面をひらく
-            </Link>
-            <form action={logout}>
-              <button className="btn-secondary">ログアウト</button>
-            </form>
-          </div>
+        <div className="space-y-3">
+          <Link href={homeFor(user.role)} className="btn-primary h-13 w-full text-base">
+            画面をひらく
+          </Link>
+          <form action={logout}>
+            <button className="btn-secondary h-13 w-full text-base">ログアウトして、別の人で入る</button>
+          </form>
         </div>
       ) : (
         <>
           <LoginForm role={role} />
-          <div className="card space-y-1 text-sm">
-            <h2 className="font-bold">パスワードやIDを忘れたとき</h2>
-            <p className="text-gray-600">{FORGOT[role]}</p>
-          </div>
-          <p className="text-sm text-gray-500">はじめての方は、届いた招待リンク・ログインリンクから登録してください。</p>
+          <section>
+            <h2 className="mb-2 text-sm font-bold text-gray-600">入れないとき</h2>
+            <EntryBox>
+              <EntryLink href={`/login/first?as=${role}`}>はじめて使う</EntryLink>
+              <EntryLink href={role === "OPS" ? "/setup" : `/login/forgot?as=${role}`}>IDやパスワードを忘れた</EntryLink>
+            </EntryBox>
+          </section>
         </>
       )}
-    </main>
-    </div>
+    </EntryScreen>
   );
 }

@@ -99,6 +99,11 @@ export function homeFor(role: Role): string {
   return role === "OPS" ? "/admin" : role === "SUPPORTER" ? "/s" : "/c";
 }
 
+/** 役割ごとの「自分のID・パスワード」。それぞれのメニューを残したまま開く */
+export function accountPathFor(role: Role): string {
+  return `${homeFor(role)}/account`;
+}
+
 // ---- ログイン用リンク ----
 
 export function newToken(): string {
