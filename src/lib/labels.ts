@@ -46,3 +46,8 @@ export function fmtDate(d: Date): string {
     minute: "2-digit",
   }).format(d);
 }
+
+/** 例：1月23日 */
+export function fmtDay(d: Date): string {
+  return new Intl.DateTimeFormat("ja-JP", { timeZone: "Asia/Tokyo", month: "long", day: "numeric" }).format(d);
+}
