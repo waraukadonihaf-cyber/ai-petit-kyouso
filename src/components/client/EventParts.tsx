@@ -1,0 +1,83 @@
+import Link from "next/link";
+import type { Event } from "@prisma/client";
+import { ackCancelled } from "@/app/c/actions";
+import { Icon } from "@/components/Icons";
+import { eventTime, untilLabel, type EventWithEntries } from "@/lib/events";
+import { EVENT_KINDS, fmtEventDate, seatsLeft } from "@/lib/platform";
+
+export function KindBadge({ kind }: { kind: string }) {
+  return <span className={`badge ${kind === "SESSION" ? "bg-violet-100 text-violet-800" : "bg-amber-100 text-amber-800"}`}>{EVENT_KINDS[kind] ?? kind}</span>;
+}
+
+export function EventDate({ date, className = "bg-canvas" }: { date: Date; className?: string }) {
+  const part = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("ja-JP", { timeZone: "Asia/Tokyo", ...o }).format(date);
+  return (
+    <span className={`flex h-[4.75rem] w-16 shrink-0 flex-col items-center justify-center rounded-2xl ${className}`}>
+      <span className="text-[11px]">{part({ month: "long" })}</span>
+      <span className="headline text-[1.7rem] leading-none">{part({ day: "numeric" }).replace("日", "")}</span>
+      <span className="mt-1 text-[11px]">{part({ weekday: "short" })}</span>
+    </span>
+  );
+}
+
+/** まだ申し込んでいない予定の1行。押すと、くわしく見られる */
+export function EventRow({ event: e, base }: { event: EventWithEntries; base: string }) {
+  const left = seatsLeft(e.capacity, e.entries.length);
+  return (
+    <li>
+      <Link href={`${base}/events/${e.id}`} className="card flex items-center gap-4 p-5">
+        <EventDate date={e.startsAt} />
+        <span className="min-w-0 flex-1">
+          <KindBadge kind={e.kind} />
+          <span className="mt-1.5 block break-words font-medium">{e.title}</span>
+          <span className="mt-0.5 block text-[13px] text-gray-600">
+            {eventTime(e.startsAt)}〜（{e.durationMin}分）
+          </span>
+          <span className="mt-0.5 block text-[13px] text-gray-600">{left === null ? "定員なし" : left === 0 ? "満席" : `残り${left}席`}</span>
+        </span>
+        <Icon name="next" />
+      </Link>
+    </li>
+  );
+}
+
+/** 自分の予約。ホームでは白いカード、「会える」では色のついたカードで出す */
+export function NextMeeting({ event: e, base, label, color = false }: { event: Event; base: string; label: string; color?: boolean }) {
+  return (
+    <Link href={`${base}/events/${e.id}`} className={`block rounded-card p-6 ${color ? "bg-mesh" : "bg-white shadow-xs"}`}>
+      <span className="flex items-center justify-between">
+        <span className="text-[13px] font-medium">{label}</span>
+        <span className="rounded-full bg-fill px-3 py-1 text-xs font-medium text-on-fill">{untilLabel(e.startsAt, new Date())}</span>
+      </span>
+      <span className="mt-4 flex items-center gap-4">
+        <EventDate date={e.startsAt} className={color ? "bg-white/80" : "bg-canvas"} />
+        <span className="min-w-0 flex-1">
+          <span className="headline block text-[1.6rem] leading-tight">{eventTime(e.startsAt)}から</span>
+          <span className="mt-1 block break-words text-sm">
+            {e.title}（{e.durationMin}分）
+          </span>
+        </span>
+      </span>
+      <span className={`mt-5 flex items-center justify-between border-t pt-4 text-sm font-medium ${color ? "border-black/15" : "border-gray-200"}`}>
+        参加方法と持ち物を見る
+        <Icon name="next" />
+      </span>
+    </Link>
+  );
+}
+
+/** 申し込んだ予定を、先生が取りやめたことの知らせ */
+export function CancelledNotice({ event: e, supporterName }: { event: Event; supporterName: string }) {
+  return (
+    <section className="card space-y-3 p-6">
+      <span className="badge bg-red-50 text-red-700">取りやめになりました</span>
+      <p className="break-words text-lg font-medium">{e.title}</p>
+      <p className="text-sm text-gray-600">{fmtEventDate(e.startsAt)}の予定でした</p>
+      <p className="border-t border-gray-200 pt-3 text-sm leading-relaxed">{supporterName}が、この予定を取りやめました。</p>
+      <form action={ackCancelled}>
+        <input type="hidden" name="eventId" value={e.id} />
+        <button className="btn-secondary h-11 w-full">わかりました</button>
+      </form>
+    </section>
+  );
+}

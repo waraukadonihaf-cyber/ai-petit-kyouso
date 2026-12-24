@@ -40,13 +40,3 @@ export function sampleWorks(prompt: string) {
 export function lookSalon(salonId: string) {
   return prisma.salon.findUniqueOrThrow({ where: { id: salonId }, include: { photo: { select: { updatedAt: true } } } });
 }
-
-/** これからの予定。申し込みは人数だけに使い、だれが申し込んだかは出さない */
-export function lookEvents(salonId: string, take?: number) {
-  return prisma.event.findMany({
-    where: { salonId, cancelledAt: null, startsAt: { gt: new Date() } },
-    include: { entries: { select: { clientId: true } } },
-    orderBy: { startsAt: "asc" },
-    take,
-  });
-}
