@@ -4,7 +4,9 @@ import { baseUrl, hashToken, newToken } from "./auth";
 
 const DAY = 24 * 60 * 60 * 1000;
 
-/** 先生・運営用のログインリンク（30日間、何度でも使える） */
+export const STAFF_LINK_DAYS = 30;
+
+/** ログインリンク（30日間、何度でも使える） */
 export async function issueStaffLink(userId: string, createdById: string, label = "") {
   const user = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
   const token = newToken();
@@ -16,7 +18,7 @@ export async function issueStaffLink(userId: string, createdById: string, label 
       salonId: user.salonId,
       userId: user.id,
       label,
-      expiresAt: new Date(Date.now() + 30 * DAY),
+      expiresAt: new Date(Date.now() + STAFF_LINK_DAYS * DAY),
       createdById,
     },
   });
