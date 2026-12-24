@@ -1,25 +1,34 @@
 "use client";
 
-import { useActionState } from "react";
+import Link from "next/link";
+import { useActionState, useState } from "react";
 import type { Role } from "@prisma/client";
 import { loginWithPassword } from "@/app/login/actions";
+import { ErrorLine, LoginIdField, PasswordField } from "./LoginFields";
 
 export function LoginForm({ role }: { role: Role }) {
   const [state, action, pending] = useActionState(loginWithPassword, {});
+  const [loginId, setLoginId] = useState("");
+  const [password, setPassword] = useState("");
   return (
-    <form action={action} className="card space-y-4">
+    <form action={action} className="space-y-5">
       <input type="hidden" name="role" value={role} />
-      <div>
-        <label className="label" htmlFor="loginId">ログインID</label>
-        <input id="loginId" name="loginId" defaultValue={state.loginId} key={state.loginId} required autoComplete="username" className="input" />
-      </div>
-      <div>
-        <label className="label" htmlFor="password">パスワード</label>
-        <input id="password" name="password" type="password" required autoComplete="current-password" className="input" />
-      </div>
-      {state.error && <p className="text-sm text-red-700">{state.error}</p>}
-      <button className="btn-primary w-full" disabled={pending}>
-        {pending ? "確認中…" : "ログイン"}
+      <LoginIdField value={loginId} onChange={setLoginId} />
+      <PasswordField value={password} onChange={setPassword} />
+      <ErrorLine>
+        {state.error && (
+          <>
+            {state.error}
+            {state.entrance && (
+              <Link href={state.entrance.href} className="mt-1 block font-bold underline">
+                {state.entrance.label}
+              </Link>
+            )}
+          </>
+        )}
+      </ErrorLine>
+      <button className="btn-primary h-13 w-full text-base" disabled={pending}>
+        {pending ? "確認中…" : "ログインする"}
       </button>
     </form>
   );
