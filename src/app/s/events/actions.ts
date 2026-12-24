@@ -17,7 +17,7 @@ export async function createEvent(fd: FormData) {
   const kind = s(fd, "kind", 20) in EVENT_KINDS ? s(fd, "kind", 20) : "ROUNDTABLE";
   const startsAt = parseJstLocal(s(fd, "startsAt", 20));
   const title = s(fd, "title", 100) || (kind === "SESSION" ? "個別セッション" : "オンライン座談会");
-  if (!startsAt || startsAt.getTime() < Date.now()) redirect("/s/events?error=date");
+  if (!startsAt || startsAt.getTime() < Date.now()) redirect("/s/events?new=1&error=date");
   await prisma.event.create({
     data: {
       salonId: me.salonId,
@@ -32,6 +32,13 @@ export async function createEvent(fd: FormData) {
   });
   revalidatePath("/s/events");
   redirect("/s/events?saved=1");
+}
+
+/** 予定の画面を開いたら、申し込みのお知らせを「見た」にする */
+export async function markEntriesSeen() {
+  const me = await requireSalonUser("SUPPORTER");
+  const eventsSeenAt = new Date();
+  await prisma.notifySetting.upsert({ where: { userId: me.id }, create: { userId: me.id, eventsSeenAt }, update: { eventsSeenAt } });
 }
 
 export async function cancelEvent(fd: FormData) {

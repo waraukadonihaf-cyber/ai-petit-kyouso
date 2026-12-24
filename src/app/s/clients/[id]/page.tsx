@@ -187,7 +187,9 @@ export default async function ClientCard({ params }: PageProps<"/s/clients/[id]"
           <textarea name="body" rows={2} className="input" placeholder="先生から直接メッセージを送る" />
           <button className="btn-primary shrink-0">送る</button>
         </form>
-        <VoiceRecorder clientId={client.id} serverTranscription={serverTranscription()} />
+        <div id="voice" className="scroll-mt-4">
+          <VoiceRecorder clientId={client.id} serverTranscription={serverTranscription()} />
+        </div>
       </section>
     </div>
   );

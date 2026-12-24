@@ -27,10 +27,10 @@ export default async function BeliefsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold">わたしの考え方</h1>
+        <h1 className="text-2xl font-bold">分身に教える考え方</h1>
         <p className="text-sm text-gray-600">ここに登録したことだけを元に、分身があなたの言葉で下書きを作ります。相談者には見えません。</p>
         <Link href="/s/ideas" className="text-sm text-brand-700 underline">
-          相談者に見せる考え方（動画・文章）はこちら
+          相談者に見せるもの（先生の考え方）はこちら
         </Link>
       </div>
 

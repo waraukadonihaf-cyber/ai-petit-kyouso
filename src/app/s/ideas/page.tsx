@@ -23,7 +23,7 @@ export default async function SupporterIdeas({ searchParams }: PageProps<"/s/ide
   return (
     <div className="space-y-6">
       <section className="bg-sky-glow -mx-4 -mt-4 px-5 py-8 text-white md:mx-0 md:mt-0 md:rounded-2xl md:px-8">
-        <h1 className="text-xs font-bold">相談者に見せる考え方</h1>
+        <h1 className="text-xs font-bold">先生の考え方（相談者に見えます）</h1>
         <p className="phrase mt-2 text-[1.6rem] font-bold leading-snug">返事を待つ時間も、先生の言葉が届きます。</p>
         <div className="mt-5 grid max-w-md grid-cols-2 gap-3">
           <Link href="/s/ideas/new?kind=video" className="btn h-13 bg-white text-[15px] text-brand-700">
