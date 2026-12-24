@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/db";
 import { requireSalonUser } from "@/lib/auth";
+import { chatMessages } from "@/lib/chatMessages";
 import { talkAbout } from "@/lib/ideas";
 import { ChatForm } from "./ChatForm";
 import { AutoRefresh } from "./AutoRefresh";
@@ -10,7 +11,7 @@ export default async function ChatPage({ searchParams }: PageProps<"/c/chat">) {
   const { about } = await searchParams;
   const [salon, messages, pending, idea] = await Promise.all([
     prisma.salon.findUniqueOrThrow({ where: { id: me.salonId }, include: { photo: { select: { updatedAt: true } } } }),
-    prisma.message.findMany({ where: { clientId: me.id }, orderBy: { createdAt: "asc" }, take: 200, include: { voice: { select: { durationSec: true } } } }),
+    chatMessages(me.id),
     prisma.holdItem.count({ where: { clientId: me.id, status: "PENDING" } }),
     typeof about === "string" ? prisma.idea.findFirst({ where: { id: about, salonId: me.salonId, publishedAt: { not: null } } }) : null,
   ]);
