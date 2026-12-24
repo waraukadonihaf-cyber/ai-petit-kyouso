@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
+import { DEFAULT_CATEGORIES } from "@/lib/ideaStore";
 import { requireRole } from "@/lib/auth";
 import { STAFF_LINK_DAYS, issueStaffLink } from "@/lib/tokens";
 import { fmtDay } from "@/lib/labels";
@@ -20,7 +21,9 @@ export async function createSalon(_prev: LinkResult, fd: FormData): Promise<Link
   if (!salonName || !supporterName) return { error: "サロン名と表示名を入れてください" };
 
   const supporter = await prisma.$transaction(async (tx) => {
-    const salon = await tx.salon.create({ data: { name: salonName, supporterName } });
+    const salon = await tx.salon.create({
+      data: { name: salonName, supporterName, ideaCategories: { create: DEFAULT_CATEGORIES.map((name, order) => ({ name, order })) } },
+    });
     return tx.user.create({ data: { name: personName, role: "SUPPORTER", salonId: salon.id } });
   });
   const link = await issueStaffLink(supporter.id, ops.id, "サロン作成時");

@@ -3,33 +3,20 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "./Icons";
+import { newRecognition, type Recognition } from "@/lib/recognition";
 import { VOICE_MAX_SEC, fmtDuration, voiceExt, voiceMime } from "@/lib/voice";
 
 const BARS = [30, 55, 80, 45, 95, 60, 35, 70, 100, 65, 40, 85, 55, 90, 45, 30, 75, 50, 95, 60, 35, 70, 40];
 
 type Phase = "idle" | "starting" | "recording" | "transcribing" | "review" | "sending";
 
-// ブラウザの音声認識（型定義がまだ無いので、使うところだけ書く）
-type Recognition = {
-  lang: string;
-  continuous: boolean;
-  onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
-  onend: (() => void) | null;
-  start: (track?: MediaStreamTrack) => void;
-  stop: () => void;
-  abort: () => void;
-};
-
 /**
  * 録音しながら文字にできるのは、PCのChrome系だけ。
  * スマホで同時に使うと、録音のほうが止まったり無音になったりするので使わない。
  */
-function browserRecognition(): Recognition | null {
+function recognitionWhileRecording(): Recognition | null {
   const ua = navigator.userAgent;
-  if (/Android|Mobile/.test(ua) || !/Chrome\//.test(ua)) return null;
-  const w = window as unknown as Record<string, (new () => Recognition) | undefined>;
-  const Ctor = w.SpeechRecognition ?? w.webkitSpeechRecognition;
-  return Ctor ? new Ctor() : null;
+  return /Android|Mobile/.test(ua) || !/Chrome\//.test(ua) ? null : newRecognition();
 }
 
 export function VoiceRecorder({
@@ -106,7 +93,7 @@ export function VoiceRecorder({
       let heard = "";
       let recognitionDone: Promise<void> = Promise.resolve();
 
-      const sr = serverTranscription ? null : browserRecognition();
+      const sr = serverTranscription ? null : recognitionWhileRecording();
       if (sr) {
         recognition.current = sr;
         sr.lang = "ja-JP";

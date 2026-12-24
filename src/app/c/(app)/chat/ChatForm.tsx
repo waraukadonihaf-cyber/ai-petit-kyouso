@@ -7,7 +7,7 @@ import { sendConsult } from "../../actions";
 const NOT_SENT: { error?: string } = {};
 
 /** initial は「考え方」のページから来たときの書き出し。送ったあとは空に戻す */
-export function ChatForm({ initial = "" }: { initial?: string }) {
+export function ChatForm({ initial = "", aboutId }: { initial?: string; aboutId?: string }) {
   const [state, action, pending] = useActionState(sendConsult, NOT_SENT);
   const ref = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
@@ -16,6 +16,7 @@ export function ChatForm({ initial = "" }: { initial?: string }) {
 
   return (
     <form action={action} className="space-y-2">
+      {aboutId && <input type="hidden" name="about" value={aboutId} />}
       {state.error && <p className="text-sm text-red-700">{state.error}</p>}
       <div className="glass flex items-end gap-2 rounded-[2rem] p-2 pl-5">
         <textarea

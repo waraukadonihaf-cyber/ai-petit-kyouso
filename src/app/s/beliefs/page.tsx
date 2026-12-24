@@ -1,171 +1,115 @@
 import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { requireSalonUser } from "@/lib/auth";
-import { autonomyLabel } from "@/lib/labels";
-import { daysAgo } from "@/lib/time";
-import { addBelief, saveStyle, updateBelief } from "./actions";
+import { beliefUsage, topicsToTeach } from "@/lib/ideaHintData";
+import { Row, RowList, RowMark } from "@/components/RowList";
 
+const SAVED: Record<string, string> = {
+  taught: "教えました。次の相談から使います。",
+  updated: "保存しました。",
+  style: "話し方を保存しました。",
+};
 
-export default async function BeliefsPage() {
+export default async function BeliefsPage({ searchParams }: PageProps<"/s/beliefs">) {
   const me = await requireSalonUser("SUPPORTER");
-  const since = daysAgo(30);
-  const [salon, beliefs, recentHolds, unregistered] = await Promise.all([
-    prisma.salon.findUniqueOrThrow({ where: { id: me.salonId } }),
-    prisma.belief.findMany({ where: { salonId: me.salonId }, orderBy: [{ active: "desc" }, { createdAt: "asc" }] }),
-    prisma.holdItem.findMany({ where: { salonId: me.salonId, createdAt: { gte: since } }, select: { beliefsUsed: true } }),
-    prisma.holdItem.groupBy({
-      by: ["topic"],
-      where: { salonId: me.salonId, reason: "NEW_BELIEF", createdAt: { gte: since } },
-      _count: { _all: true },
-      orderBy: { _count: { topic: "desc" } },
-      take: 10,
-    }),
+  const { saved } = await searchParams;
+  const [beliefs, usage, topics] = await Promise.all([
+    prisma.belief.findMany({ where: { salonId: me.salonId }, orderBy: { createdAt: "asc" } }),
+    beliefUsage(me.salonId),
+    topicsToTeach(me.salonId),
   ]);
-  const usage = new Map<string, number>();
-  for (const h of recentHolds) for (const t of h.beliefsUsed) usage.set(t, (usage.get(t) ?? 0) + 1);
+  const used = (b: { title: string }) => usage.get(b.title) ?? 0;
+  const active = beliefs.filter((b) => b.active).sort((a, b) => used(b) - used(a));
+  const stopped = beliefs.filter((b) => !b.active);
+  const message = typeof saved === "string" ? SAVED[saved] : undefined;
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold">分身に教える考え方</h1>
-        <p className="text-sm text-gray-600">ここに登録したことだけを元に、分身があなたの言葉で下書きを作ります。相談者には見えません。</p>
-        <Link href="/s/ideas" className="text-sm text-brand-700 underline">
-          相談者に見せるもの（先生の考え方）はこちら
-        </Link>
-      </div>
-
-      <section className="card space-y-2">
-        <h2 className="font-bold">相談が来ているのに、まだ登録がない話題（30日）</h2>
-        {unregistered.length === 0 ? (
-          <p className="text-sm text-gray-500">いまはありません。</p>
+      <section className="bg-sky-glow -mx-4 -mt-4 px-5 pb-6 pt-6 text-white md:mx-0 md:mt-0 md:rounded-2xl md:px-8">
+        <p className="text-xs font-bold">分身に教える考え方（相談者には見えません）</p>
+        <h1 className="phrase mt-2 text-[1.65rem] font-bold leading-snug">
+          {active.length ? `先生の考え方を、${active.length}つ覚えています。` : "先生の考え方を、教えてください。"}
+        </h1>
+        {active.length > 0 ? (
+          <Link href="/s/beliefs/try" className="btn mt-5 h-13 w-full bg-white text-base text-brand-700 md:w-auto md:px-8">
+            分身に、試しに相談してみる
+          </Link>
         ) : (
-          <ul className="flex flex-wrap gap-2 text-sm">
-            {unregistered.map((u) => (
-              <li key={u.topic} className="badge bg-amber-100 text-amber-800">
-                {u.topic}（{u._count._all}件）
-              </li>
-            ))}
-          </ul>
+          <Link href="/s/beliefs/teach" className="btn mt-5 h-13 w-full bg-white text-base text-brand-700 md:w-auto md:px-8">
+            ひとつめを教える
+          </Link>
         )}
-        <p className="text-xs text-gray-500">登録されるまでは、分身は「考え方の追加」としてあなたへ回します。</p>
       </section>
 
-      <section className="card space-y-3">
-        <h2 className="font-bold">考え方を登録する</h2>
-        <form action={addBelief} className="space-y-2">
-          <BeliefFields phase1={salon.phase1HoldAll} />
-          <button className="btn-primary">登録する</button>
-        </form>
-      </section>
+      {message && (
+        <p role="status" className="rounded-lg bg-brand-50 p-3 text-sm text-brand-900">
+          {message}
+        </p>
+      )}
 
-      <section className="space-y-3">
-        <h2 className="font-bold">登録した考え方（{beliefs.length}件）</h2>
-        {beliefs.map((b) => (
-          <details key={b.id} className={`card ${b.active ? "" : "opacity-60"}`}>
-            <summary className="cursor-pointer">
-              <span className="font-medium">{b.title}</span>
-              <span className="ml-2 text-sm text-gray-600">{b.summary}</span>
-              <span className="ml-2 text-xs text-gray-500">
-                ・30日で{usage.get(b.title) ?? 0}回使用・任せ方 {autonomyLabel[b.autonomy]}
-                {!b.active && "・停止中"}
-              </span>
-            </summary>
-            <form action={updateBelief} className="mt-3 space-y-2">
-              <input type="hidden" name="id" value={b.id} />
-              <BeliefFields phase1={salon.phase1HoldAll} title={b.title} summary={b.summary} body={b.body} autonomy={b.autonomy} />
-              <label className="flex items-center gap-2 text-sm">
-                <input type="checkbox" name="active" defaultChecked={b.active} />
-                この考え方を使う
-              </label>
-              <button className="btn-secondary">保存</button>
-            </form>
+      {topics.length > 0 && (
+        <section>
+          <Head title="まだ答えられない相談" side={<span className="text-xs text-gray-600">この30日</span>} />
+          <RowList>
+            {topics.slice(0, 5).map((t) => (
+              <Row
+                key={t.topic}
+                title={t.topic}
+                note={`${t.count}件`}
+                side={
+                  <Link href={`/s/beliefs/teach?topic=${encodeURIComponent(t.topic)}`} className="btn-primary h-11">
+                    教える
+                  </Link>
+                }
+              />
+            ))}
+          </RowList>
+        </section>
+      )}
+
+      <section>
+        <Head
+          title="教えたこと"
+          side={
+            <Link href="/s/beliefs/teach" className="inline-flex min-h-11 items-center text-sm font-bold text-brand-700">
+              ＋ 自分で足す
+            </Link>
+          }
+        />
+        <RowList>
+          {active.map((b) => (
+            <Row key={b.id} href={`/s/beliefs/${b.id}`} title={b.title} note={used(b) ? `この30日で、返事に${used(b)}回使いました` : "この30日は、使っていません"} />
+          ))}
+          <Row href="/s/beliefs/file" mark={<RowMark icon="up" />} title="資料から教える" note="講座の資料や、ブログの原稿、ノートの写真" />
+        </RowList>
+        {stopped.length > 0 && (
+          <details className="mt-3">
+            <summary className="flex min-h-11 cursor-pointer items-center text-sm text-gray-600">使うのを止めているもの（{stopped.length}）</summary>
+            <RowList>
+              {stopped.map((b) => (
+                <Row key={b.id} href={`/s/beliefs/${b.id}`} title={b.title} />
+              ))}
+            </RowList>
           </details>
-        ))}
+        )}
       </section>
 
-      <section className="card space-y-3">
-        <h2 className="font-bold">言葉づかいと毎日の発信</h2>
-        <form action={saveStyle} className="grid gap-3 sm:grid-cols-2">
-          <div>
-            <label className="label">よく使う言葉</label>
-            <input name="wordsUse" defaultValue={salon.wordsUse} className="input" placeholder="「話してくれてありがとう」「一緒にやってみよう」" />
-          </div>
-          <div>
-            <label className="label">使わない言葉</label>
-            <input name="wordsAvoid" defaultValue={salon.wordsAvoid} className="input" placeholder="「我慢しましょう」「あなたが悪い」" />
-          </div>
-          <div>
-            <label className="label">相談者の呼び方（〇〇に名前が入ります）</label>
-            <input name="howToCall" defaultValue={salon.howToCall} className="input" />
-          </div>
-          <div>
-            <label className="label">今日のことば（相談者のホームに出ます）</label>
-            <input name="dailyWord" defaultValue={salon.dailyWord} className="input" />
-          </div>
-          <div className="sm:col-span-2">
-            <label className="label">今日のワーク</label>
-            <textarea name="dailyWork" rows={2} defaultValue={salon.dailyWork} className="input" />
-          </div>
-          <div className="sm:col-span-2">
-            <label className="label">個別セッションに誘うときの文</label>
-            <textarea name="sessionInviteText" rows={2} defaultValue={salon.sessionInviteText} className="input" />
-          </div>
-          <div>
-            <button className="btn-secondary">保存</button>
-          </div>
-        </form>
-      </section>
-
-      <section className="card space-y-1 text-sm">
-        <h2 className="font-bold">分身が答えないこと（運営が設定）</h2>
-        <p>身の危険・暴力 → すぐあなたへ。相談者には専門窓口の案内を表示します。</p>
-        <p>体調・服薬・診断 → 医療機関をすすめます。</p>
-        <p>離婚・親権などの法的判断 → 専門家をすすめます。</p>
+      <section>
+        <Head title="話し方と決まりごと" />
+        <RowList>
+          <Row href="/s/beliefs/style" mark={<RowMark icon="chat" />} title="話し方" note="呼び方、よく使う言葉、使わない言葉" />
+          <Row href="/s/beliefs/rules" mark={<RowMark icon="shield" />} title="分身が答えないこと" note="身の危険、病気や薬、離婚などの法律" />
+        </RowList>
       </section>
     </div>
   );
 }
 
-function BeliefFields({
-  phase1,
-  title = "",
-  summary = "",
-  body = "",
-  autonomy = 2,
-}: {
-  phase1: boolean;
-  title?: string;
-  summary?: string;
-  body?: string;
-  autonomy?: number;
-}) {
+function Head({ title, side }: { title: string; side?: React.ReactNode }) {
   return (
-    <>
-      <div className="grid gap-2 sm:grid-cols-2">
-        <div>
-          <label className="label">考え方の名前</label>
-          <input name="title" required defaultValue={title} className="input" placeholder="まず自分の土台を整える" />
-        </div>
-        <div>
-          <label className="label">一言で</label>
-          <input name="summary" defaultValue={summary} className="input" placeholder="相手を変える前に、自分の立ち位置を決める。" />
-        </div>
-      </div>
-      <div>
-        <label className="label">詳しい説明・よく話す例（ここが多いほど、分身があなたらしく話せます）</label>
-        <textarea name="body" rows={4} defaultValue={body} className="input" />
-      </div>
-      <div>
-        <label className="label">分身への任せ方</label>
-        <select name="autonomy" defaultValue={phase1 && autonomy === 3 ? 2 : autonomy} className="input max-w-xs">
-          <option value={1}>{autonomyLabel[1]}</option>
-          <option value={2}>{autonomyLabel[2]}</option>
-          <option value={3} disabled={phase1}>
-            {autonomyLabel[3]}
-            {phase1 ? "（全件確認の期間中は選べません）" : ""}
-          </option>
-        </select>
-      </div>
-    </>
+    <div className="mb-2 flex min-h-8 items-center justify-between">
+      <h2 className="font-bold">{title}</h2>
+      {side}
+    </div>
   );
 }

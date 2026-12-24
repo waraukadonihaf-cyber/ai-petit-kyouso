@@ -72,6 +72,8 @@ model Salon {
   events        Event[]
   photo         SalonPhoto?
   ideas         Idea[]
+  ideaCategories IdeaCategory[]
+  ideaFiles     IdeaFile[]
 }
 
 // 先生の写真（トップページ・紹介ページ・相談者の画面に出す）。小さくしてから保存する
@@ -115,6 +117,7 @@ model User {
   eventEntries EventEntry[]
   pushDevices  PushDevice[]
   notifySetting NotifySetting?
+  ideaViews    IdeaView[]
 }
 
 // ログイン用リンク。スタッフ用（何度でも・期限つき）と相談者の招待（一度きり）
@@ -145,27 +148,80 @@ model Belief {
   body      String   @default("") // 詳しい説明・例
   autonomy  Int      @default(2) // 1:下書きだけ 2:確認してから送る 3:自動で送る
   active    Boolean  @default(true)
+  topic     String   @default("") // どの相談の話題に答えて教えたか
   createdAt DateTime @default(now())
 
   ideas Idea[]
 }
 
-// 相談者に見せる「先生の考え方」（動画か文章）。分身用の Belief とは別で、先生が載せたものだけが見える
+// 相談者に見せる「先生の考え方」（動画・文章・資料）。分身用の Belief とは別で、先生が載せたものだけが見える
 model Idea {
-  id          String    @id @default(cuid())
+  id          String        @id @default(cuid())
   salonId     String
-  salon       Salon     @relation(fields: [salonId], references: [id])
-  kind        String // "VIDEO" | "TEXT"
+  salon       Salon         @relation(fields: [salonId], references: [id])
+  kind        String // "VIDEO" | "TEXT" | "FILE"
   title       String
-  videoId     String    @default("") // YouTubeの動画ID（VIDEOのとき）
-  point       String    @default("") // いちばん伝えたいこと（VIDEOのとき）
-  body        String    @default("") // 文章の本文、または動画の説明
+  videoId     String        @default("") // YouTubeの動画ID（VIDEOのとき）
+  point       String        @default("") // いちばん伝えたいこと（VIDEOのとき）
+  body        String        @default("") // 文章の本文、または動画・資料の説明
+  fileIds     String[]      @default([]) // 見せるファイル（FILEのとき。並び順）
+  pending     Json? // 見せているものを直している途中の内容。「直したものを見せる」まで相談者には見えない
   publishedAt DateTime? // 相談者に見せた日時。null なら下書き
+  pinnedAt    DateTime? // 一覧のいちばん上に出す
+  topic       String        @default("") // どのヒントから書いたか
   beliefId    String? // もとにした分身用の考え方
-  belief      Belief?   @relation(fields: [beliefId], references: [id], onDelete: SetNull)
-  createdAt   DateTime  @default(now())
+  belief      Belief?       @relation(fields: [beliefId], references: [id], onDelete: SetNull)
+  categoryId  String?
+  category    IdeaCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @default(now()) @updatedAt
+
+  files IdeaFile[]
+  views IdeaView[]
 
   @@index([salonId, publishedAt])
+}
+
+// 先生が決める、考え方のカテゴリー
+model IdeaCategory {
+  id      String @id @default(cuid())
+  salonId String
+  salon   Salon  @relation(fields: [salonId], references: [id], onDelete: Cascade)
+  name    String
+  order   Int    @default(0)
+  ideas   Idea[]
+
+  @@unique([salonId, name])
+}
+
+// 考え方に付けたPDF・写真。重いので別の表に分け、開くときだけ中身を読む
+model IdeaFile {
+  id        String   @id @default(cuid())
+  salonId   String
+  salon     Salon    @relation(fields: [salonId], references: [id], onDelete: Cascade)
+  ideaId    String
+  idea      Idea     @relation(fields: [ideaId], references: [id], onDelete: Cascade)
+  name      String
+  mimeType  String // "application/pdf" | "image/jpeg"
+  size      Int
+  pages     Int      @default(0) // PDFのページ数。分からなければ 0
+  data      Bytes
+  cover     Bytes? // PDFの1ページ目の画像（JPEG）
+  createdAt DateTime @default(now())
+
+  @@index([ideaId])
+}
+
+// だれがどの考え方を見たか。先生には人数だけを見せる
+model IdeaView {
+  ideaId   String
+  idea     Idea      @relation(fields: [ideaId], references: [id], onDelete: Cascade)
+  clientId String
+  client   User      @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  lastAt   DateTime  @default(now())
+  talkedAt DateTime? // 「思ったことを話す」から相談を送った日時
+
+  @@id([ideaId, clientId])
 }
 
 model Message {

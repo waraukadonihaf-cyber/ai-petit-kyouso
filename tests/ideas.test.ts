@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { isNew, pickForToday, readMinutes, talkAbout, youtubeId } from "@/lib/ideas";
+import { ideaProblem, isNew, isPdf, kindNote, listOrder, pickForToday, readMinutes, readPending, sameContent, talkAbout, youtubeId } from "@/lib/ideas";
+import { countTopics } from "@/lib/ideaHintData";
+import { WAYS, seasonTopics } from "@/lib/ideaHints";
 
 describe("相談者に見せる考え方", () => {
   it("YouTubeのリンクから動画IDを取り出す", () => {
@@ -49,5 +51,64 @@ describe("相談者に見せる考え方", () => {
   it("相談の書き出し", () => {
     expect(talkAbout({ kind: "VIDEO", title: "土台" })).toBe("「土台」を見て思ったこと：\n");
     expect(talkAbout({ kind: "TEXT", title: "土台" })).toBe("「土台」を読んで思ったこと：\n");
+    expect(talkAbout({ kind: "FILE", title: "土台" })).toBe("「土台」を見て思ったこと：\n");
+  });
+
+  it("足りないものがあるうちは、見せられない", () => {
+    const c = { title: "題", videoId: "", body: "", fileIds: [] as string[] };
+    expect(ideaProblem("TEXT", c)).toContain("文章");
+    expect(ideaProblem("VIDEO", c)).toContain("YouTube");
+    expect(ideaProblem("FILE", c)).toContain("PDF");
+    expect(ideaProblem("FILE", { ...c, fileIds: ["a"], title: "" })).toContain("タイトル");
+    expect(ideaProblem("TEXT", { ...c, body: "文" })).toBeNull();
+  });
+
+  it("種類の説明", () => {
+    const pdf = { id: "a", name: "a.pdf", mimeType: "application/pdf", pages: 2, hasCover: true };
+    expect(kindNote({ kind: "TEXT", body: "あ".repeat(1000), files: [] })).toBe("文章・2分で読める");
+    expect(kindNote({ kind: "FILE", body: "", files: [pdf] })).toBe("資料・PDF 2ページ");
+    expect(kindNote({ kind: "FILE", body: "", files: [pdf, pdf] })).toBe("資料・2点");
+    expect(kindNote({ kind: "FILE", body: "", files: [{ ...pdf, mimeType: "image/jpeg" }] })).toBe("資料・写真");
+  });
+
+  it("いちばん上に出すものが先、あとは新しい順", () => {
+    const d = (n: number) => new Date(n);
+    const rows = [
+      { id: "old-pinned", pinnedAt: d(9), publishedAt: d(1) },
+      { id: "a", pinnedAt: null, publishedAt: d(2) },
+      { id: "b", pinnedAt: null, publishedAt: d(3) },
+    ];
+    expect(listOrder(rows).map((r) => r.id)).toEqual(["old-pinned", "b", "a"]);
+  });
+
+  it("直しかけの内容を読む。形がこわれていても止まらない", () => {
+    expect(readPending(null)).toBeNull();
+    const empty = { title: "", videoId: "", point: "", body: "", categoryId: null, fileIds: [] };
+    expect(readPending({ title: 1, fileIds: "x" })).toEqual(empty);
+    expect(sameContent(empty, { ...empty, fileIds: ["a"] })).toBe(false);
+  });
+
+  it("PDFかどうかを中身で見分ける", () => {
+    expect(isPdf(new TextEncoder().encode("%PDF-1.7"))).toBe(true);
+    expect(isPdf(new TextEncoder().encode("<html>"))).toBe(false);
+  });
+
+  it("話題は多い順。書いたあとに来た相談だけを数える", () => {
+    const h = (topic: string, n: number) => ({ topic, createdAt: new Date(n) });
+    const holds = [h("帰省", 1), h("帰省", 5), h("仕事", 2), h("仕事", 3), h("お金", 4), h("", 9)];
+    expect(countTopics(holds, [])).toEqual([
+      { topic: "帰省", count: 2 },
+      { topic: "仕事", count: 2 },
+      { topic: "お金", count: 1 },
+    ]);
+    expect(countTopics(holds, [h("帰省", 3), h("お金", 4)])).toEqual([
+      { topic: "仕事", count: 2 },
+      { topic: "帰省", count: 1 },
+    ]);
+  });
+
+  it("書くヒントは、12か月分と3つの質問がそろっている", () => {
+    for (let m = 1; m <= 12; m++) expect(seasonTopics(m), `${m}月`).toHaveLength(2);
+    for (const w of WAYS) expect([w.questions.length, w.starters.length]).toEqual([3, 3]);
   });
 });
