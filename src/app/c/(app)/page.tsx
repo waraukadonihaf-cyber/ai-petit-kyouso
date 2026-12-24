@@ -2,6 +2,7 @@ import { prisma } from "@/lib/db";
 import { requireSalonUser } from "@/lib/auth";
 import { CLIENT_BASE } from "@/lib/clientBase";
 import { wordMessages } from "@/lib/digest";
+import { cancelledEvents, clientEvents } from "@/lib/eventData";
 import { ideaForToday } from "@/lib/ideaData";
 import { jstDay } from "@/lib/platform";
 import { daysAgo } from "@/lib/time";
@@ -11,7 +12,7 @@ export default async function ClientHome({ searchParams }: PageProps<"/c">) {
   const me = await requireSalonUser("CLIENT");
   const sp = await searchParams;
   const today = jstDay(new Date());
-  const [salon, pending, lastReply, works, events, todayMessages, todayDigest, idea] = await Promise.all([
+  const [salon, pending, lastReply, works, events, cancelled, todayMessages, todayDigest, idea] = await Promise.all([
     prisma.salon.findUniqueOrThrow({ where: { id: me.salonId }, include: { photo: { select: { updatedAt: true } } } }),
     prisma.holdItem.count({ where: { clientId: me.id, status: "PENDING" } }),
     prisma.message.findFirst({
@@ -22,12 +23,8 @@ export default async function ClientHome({ searchParams }: PageProps<"/c">) {
       where: { clientId: me.id, createdAt: { gte: daysAgo(60) } },
       orderBy: { day: "desc" },
     }),
-    prisma.event.findMany({
-      where: { salonId: me.salonId, cancelledAt: null, startsAt: { gt: new Date() } },
-      include: { entries: { select: { clientId: true } } },
-      orderBy: { startsAt: "asc" },
-      take: 2,
-    }),
+    clientEvents(me.salonId, me.id),
+    cancelledEvents(me.id),
     wordMessages(me.id, { day: today }),
     prisma.dailyDigest.findUnique({ where: { clientId_day: { clientId: me.id, day: today } } }),
     ideaForToday(me.salonId),
@@ -42,6 +39,7 @@ export default async function ClientHome({ searchParams }: PageProps<"/c">) {
       lastReply={lastReply}
       works={works}
       events={events}
+      cancelled={cancelled}
       todayMessages={todayMessages}
       todayDigest={todayDigest}
       idea={idea}

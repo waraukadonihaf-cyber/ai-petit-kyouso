@@ -118,7 +118,6 @@ export async function submitWork(fd: FormData) {
 export async function joinEvent(fd: FormData) {
   const me = await requireSalonUser("CLIENT");
   const eventId = String(fd.get("eventId") ?? "");
-  const back = String(fd.get("back") ?? "/c/events") === "/c" ? "/c" : "/c/events";
   let result: "ok" | "full" | "gone" = "ok";
   let joined = false;
   try {
@@ -147,7 +146,8 @@ export async function joinEvent(fd: FormData) {
   if (joined) notifySupportersLater(me.salonId, "event");
   revalidatePath("/c");
   revalidatePath("/c/events");
-  redirect(`${back}?event=${result}`);
+  if (result === "gone") redirect("/c/events?event=gone");
+  redirect(`/c/events/${eventId}?${result === "ok" ? "done=1" : "event=full"}`);
 }
 
 export async function leaveEvent(fd: FormData) {
@@ -157,4 +157,16 @@ export async function leaveEvent(fd: FormData) {
   revalidatePath("/c");
   revalidatePath("/c/events");
   redirect("/c/events?event=left");
+}
+
+/** 先生が取りやめた予定の知らせを読んだ。もう出さない */
+export async function ackCancelled(fd: FormData) {
+  const me = await requireSalonUser("CLIENT");
+  const eventId = String(fd.get("eventId") ?? "");
+  await prisma.eventEntry.updateMany({
+    where: { eventId, clientId: me.id, cancelSeenAt: null, event: { cancelledAt: { not: null } } },
+    data: { cancelSeenAt: new Date() },
+  });
+  revalidatePath("/c");
+  revalidatePath("/c/events");
 }

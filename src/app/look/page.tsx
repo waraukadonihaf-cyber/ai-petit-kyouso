@@ -1,12 +1,13 @@
 import { requireSalonUser } from "@/lib/auth";
 import { LOOK_BASE } from "@/lib/clientBase";
 import { ideaForToday } from "@/lib/ideaData";
-import { SAMPLE_CLIENT, lookEvents, lookSalon, sampleWorks } from "@/lib/lookSample";
+import { clientEvents } from "@/lib/eventData";
+import { SAMPLE_CLIENT, lookSalon, sampleWorks } from "@/lib/lookSample";
 import { HomeView } from "@/components/client/HomeView";
 
 export default async function LookHome() {
   const me = await requireSalonUser("SUPPORTER");
-  const [salon, events, idea] = await Promise.all([lookSalon(me.salonId), lookEvents(me.salonId, 2), ideaForToday(me.salonId)]);
+  const [salon, events, idea] = await Promise.all([lookSalon(me.salonId), clientEvents(me.salonId, SAMPLE_CLIENT.id), ideaForToday(me.salonId)]);
   return (
     <HomeView
       base={LOOK_BASE}
@@ -16,6 +17,7 @@ export default async function LookHome() {
       lastReply={null}
       works={sampleWorks(salon.dailyWork)}
       events={events}
+      cancelled={[]}
       todayMessages={[]}
       todayDigest={null}
       idea={idea}

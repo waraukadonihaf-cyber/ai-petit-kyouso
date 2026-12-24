@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { DailyDigest, Event, Message, Salon, WorkEntry } from "@prisma/client";
-import { DEFAULT_WORD, DEFAULT_WORK, MOODS, fmtEventDate, jstDay, seatsLeft, workStreak } from "@/lib/platform";
+import { DEFAULT_WORD, DEFAULT_WORK, MOODS, jstDay, workStreak } from "@/lib/platform";
 import { CLIENT_BASE } from "@/lib/clientBase";
 import type { WordMessage } from "@/lib/dailyWords";
 import { dayWords } from "@/lib/digest";
@@ -10,7 +10,9 @@ import { MoodLine } from "@/components/MoodLine";
 import { MoodSlider } from "@/components/MoodSlider";
 import { SalonFace } from "@/components/SalonFace";
 import { TalkLink } from "@/components/TalkLink";
-import { joinEvent, submitWork } from "@/app/c/actions";
+import { submitWork } from "@/app/c/actions";
+import type { ClientEvents } from "@/lib/events";
+import { CancelledNotice, EventRow, NextMeeting } from "./EventParts";
 import { IdeaHomeCard } from "./IdeaHomeCard";
 
 /** 相談者のホーム。base が /c でないときは、先生が見る見本（送れない） */
@@ -22,6 +24,7 @@ export function HomeView({
   lastReply,
   works,
   events,
+  cancelled,
   todayMessages,
   todayDigest,
   idea,
@@ -34,7 +37,9 @@ export function HomeView({
   lastReply: Pick<Message, "id"> | null;
   /** 新しい日が先 */
   works: Pick<WorkEntry, "day" | "body" | "mood" | "reply">[];
-  events: (Event & { entries: { clientId: string }[] })[];
+  events: ClientEvents;
+  /** 申し込んだあと、先生が取りやめた予定 */
+  cancelled: Event[];
   todayMessages: WordMessage[];
   todayDigest: DailyDigest | null;
   idea: ShownIdea | null;
@@ -64,6 +69,10 @@ export function HomeView({
         <p className="text-[13px] font-medium">{salon.supporterName}の、今日のことば</p>
         <p className="phrase headline mt-3 text-[2.35rem] leading-[1.32]">{salon.dailyWord || DEFAULT_WORD}</p>
       </section>
+      {cancelled.map((e) => (
+        <CancelledNotice key={e.id} event={e} supporterName={salon.supporterName} />
+      ))}
+      {events.mine[0] && <NextMeeting event={events.mine[0]} base={base} label="次に会う予定" />}
       <TalkLink href={`${base}/chat`} />
 
       {pending > 0 && (
@@ -149,41 +158,20 @@ export function HomeView({
         </Link>
       </section>
 
-      <section className="card space-y-3 p-6">
-        <div className="flex items-center justify-between">
+      <section className="space-y-3 pt-3">
+        <div className="flex items-center justify-between px-2">
           <h2 className="headline text-xl">{salon.supporterName}に会える</h2>
           <Link href={`${base}/events`} className="text-xs text-brand-700 underline">
             すべて見る →
           </Link>
         </div>
-        {sp.event === "full" && <p className="text-xs text-amber-800">満席のため申し込めませんでした。</p>}
-        {events.length === 0 ? (
-          <p className="text-sm text-gray-500">いまは予定がありません。</p>
+        {events.others.length === 0 ? (
+          <p className="card px-6 py-5 text-sm text-gray-500">{events.mine.length > 0 ? "ほかの予定は、いまはありません。" : "いまは予定がありません。"}</p>
         ) : (
-          <ul className="space-y-2">
-            {events.map((e) => {
-              const joined = e.entries.some((x) => x.clientId === me.id);
-              const left = seatsLeft(e.capacity, e.entries.length);
-              return (
-                <li key={e.id} className="flex items-center justify-between gap-2 border-t border-gray-200 pt-3">
-                  <div>
-                    <p className="text-xs text-gray-500">{fmtEventDate(e.startsAt)}</p>
-                    <p className="text-sm font-medium">{e.title}</p>
-                  </div>
-                  {joined ? (
-                    <span className="badge bg-brand-100 text-brand-800">申込済み</span>
-                  ) : left === 0 ? (
-                    <span className="badge bg-gray-100 text-gray-600">満席</span>
-                  ) : (
-                    <form action={preview ? undefined : joinEvent}>
-                      <input type="hidden" name="eventId" value={e.id} />
-                      <input type="hidden" name="back" value="/c" />
-                      <button disabled={preview} className="btn-secondary shrink-0">参加する</button>
-                    </form>
-                  )}
-                </li>
-              );
-            })}
+          <ul className="space-y-3">
+            {events.others.slice(0, 2).map((e) => (
+              <EventRow key={e.id} event={e} base={base} />
+            ))}
           </ul>
         )}
       </section>
