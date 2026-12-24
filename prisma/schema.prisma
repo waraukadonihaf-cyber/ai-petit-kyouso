@@ -381,6 +381,7 @@ model EventEntry {
   clientId  String
   client    User     @relation(fields: [clientId], references: [id])
   createdAt DateTime @default(now())
+  cancelSeenAt DateTime? // 先生が取りやめたことを、相談者が「わかりました」と確かめた日時
 
   @@unique([eventId, clientId])
 }
