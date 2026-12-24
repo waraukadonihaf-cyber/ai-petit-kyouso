@@ -20,6 +20,9 @@
 # production
 /build
 
+# npm install のときに scripts/copy-pdfjs.mjs が置く
+/public/pdfjs/
+
 # misc
 .DS_Store
 *.pem

@@ -1,26 +1,27 @@
-import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { requireSalonUser } from "@/lib/auth";
-import { Icon } from "@/components/Icons";
+import { wayOf } from "@/lib/ideaHints";
 import { BeliefMemo } from "../BeliefMemo";
-import { IdeaForm } from "../IdeaForm";
+import { IdeaEditor } from "../IdeaEditor";
+import { editorData } from "../editorData";
 
 export default async function NewIdea({ searchParams }: PageProps<"/s/ideas/new">) {
   const me = await requireSalonUser("SUPPORTER");
   const sp = await searchParams;
-  const video = sp.kind === "video";
-  const belief = typeof sp.belief === "string" ? await prisma.belief.findFirst({ where: { id: sp.belief, salonId: me.salonId } }) : null;
-
+  const kind = sp.kind === "video" ? "VIDEO" : sp.kind === "file" ? "FILE" : "TEXT";
+  const [data, belief] = await Promise.all([
+    editorData(me.salonId),
+    typeof sp.belief === "string" ? prisma.belief.findFirst({ where: { id: sp.belief, salonId: me.salonId } }) : null,
+  ]);
+  const topic = typeof sp.topic === "string" ? sp.topic.slice(0, 100) : "";
   return (
-    <div className="max-w-xl space-y-5">
-      <h1 className="flex items-center gap-2 text-xl font-bold">
-        <Link href="/s/ideas" aria-label="一覧へもどる">
-          <Icon name="back" />
-        </Link>
-        {video ? "動画を載せる" : "文章を書く"}
-      </h1>
-      {belief && <BeliefMemo belief={belief} />}
-      <IdeaForm kind={video ? "VIDEO" : "TEXT"} initial={belief ? { beliefId: belief.id, title: belief.title } : {}} />
-    </div>
+    <IdeaEditor
+      {...data}
+      live={false}
+      way={kind === "TEXT" ? wayOf(sp.way) : null}
+      voiceFirst={sp.voice === "1"}
+      memo={belief && <BeliefMemo belief={belief} />}
+      initial={{ id: "", kind, title: belief?.title ?? "", link: "", point: "", body: "", categoryId: null, files: [], topic, beliefId: belief?.id ?? "" }}
+    />
   );
 }

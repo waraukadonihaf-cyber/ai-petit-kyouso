@@ -11,13 +11,14 @@
     "typecheck": "next typegen && tsc --noEmit",
     "db:migrate:dev": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
-    "postinstall": "prisma generate"
+    "postinstall": "prisma generate && node scripts/copy-pdfjs.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.21.0",
     "@fontsource-variable/noto-sans-jp": "^5.3.2",
     "@prisma/client": "^6.19.3",
     "next": "16.5.1",
+    "pdfjs-dist": "^6.5.438",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "web-push": "^4.0.0",

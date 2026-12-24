@@ -46,6 +46,28 @@
   --color-brand-950: #0f2c49;
 }
 
+/* 先生の画面の中で、相談者からの見え方を出すところ。いちばん上の色にもどす */
+.theme-client {
+  font-family: "Noto Sans JP Variable", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, sans-serif;
+  --font-weight-bold: 500;
+  --radius-card: 1.75rem;
+  --color-line: transparent;
+  --color-canvas: #f6f5f3;
+  --color-fill: #17181c;
+  --color-fill-hover: #33353d;
+  --color-on-fill: #ffffff;
+  --color-brand-50: #fff4ec;
+  --color-brand-100: #ffe6d6;
+  --color-brand-200: #ffd3b8;
+  --color-brand-400: #ffab80;
+  --color-brand-500: #ff7d4d;
+  --color-brand-600: #d9551f;
+  --color-brand-700: #a8420f;
+  --color-brand-800: #8a370d;
+  --color-brand-900: #672a0b;
+  --color-brand-950: #371706;
+}
+
 html {
   scroll-behavior: smooth;
 }
