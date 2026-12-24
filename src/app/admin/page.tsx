@@ -106,7 +106,7 @@ export default async function AdminPage() {
         <div className="grid grid-cols-3 gap-3">
           <Stat href="/admin/salons" label="サロン" value={`${salons.length}`} />
           <Stat href="/admin/people?role=SUPPORTER" label="先生" value={`${count("SUPPORTER")}名`} />
-          <Stat href="/admin/people?role=CLIENT" label="相談者" value={`${count("CLIENT")}名`} />
+          <Stat href="/admin/clients" label="相談者" value={`${count("CLIENT")}名`} />
         </div>
       </section>
     </>
