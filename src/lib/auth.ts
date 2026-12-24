@@ -56,7 +56,25 @@ export async function currentUser(): Promise<User | null> {
   const jar = await cookies();
   const userId = readSessionValue(jar.get(COOKIE)?.value);
   if (!userId) return null;
-  return prisma.user.findUnique({ where: { id: userId } });
+  const user = await prisma.user.findUnique({ where: { id: userId } });
+  if (user) await touchLastUsed(user);
+  return user;
+}
+
+const TOUCH_MS = 60 * 60 * 1000;
+
+/** 「最後に使った日」を残す。毎回は書かず、1時間たっていたら書く。失敗しても画面は止めない */
+export async function touchLastUsed(user: Pick<User, "id" | "lastUsedAt">, now = new Date()) {
+  const limit = new Date(now.getTime() - TOUCH_MS);
+  if (user.lastUsedAt && user.lastUsedAt > limit) return;
+  try {
+    await prisma.user.updateMany({
+      where: { id: user.id, OR: [{ lastUsedAt: null }, { lastUsedAt: { lte: limit } }] },
+      data: { lastUsedAt: now },
+    });
+  } catch (err) {
+    console.error("[auth] 最後に使った日を残せませんでした", err);
+  }
 }
 
 /** 役割が合わなければログイン画面へ。先生・相談者は必ずサロンに属する */

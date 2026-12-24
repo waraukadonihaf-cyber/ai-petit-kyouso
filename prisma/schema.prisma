@@ -94,6 +94,7 @@ model User {
   // ログイン（決まったURL /login から入るため）
   loginId      String? @unique // 本人が決めるID（小文字にそろえて保存）
   passwordHash String? // scrypt
+  lastUsedAt   DateTime? // 最後に使った日時（1時間に1回まで書きかえる）
 
   // 相談者だけが使う項目
   concern         String  @default("") // いまの悩み
