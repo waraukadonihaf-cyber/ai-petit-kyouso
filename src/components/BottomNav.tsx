@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Icon, type IconName } from "./Icons";
 
-export type NavItem = { href: string; label: string; icon: IconName; badge?: number };
+export type NavItem = { href: string; label: string; icon: IconName; badge?: number; urgent?: boolean };
 
 /** スマホの下のメニュー。floating は相談者側の、浮かぶ形。最初の項目（ホーム）は、そのページだけで選択中にする */
 export function BottomNav({ items, className = "", floating = false }: { items: NavItem[]; className?: string; floating?: boolean }) {
@@ -46,7 +46,7 @@ export function BottomNav({ items, className = "", floating = false }: { items: 
               <Icon name={n.icon} />
               {n.label}
               {(n.badge ?? 0) > 0 && (
-                <span className="absolute left-1/2 top-1 ml-1 min-w-4 rounded-full bg-fill px-1 text-center text-[10px] leading-4 text-on-fill">{n.badge}</span>
+                <span className={`absolute left-1/2 top-1 ml-1 min-w-4 rounded-full px-1 text-center text-[10px] leading-4 ${n.urgent ? "bg-red-600 text-white" : "bg-fill text-on-fill"}`}>{n.badge}</span>
               )}
             </Link>
           );

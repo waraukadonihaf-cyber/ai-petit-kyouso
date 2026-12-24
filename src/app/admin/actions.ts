@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { requireRole } from "@/lib/auth";
-import { issueStaffLink } from "@/lib/tokens";
+import { STAFF_LINK_DAYS, issueStaffLink } from "@/lib/tokens";
+import { fmtDay } from "@/lib/labels";
 import type { LinkResult } from "@/components/LinkForm";
 
 function str(fd: FormData, key: string, max = 200) {
@@ -23,7 +24,7 @@ export async function createSalon(_prev: LinkResult, fd: FormData): Promise<Link
     return tx.user.create({ data: { name: personName, role: "SUPPORTER", salonId: salon.id } });
   });
   const link = await issueStaffLink(supporter.id, ops.id, "サロン作成時");
-  revalidatePath("/admin");
+  revalidatePath("/admin", "layout");
   return { link, note: `${personName}さん（先生）用のログインリンクです。30日間、何度でも使えます。` };
 }
 
@@ -34,8 +35,8 @@ export async function issueLinkFor(_prev: LinkResult, fd: FormData): Promise<Lin
   const user = await prisma.user.findUnique({ where: { id: userId } });
   if (!user) return { error: "相手を選んでください" };
   const link = await issueStaffLink(user.id, ops.id, "運営画面から発行");
-  revalidatePath("/admin");
-  return { link, note: `${user.name}さん専用のログインリンクです。30日間、何度でも使えます。開くと、新しいパスワードを決められます。` };
+  revalidatePath("/admin", "layout");
+  return { link, until: fmtDay(new Date(Date.now() + STAFF_LINK_DAYS * 24 * 60 * 60 * 1000)) };
 }
 
 export async function addOperator(_prev: LinkResult, fd: FormData): Promise<LinkResult> {
@@ -44,14 +45,14 @@ export async function addOperator(_prev: LinkResult, fd: FormData): Promise<Link
   if (!name) return { error: "名前を入れてください" };
   const user = await prisma.user.create({ data: { name, role: "OPS" } });
   const link = await issueStaffLink(user.id, ops.id, "運営の追加");
-  revalidatePath("/admin");
+  revalidatePath("/admin", "layout");
   return { link, note: `${name}さん（運営）用のログインリンクです。` };
 }
 
 export async function revokeToken(fd: FormData) {
   await requireRole("OPS");
   await prisma.loginToken.update({ where: { id: str(fd, "id", 40) }, data: { revokedAt: new Date() } });
-  revalidatePath("/admin");
+  revalidatePath("/admin", "layout");
 }
 
 export async function updateSalonFlags(fd: FormData) {
@@ -65,7 +66,7 @@ export async function updateSalonFlags(fd: FormData) {
       showAiNote: fd.get("showAiNote") === "on",
     },
   });
-  revalidatePath("/admin");
+  revalidatePath("/admin", "layout");
 }
 
 export async function saveSafety(fd: FormData) {
@@ -77,11 +78,11 @@ export async function saveSafety(fd: FormData) {
     create: { id: "default", keywords, helpMessage },
     update: { keywords, helpMessage },
   });
-  revalidatePath("/admin");
+  revalidatePath("/admin", "layout");
 }
 
 export async function markNotificationsRead() {
   await requireRole("OPS");
   await prisma.notification.updateMany({ where: { readAt: null }, data: { readAt: new Date() } });
-  revalidatePath("/admin");
+  revalidatePath("/admin", "layout");
 }

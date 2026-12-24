@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from "react";
 
-export type LinkResult = { link?: string; error?: string; note?: string };
+export type LinkResult = { link?: string; error?: string; note?: string; until?: string };
 
 /** ログインリンクや招待リンクを作るフォーム。できたリンクはこの画面で1回だけ表示する */
 export function LinkForm({
