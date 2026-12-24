@@ -2,9 +2,11 @@ import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { requireRole } from "@/lib/auth";
 import { adminPeople } from "@/lib/adminPeople";
+import { adminSalons } from "@/lib/adminSalons";
 import { aiEnabled } from "@/lib/ai";
 import { fmtDate } from "@/lib/labels";
 import { ROLE_LABEL } from "@/lib/roles";
+import { ConcernMark } from "@/components/ConcernMark";
 import { Icon } from "@/components/Icons";
 import { InitialFace } from "@/components/InitialFace";
 import { IssueLink } from "./people/IssueLink";
@@ -13,13 +15,15 @@ const FIRST = 5;
 
 export default async function AdminPage() {
   await requireRole("OPS");
-  const [salonCount, people, unread, latest] = await Promise.all([
-    prisma.salon.count(),
+  const [salons, people, unread, latest] = await Promise.all([
+    adminSalons(),
     adminPeople(),
     prisma.notification.count({ where: { readAt: null } }),
     prisma.notification.findFirst({ where: { readAt: null }, orderBy: { createdAt: "desc" }, include: { salon: true } }),
   ]);
   const unregistered = people.filter((p) => !p.registered);
+  // 急ぎの相談があるサロンは、上の青い枠で知らせている
+  const concerned = salons.filter((s) => s.concern && s.concern !== "urgent");
   const count = (role: "SUPPORTER" | "CLIENT") => people.filter((p) => p.role === role).length;
 
   return (
@@ -46,6 +50,29 @@ export default async function AdminPage() {
         <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
           いまは<strong>仮のAI</strong>で動いています。本物のAIにするには、サーバーの環境変数に ANTHROPIC_API_KEY を設定してください。
         </p>
+      )}
+
+      {concerned.length > 0 && (
+        <section className="space-y-2">
+          <h2 className="text-lg font-bold">気にかけたいサロン</h2>
+          <ul className="card divide-y divide-gray-100 p-0">
+            {concerned.slice(0, FIRST).map((s) => (
+              <li key={s.id} className="flex items-center gap-3 px-4 py-3">
+                <InitialFace name={s.supporterName} />
+                <div className="min-w-0 flex-1 text-sm">
+                  <p className="truncate font-bold">{s.name}</p>
+                  <ConcernMark salon={s} />
+                </div>
+                <Link href={`/admin/salons?open=${s.id}`} aria-label={`${s.name}を見る`} className="btn-secondary px-4">見る</Link>
+              </li>
+            ))}
+          </ul>
+          {concerned.length > FIRST && (
+            <Link href="/admin/salons" className="inline-block py-1 text-sm font-bold text-brand-700 underline">
+              ほか{concerned.length - FIRST}サロンを見る
+            </Link>
+          )}
+        </section>
       )}
 
       {unregistered.length > 0 && (
@@ -77,7 +104,7 @@ export default async function AdminPage() {
       <section className="space-y-2">
         <h2 className="text-lg font-bold">サロンのようす</h2>
         <div className="grid grid-cols-3 gap-3">
-          <Stat href="/admin/salons" label="サロン" value={`${salonCount}`} />
+          <Stat href="/admin/salons" label="サロン" value={`${salons.length}`} />
           <Stat href="/admin/people?role=SUPPORTER" label="先生" value={`${count("SUPPORTER")}名`} />
           <Stat href="/admin/people?role=CLIENT" label="相談者" value={`${count("CLIENT")}名`} />
         </div>
