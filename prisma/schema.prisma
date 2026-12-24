@@ -113,6 +113,8 @@ model User {
   workEntries  WorkEntry[]   @relation("WorkClient")
   dailyDigests DailyDigest[]
   eventEntries EventEntry[]
+  pushDevices  PushDevice[]
+  notifySetting NotifySetting?
 }
 
 // ログイン用リンク。スタッフ用（何度でも・期限つき）と相談者の招待（一度きり）
@@ -323,4 +325,40 @@ model EventEntry {
   createdAt DateTime @default(now())
 
   @@unique([eventId, clientId])
+}
+
+// ---- 先生のスマホへの通知（プッシュ通知） ----
+
+// 通知を受け取る端末。1人が何台でも登録できる
+model PushDevice {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  endpoint  String   @unique // 端末ごとに、AppleやGoogleが発行する送り先
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+// 何を、いつ受け取るか。"NOW"（すぐ） | "MORNING"（朝8時にまとめて） | "OFF"（受け取らない）
+model NotifySetting {
+  userId       String    @id
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  caution      String    @default("NOW") // 要注意の相談
+  direct       String    @default("NOW") // 直接話したい
+  consult      String    @default("MORNING") // ふつうの相談
+  event        String    @default("MORNING") // イベントの申し込み
+  work         String    @default("OFF") // ワークの回答
+  quietNight   Boolean   @default(true) // 夜10時〜朝8時は鳴らさない（要注意はのぞく）
+  digestAt     DateTime  @default(now()) // 朝のまとめを最後に送った日時
+  eventsSeenAt DateTime? // 予定の画面を最後に開いた日時
+}
+
+// 通知の送り主を示す鍵。最初に使うときに1組だけ作る
+model PushKey {
+  id         String @id @default("default")
+  publicKey  String
+  privateKey String
 }

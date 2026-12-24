@@ -1,0 +1,14 @@
+{
+  "id": "/s",
+  "name": "AIプチ教祖 先生の画面",
+  "short_name": "先生の画面",
+  "start_url": "/s",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "icons": [
+    { "src": "/icons/sensei-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/sensei-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

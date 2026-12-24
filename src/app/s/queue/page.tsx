@@ -7,9 +7,14 @@ import { serverTranscription } from "@/lib/transcribe";
 import { MOODS } from "@/lib/platform";
 import { Icon } from "@/components/Icons";
 import { MoodLine } from "@/components/MoodLine";
+import { ReplyTabs } from "@/components/ReplyTabs";
 import { WaitingCard } from "@/components/WaitingCard";
+import { agoLabel } from "@/lib/time";
+import { supporterNav } from "@/lib/supporterNav";
 import { ResolveForm } from "./ResolveForm";
 
+/** 相談がこれより多いときだけ、理由でしぼりこむボタンを出す */
+const FILTER_FROM = 8;
 const FILTERS: (HoldReason | "ALL")[] = ["ALL", "CAUTION", "DIRECT", "NEW_BELIEF", "REVIEW", "NONE"];
 
 export default async function QueuePage({ searchParams }: PageProps<"/s/queue">) {
@@ -18,13 +23,14 @@ export default async function QueuePage({ searchParams }: PageProps<"/s/queue">)
   const filter = (typeof sp.reason === "string" ? sp.reason : "ALL") as HoldReason | "ALL";
   const selectedId = typeof sp.id === "string" ? sp.id : null;
 
-  const [salon, items] = await Promise.all([
+  const [salon, items, nav] = await Promise.all([
     prisma.salon.findUniqueOrThrow({ where: { id: me.salonId } }),
     prisma.holdItem.findMany({
       where: { salonId: me.salonId, status: "PENDING", ...(filter !== "ALL" ? { reason: filter } : {}) },
       include: { client: true, message: true },
       orderBy: [{ reason: "asc" }, { createdAt: "asc" }], // 要注意が先（HoldReason の並び順）
     }),
+    supporterNav(me.salonId),
   ]);
 
   const selected = selectedId
@@ -56,30 +62,28 @@ export default async function QueuePage({ searchParams }: PageProps<"/s/queue">)
     : [];
   const mood = MOODS.find((m) => m.value === moods[moods.length - 1])?.label;
   const position = selected ? items.findIndex((h) => h.id === selected.id) + 1 : 0;
-  const waiting = new Set(items.map((h) => h.clientId)).size;
   const listHref = filter === "ALL" ? "/s/queue" : `/s/queue?reason=${filter}`;
 
   // スマホでは、一覧と1件の画面を分ける（PCでは横に並べる）
   return (
     <div className="grid gap-6 lg:grid-cols-[340px_1fr]">
       <div className={`space-y-4 ${selectedId ? "hidden lg:block" : ""}`}>
-        <div className="rounded-2xl bg-sky-glow p-6 text-white">
-          <h1 className="phrase text-2xl font-bold leading-snug">
-            {filter !== "ALL" ? `${reasonLabel[filter]}：${items.length}件` : waiting > 0 ? `${waiting}人が、先生の言葉を待っています。` : "いま、待っている人はいません。"}
-          </h1>
-        </div>
+        <ReplyTabs on="queue" pending={nav.pending} works={nav.works} />
         {sp.done && <p className="rounded-lg bg-brand-50 p-3 text-sm font-bold text-brand-800">送信しました。</p>}
-        <div className="flex flex-wrap gap-1.5">
-          {FILTERS.map((f) => (
-            <Link
-              key={f}
-              href={f === "ALL" ? "/s/queue" : `/s/queue?reason=${f}`}
-              className={`rounded-full border px-3 py-1 text-xs font-bold ${filter === f ? "border-fill bg-fill text-on-fill" : "border-gray-300 bg-white"}`}
-            >
-              {f === "ALL" ? "すべて" : reasonLabel[f]}
-            </Link>
-          ))}
-        </div>
+        {(filter !== "ALL" || nav.pending >= FILTER_FROM) && (
+          <div className="flex flex-wrap gap-1.5">
+            {FILTERS.map((f) => (
+              <Link
+                key={f}
+                href={f === "ALL" ? "/s/queue" : `/s/queue?reason=${f}`}
+                className={`rounded-full border px-3 py-2 text-xs font-bold ${filter === f ? "border-fill bg-fill text-on-fill" : "border-gray-300 bg-white"}`}
+              >
+                {f === "ALL" ? "すべて" : reasonLabel[f]}
+              </Link>
+            ))}
+          </div>
+        )}
+        {items.length === 0 && <p className="card text-sm text-gray-600">いま、待っている人はいません。</p>}
         <ul className="space-y-2.5">
           {items.map((h) => (
             <li key={h.id}>
@@ -88,6 +92,7 @@ export default async function QueuePage({ searchParams }: PageProps<"/s/queue">)
                 name={h.client.name}
                 body={h.message.body}
                 reason={h.reason}
+                ago={agoLabel(h.createdAt)}
                 selected={selected?.id === h.id}
               />
             </li>
