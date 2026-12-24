@@ -10,12 +10,12 @@ import type { AdminPerson } from "@/lib/adminPeople";
 import { issueLinkFor } from "../actions";
 
 /** 「リンクを出す」ボタン。押すとその人のログインリンクを作り、送る文章といっしょに出す */
-export function IssueLink({ person }: { person: AdminPerson }) {
+export function IssueLink({ person, onIssue }: { person: AdminPerson; onIssue?: () => void }) {
   const [closed, setClosed] = useState<LinkResult | null>(null); // 閉じた結果は、次に作るまで出さない
   const [state, action, pending] = useActionState(issueLinkFor, {});
 
   return (
-    <form action={action} className="shrink-0 text-right">
+    <form action={action} onSubmit={onIssue} className="shrink-0 text-right">
       <input type="hidden" name="userId" value={person.id} />
       <button disabled={pending} aria-label={`${person.name}さんのリンクを出す`} className={`${person.state === "none" ? "btn-primary" : "btn-secondary"} px-3.5 py-2 text-xs`}>
         {pending ? "作成中…" : "リンクを出す"}
