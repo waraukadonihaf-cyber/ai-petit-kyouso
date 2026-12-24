@@ -9,18 +9,19 @@ import { refreshDigestLater } from "@/lib/digest";
 import { notifySupportersLater } from "@/lib/push";
 import { kindOf } from "@/lib/notifyRules";
 import { DEFAULT_WORK, jstDay } from "@/lib/platform";
-import { hashPassword, normalizeLoginId, passwordProblem } from "@/lib/password";
+import { hashPassword } from "@/lib/password";
+import { LOGIN_ID_PROBLEM, LOGIN_ID_TAKEN, normalizeLoginId, passwordProblem } from "@/lib/loginId";
+import type { RegisterState } from "@/lib/register";
 
-export async function acceptInvite(fd: FormData) {
+export async function acceptInvite(_prev: RegisterState, fd: FormData): Promise<RegisterState> {
   const token = String(fd.get("token") ?? "");
   const name = String(fd.get("name") ?? "").trim().slice(0, 30);
-  if (!name || fd.get("agree") !== "on") redirect(`/c/invite/${token}?error=1`);
+  if (!name || fd.get("agree") !== "on") return { error: "名前を入れて、同意にチェックしてください。", at: "name" };
   const loginId = normalizeLoginId(String(fd.get("loginId") ?? ""));
-  if (!loginId) redirect(`/c/invite/${token}?error=id`);
-  if (passwordProblem(String(fd.get("password") ?? ""), String(fd.get("password2") ?? ""))) {
-    redirect(`/c/invite/${token}?error=pw`);
-  }
-  if (await prisma.user.findUnique({ where: { loginId } })) redirect(`/c/invite/${token}?error=taken`);
+  if (!loginId) return { error: LOGIN_ID_PROBLEM, at: "id" };
+  const problem = passwordProblem(String(fd.get("password") ?? ""));
+  if (problem) return { error: problem, at: "password" };
+  if (await prisma.user.findUnique({ where: { loginId } })) return { error: LOGIN_ID_TAKEN, at: "id" };
   const passwordHash = await hashPassword(String(fd.get("password")));
 
   const user = await prisma.$transaction(async (tx) => {
@@ -37,7 +38,7 @@ export async function acceptInvite(fd: FormData) {
   });
   if (!user) redirect(`/c/invite/${token}`);
   await startSession(user.id);
-  redirect("/c/start");
+  redirect("/account?done=first");
 }
 
 const QUESTIONS = ["q1", "q2", "q3", "q4", "q5"] as const;

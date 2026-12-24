@@ -1,10 +1,8 @@
-import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { requireRole } from "@/lib/auth";
 import { BottomNav } from "@/components/BottomNav";
-import { InitialFace } from "@/components/InitialFace";
+import { AccountCard } from "@/components/AccountCard";
 import { SideNav } from "@/components/SideNav";
-import { logout } from "@/app/login/actions";
 
 export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
   const me = await requireRole("OPS");
@@ -27,15 +25,8 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
             ]}
           />
           <div className="mt-auto pt-6">
-            <div className="flex items-center gap-3 border-t border-gray-200 px-3 pt-4">
-              <InitialFace name={me.name} />
-              <div className="min-w-0 space-y-1 text-xs text-gray-600">
-                <p className="truncate text-sm font-bold text-gray-900">{me.name} さん</p>
-                <Link href="/account" className="block underline">自分のID・パスワード</Link>
-                <form action={logout}>
-                  <button className="underline">ログアウト</button>
-                </form>
-              </div>
+            <div className="border-t border-gray-200 pt-3">
+              <AccountCard name={me.name} href="/admin/account" />
             </div>
           </div>
         </div>
@@ -50,7 +41,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
           { href: "/admin/alerts", label: "通知", icon: "bell", badge: unread, urgent: true },
           { href: "/admin/salons", label: "サロン", icon: "chat" },
           { href: "/admin/clients", label: "相談者", icon: "people" },
-          { href: "/admin/menu", label: "メニュー", icon: "menu" },
+          { href: "/admin/menu", label: "メニュー", icon: "menu", also: ["/admin/account"] },
         ]}
       />
     </div>

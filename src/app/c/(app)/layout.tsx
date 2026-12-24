@@ -20,7 +20,7 @@ export default async function ClientLayout({ children }: { children: React.React
         <Link href="/c" className="font-medium">
           {salon.name}
         </Link>
-        <Link href="/account" className="text-sm">
+        <Link href="/c/account" className="text-sm">
           設定
         </Link>
       </header>

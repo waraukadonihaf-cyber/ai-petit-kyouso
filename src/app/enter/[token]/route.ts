@@ -11,7 +11,7 @@ export async function GET(_req: NextRequest, ctx: RouteContext<"/enter/[token]">
   });
   const valid = row && row.purpose === "staff" && row.user && !row.revokedAt && row.expiresAt > new Date();
   if (!valid || !row.user) {
-    return NextResponse.redirect(`${baseUrl()}/login?expired=1`);
+    return NextResponse.redirect(`${baseUrl()}/login/expired${row?.user ? `?as=${row.user.role}` : ""}`);
   }
   await prisma.loginToken.update({ where: { id: row.id }, data: { usedAt: new Date() } });
   await startSession(row.user.id);

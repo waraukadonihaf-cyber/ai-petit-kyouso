@@ -11,7 +11,7 @@ const MENU: MenuEntry[] = [
   { href: "/s/beliefs", label: "分身に教える考え方", icon: "chat", heading: "分身のこと", note: "相談者には見えません" },
   { href: "/s/logs", label: "承認の記録", icon: "file" },
   { href: "/s/notify", label: "スマホへの通知", icon: "bell", heading: "設定" },
-  { href: "/account", label: "ID・パスワード", icon: "shield" },
+  { href: "/s/account", label: "自分のID・パスワード", icon: "shield" },
 ];
 
 /** 先生のメニュー。まだ返していないものの数つき */

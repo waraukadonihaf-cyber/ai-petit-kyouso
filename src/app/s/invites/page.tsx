@@ -19,7 +19,7 @@ export default async function InvitesPage() {
       <div>
         <h1 className="text-2xl font-bold">招待リンク</h1>
         <p className="text-sm text-gray-600">
-          相談者さん1人につき1つ作って、LINEやメールで送ってください。開くと名前を入れるだけで登録できます。
+          相談者さん1人につき1つ作って、LINEやメールで送ってください。開くと、名前・ログインID・パスワードを順番に決めて登録できます。
         </p>
       </div>
       <section className="card">

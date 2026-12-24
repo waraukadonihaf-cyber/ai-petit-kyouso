@@ -56,7 +56,8 @@ describe("ログインのクッキー", () => {
   });
 });
 
-import { hashPassword, normalizeLoginId, passwordProblem, verifyPassword } from "../src/lib/password";
+import { hashPassword, verifyPassword } from "../src/lib/password";
+import { normalizeLoginId, passwordProblem } from "../src/lib/loginId";
 
 describe("password", () => {
   it("hashes and verifies", async () => {
@@ -73,8 +74,8 @@ describe("password", () => {
     expect(normalizeLoginId("はなこ")).toBeNull();
   });
   it("checks new passwords", () => {
-    expect(passwordProblem("short", "short")).toMatch(/8文字/);
-    expect(passwordProblem("longenough", "different")).toMatch(/一致/);
-    expect(passwordProblem("longenough", "longenough")).toBeNull();
+    expect(passwordProblem("short")).toMatch(/8文字/);
+    expect(passwordProblem("a".repeat(201))).toMatch(/長すぎ/);
+    expect(passwordProblem("longenough")).toBeNull();
   });
 });
