@@ -3,7 +3,7 @@ import { prisma } from "@/lib/db";
 import { requireSalonUser } from "@/lib/auth";
 import { EVENT_KINDS, fmtEventDate, seatsLeft } from "@/lib/platform";
 import { daysAgo } from "@/lib/time";
-import { Row, RowList, RowMark } from "@/components/RowList";
+import { MemoTag, SharedTag } from "./Tags";
 import { MarkSeen } from "./MarkSeen";
 import { cancelEvent, createEvent } from "./actions";
 
@@ -32,6 +32,7 @@ export default async function SupporterEvents({ searchParams }: PageProps<"/s/ev
         )}
       </div>
       {sp.saved === "1" && <p className="rounded-lg bg-brand-50 p-3 text-sm font-bold text-brand-800">予定を出しました。</p>}
+      {sp.saved === "notes" && <p className="rounded-lg bg-brand-50 p-3 text-sm font-bold text-brand-800">保存しました。</p>}
 
       {adding && (
       <section className="card space-y-3">
@@ -77,8 +78,12 @@ export default async function SupporterEvents({ searchParams }: PageProps<"/s/ev
             <input name="place" className="input" />
           </div>
           <div className="sm:col-span-2">
-            <label className="label">ひとこと（だれでも見えます）</label>
-            <textarea name="note" rows={2} className="input" />
+            <label className="label">当日の内容（相談者にも見えます）</label>
+            <textarea name="note" rows={3} className="input" placeholder="例：前半はお話、後半は質問の時間です" />
+          </div>
+          <div className="sm:col-span-2">
+            <label className="label">持ち物・準備（相談者にも見えます）</label>
+            <input name="bring" className="input" placeholder="例：飲み物、書くもの" />
           </div>
           <p className="text-xs text-gray-500 sm:col-span-2">個別セッションは定員を1にすると、1人が申し込んだ時点で埋まります。</p>
           <div className="sm:col-span-2">
@@ -114,6 +119,25 @@ export default async function SupporterEvents({ searchParams }: PageProps<"/s/ev
                     <p className="border-t border-gray-100 pt-3 text-sm">申し込んだ人：{e.entries.map((x) => `${x.client.name}さん`).join("、")}</p>
                   )}
                   {e.place && <p className="break-all text-xs text-gray-600">参加方法：{e.place}</p>}
+                  {(e.note || e.bring) && (
+                    <div className="space-y-1.5 border-t border-gray-100 pt-3 text-sm leading-relaxed">
+                      <p className="flex items-center justify-between gap-2 font-bold">
+                        当日の内容
+                        <SharedTag />
+                      </p>
+                      {e.note && <p className="whitespace-pre-wrap break-words">{e.note}</p>}
+                      {e.bring && (
+                        <p className="break-words">
+                          <span className="mr-2 font-bold">持ち物</span>
+                          {e.bring}
+                        </p>
+                      )}
+                    </div>
+                  )}
+                  {e.memo && <MemoBox memo={e.memo} />}
+                  <Link href={`/s/events/${e.id}`} className="btn-soft w-full">
+                    {e.note || e.bring || e.memo ? "内容を直す" : "内容を書く"}
+                  </Link>
                   {/* スマホで間違えて押しても消えないように、もう一度押してもらう */}
                   <details className="text-right text-sm">
                     <summary className="inline-block cursor-pointer list-none p-1 text-red-700 underline">取りやめる</summary>
@@ -132,13 +156,34 @@ export default async function SupporterEvents({ searchParams }: PageProps<"/s/ev
       {past.length > 0 && (
         <section>
           <h2 className="mb-2 font-bold">終わった予定（30日以内）</h2>
-          <RowList>
+          <ul className="space-y-3">
             {past.map((e) => (
-              <Row key={e.id} mark={<RowMark icon="calendar" />} title={e.title} note={`${fmtEventDate(e.startsAt)}・参加${e.entries.length}人`} />
+              <li key={e.id} className="card space-y-2">
+                <p className="break-words font-bold">{e.title}</p>
+                <p className="text-xs text-gray-600">
+                  {fmtEventDate(e.startsAt)}・参加{e.entries.length}人
+                </p>
+                {e.memo && <MemoBox memo={e.memo} />}
+                <Link href={`/s/events/${e.id}`} className="inline-block py-1 text-sm font-bold text-brand-700">
+                  {e.memo ? "ふりかえりを直す" : "＋ ふりかえりを書く"}
+                </Link>
+              </li>
             ))}
-          </RowList>
+          </ul>
         </section>
       )}
+    </div>
+  );
+}
+
+function MemoBox({ memo }: { memo: string }) {
+  return (
+    <div className="space-y-1.5 rounded-lg bg-gray-100 p-3 text-sm leading-relaxed">
+      <p className="flex items-center justify-between gap-2 font-bold">
+        自分用
+        <MemoTag />
+      </p>
+      <p className="whitespace-pre-wrap break-words">{memo}</p>
     </div>
   );
 }

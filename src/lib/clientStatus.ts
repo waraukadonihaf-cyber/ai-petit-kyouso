@@ -4,15 +4,6 @@ const DAY = 24 * 60 * 60 * 1000;
 
 export type ClientStatus = "要注意" | "直接話したい" | "返信待ち" | "離れそう" | "新しく入った" | "いつも通り";
 
-export const statusColor: Record<ClientStatus, string> = {
-  要注意: "bg-red-100 text-red-800",
-  直接話したい: "bg-violet-100 text-violet-800",
-  返信待ち: "bg-sky-100 text-sky-800",
-  離れそう: "bg-amber-100 text-amber-800",
-  新しく入った: "bg-brand-100 text-brand-800",
-  いつも通り: "bg-gray-100 text-gray-700",
-};
-
 /** やりとりから相談者の状態を決める（試作：簡単なルール） */
 export function clientStatus(
   client: User,

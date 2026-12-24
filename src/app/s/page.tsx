@@ -4,7 +4,7 @@ import { requireSalonUser } from "@/lib/auth";
 import { DAY_MS, agoLabel, daysAgo, daysSince, now } from "@/lib/time";
 import { clientStatus } from "@/lib/clientStatus";
 import { biggestLift, fmtEventDate, jstDay } from "@/lib/platform";
-import { waitLabel } from "@/lib/salonStatus";
+import { replyOrder, waitShort } from "@/lib/clientBoard";
 import { newEntries } from "@/lib/news";
 import { Icon } from "@/components/Icons";
 import { InitialFace } from "@/components/InitialFace";
@@ -16,11 +16,10 @@ const DRIFT_MAX = 3;
 
 export default async function SupporterHome() {
   const me = await requireSalonUser("SUPPORTER");
-  const [pending, clients, lastMessages, works, weekEvents, weekMoods, entries] = await Promise.all([
+  const [holds, clients, lastMessages, works, weekEvents, weekMoods, entries] = await Promise.all([
     prisma.holdItem.findMany({
       where: { salonId: me.salonId, status: "PENDING" },
       include: { client: { select: { name: true } } },
-      orderBy: [{ reason: "asc" }, { createdAt: "asc" }], // 要注意が先（HoldReason の並び順）
     }),
     prisma.user.findMany({ where: { salonId: me.salonId, role: "CLIENT" } }),
     prisma.message.groupBy({
@@ -47,6 +46,8 @@ export default async function SupporterHome() {
     newEntries(me.salonId, me.id),
   ]);
 
+  const { urgent: first, rest } = replyOrder(holds);
+  const pending = [...first, ...rest];
   const lastBy = new Map(lastMessages.map((m) => [m.clientId, m._max.createdAt]));
   const drifting = clients
     .filter((c) => {
@@ -150,7 +151,7 @@ export default async function SupporterHome() {
                   href="/s/queue"
                   mark={<RowMark icon="chat" />}
                   title={`相談に返す　${others.length}件`}
-                  note={`いちばん長い人で、${longest >= DAY_MS ? `${Math.floor(longest / DAY_MS)}日` : waitLabel(longest)}待っています`}
+                  note={`いちばん長い人で、${waitShort(longest)}待っています`}
                 />
               )}
               {works.length > 0 && (
@@ -181,7 +182,7 @@ export default async function SupporterHome() {
                   title={`${c.name}さん`}
                   note={`${c.days}日やりとりなし`}
                   side={
-                    <Link href={`/s/clients/${c.id}#voice`} className="btn-soft px-4">
+                    <Link href={`/s/clients/${c.id}?voice=1`} className="btn-soft px-4">
                       <Icon name="mic" className="h-4 w-4" />
                       声を送る
                     </Link>
@@ -189,7 +190,7 @@ export default async function SupporterHome() {
                 />
               ))}
               {drifting.length > DRIFT_MAX && (
-                <Row href={`/s/clients?f=${encodeURIComponent("離れそう")}`} title={`ほか${drifting.length - DRIFT_MAX}人を見る`} />
+                <Row href={"/s/clients?g=away"} title={`ほか${drifting.length - DRIFT_MAX}人を見る`} />
               )}
               {lifted && (
                 <Row
