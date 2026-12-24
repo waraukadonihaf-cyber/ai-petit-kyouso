@@ -19,8 +19,9 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
             items={[
               { href: "/admin", label: "ホーム", icon: "home" },
               { href: "/admin/alerts", label: "通知", icon: "bell", badge: unread, urgent: true },
-              { href: "/admin/people", label: "ログイン管理", icon: "people" },
               { href: "/admin/salons", label: "サロン", icon: "chat" },
+              { href: "/admin/clients", label: "相談者", icon: "people" },
+              { href: "/admin/people", label: "ログイン管理", icon: "link" },
               { href: "/admin/safety", label: "安全設定", icon: "shield", heading: "設定と記録" },
               { href: "/admin/logs", label: "承認の記録", icon: "file" },
             ]}
@@ -47,8 +48,8 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
         items={[
           { href: "/admin", label: "ホーム", icon: "home" },
           { href: "/admin/alerts", label: "通知", icon: "bell", badge: unread, urgent: true },
-          { href: "/admin/people", label: "ログイン管理", icon: "people" },
           { href: "/admin/salons", label: "サロン", icon: "chat" },
+          { href: "/admin/clients", label: "相談者", icon: "people" },
           { href: "/admin/menu", label: "メニュー", icon: "menu" },
         ]}
       />

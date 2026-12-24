@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import type { Role } from "@prisma/client";
 import { InitialFace } from "@/components/InitialFace";
+import { Chip, Pager, Pick, type Choice } from "@/components/ListControls";
 import { SidePanel } from "@/components/SidePanel";
 import { ROLE_LABEL } from "@/lib/roles";
 import type { AdminPerson, LoginState } from "@/lib/adminPeople";
@@ -128,23 +129,7 @@ export function PeopleList({ people, initialTab }: { people: AdminPerson[]; init
         </div>
       )}
 
-      {found.length > 0 && (
-        <div className="flex min-h-11 items-center justify-between gap-3 text-sm text-gray-700">
-          <span>
-            {found.length}人のうち {at * PER_PAGE + 1}〜{at * PER_PAGE + shown.length}人目
-          </span>
-          {lastPage > 0 && (
-            <span className="flex gap-2">
-              <button type="button" className="btn-secondary px-4" disabled={at === 0} onClick={() => turn(at - 1)}>
-                前へ
-              </button>
-              <button type="button" className="btn-secondary px-4" disabled={at === lastPage} onClick={() => turn(at + 1)}>
-                次へ
-              </button>
-            </span>
-          )}
-        </div>
-      )}
+      <Pager total={found.length} page={at} perPage={PER_PAGE} onTurn={turn} />
 
       {sheet && (
         <SidePanel label="しぼる・並べ替え" onClose={() => setSheet(false)}>
@@ -170,21 +155,6 @@ export function PeopleList({ people, initialTab }: { people: AdminPerson[]; init
   );
 }
 
-function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
-  return (
-    <button
-      type="button"
-      aria-pressed={on}
-      onClick={onClick}
-      className={`whitespace-nowrap rounded-full px-3 py-2 text-sm font-bold ${on ? "bg-fill text-on-fill" : "bg-gray-100 text-gray-700 hover:bg-brand-50"}`}
-    >
-      {children}
-    </button>
-  );
-}
-
-type Choice<T extends string> = { value: T; options: [T, string][]; onChange: (v: T) => void };
-
 function Chips<T extends string>({ title, value, options, onChange }: { title: string } & Choice<T>) {
   return (
     <div role="group" aria-label={title}>
@@ -197,21 +167,6 @@ function Chips<T extends string>({ title, value, options, onChange }: { title: s
         ))}
       </div>
     </div>
-  );
-}
-
-function Pick<T extends string>({ label, value, options, on, onChange }: { label: string; on: boolean } & Choice<T>) {
-  return (
-    <label className={`flex items-center gap-2 rounded-lg border pl-3 text-sm focus-within:border-brand-600 ${on ? "border-brand-600 bg-brand-50 text-brand-700" : "border-gray-300 text-gray-800"}`}>
-      <span className="whitespace-nowrap text-xs">{label}</span>
-      <select value={value} onChange={(e) => onChange(e.target.value as T)} className={`max-w-56 cursor-pointer bg-transparent py-2 pr-2 focus:outline-none ${on ? "font-bold" : ""}`}>
-        {options.map(([v, l]) => (
-          <option key={v} value={v} className="bg-white font-normal text-gray-900">
-            {l}
-          </option>
-        ))}
-      </select>
-    </label>
   );
 }
 

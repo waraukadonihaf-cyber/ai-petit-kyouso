@@ -13,9 +13,10 @@ export default async function AdminMenuPage() {
       </div>
       <SideNav
         items={[
+          { href: "/admin/people", label: "ログイン管理", icon: "link" },
           { href: "/admin/safety", label: "安全設定", icon: "shield" },
           { href: "/admin/logs", label: "承認の記録", icon: "file" },
-          { href: "/account", label: "自分のID・パスワード", icon: "link" },
+          { href: "/account", label: "自分のID・パスワード", icon: "people" },
         ]}
       />
       <form action={logout}>
