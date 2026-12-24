@@ -1,0 +1,85 @@
+// 先生が見る、相談者の状態の見せ方（分け方・色・言葉・並び順）。DBに依存しないので試験しやすい。
+import type { HoldReason } from "@prisma/client";
+import type { ClientStatus } from "./clientStatus";
+import { DAY_MS, agoLabel, daysSince, now } from "./time";
+import { waitLabel } from "./salonStatus";
+
+export type Group = "wait" | "away" | "ok";
+export const GROUPS: { key: Group; tile: string; heading: string }[] = [
+  { key: "wait", tile: "返事待ち", heading: "返事を待っている" },
+  { key: "away", tile: "離れそう", heading: "離れそう" },
+  { key: "ok", tile: "いつも通り", heading: "いつも通り" },
+];
+
+export type Tone = "caution" | "direct" | "wait" | "away" | "ok";
+export const TONE: Record<Tone, { face: string; text: string; panel: string }> = {
+  caution: { face: "bg-red-100 text-red-800 ring-red-500", text: "text-red-700", panel: "bg-red-50" },
+  direct: { face: "bg-violet-100 text-violet-800 ring-violet-500", text: "text-violet-700", panel: "bg-violet-50" },
+  wait: { face: "bg-brand-100 text-brand-700 ring-brand-500", text: "text-brand-700", panel: "bg-brand-50" },
+  away: { face: "bg-amber-100 text-amber-900 ring-amber-500", text: "text-amber-800", panel: "bg-amber-50" },
+  ok: { face: "bg-gray-100 text-gray-700 ring-gray-300", text: "text-gray-600", panel: "bg-gray-50" },
+};
+
+const LOOK: Record<ClientStatus, { group: Group; tone: Tone }> = {
+  要注意: { group: "wait", tone: "caution" },
+  直接話したい: { group: "wait", tone: "direct" },
+  返信待ち: { group: "wait", tone: "wait" },
+  離れそう: { group: "away", tone: "away" },
+  新しく入った: { group: "ok", tone: "ok" },
+  いつも通り: { group: "ok", tone: "ok" },
+};
+export const lookOf = (status: ClientStatus) => LOOK[status];
+
+const TONES: Tone[] = ["caution", "direct", "wait", "away", "ok"];
+
+export const toneOf = (reason: HoldReason): Tone => (reason === "CAUTION" ? "caution" : reason === "DIRECT" ? "direct" : "wait");
+
+/** 待っている時間を短く。例：40分、8時間、2日 */
+export function waitShort(ms: number): string {
+  return ms >= DAY_MS ? `${Math.floor(ms / DAY_MS)}日` : waitLabel(ms);
+}
+
+/** 例：要注意・2時間待ち、直接話したい・5時間待ち、8時間待ち */
+export function waitWords(reason: HoldReason, since: Date, at = now()): string {
+  const wait = `${waitShort(at - since.getTime())}待ち`;
+  return reason === "CAUTION" ? `要注意・${wait}` : reason === "DIRECT" ? `直接話したい・${wait}` : wait;
+}
+
+export type BoardPerson = {
+  status: ClientStatus;
+  waitingSince: Date | null; // いちばん長く待っている相談の日時
+  lastWroteAt: Date | null; // 本人が最後に相談を送った日時
+  createdAt: Date;
+};
+
+/** 名前の下に出す、いまの状態のひとこと */
+export function statusWords(p: BoardPerson, at = now()): string {
+  if (p.waitingSince) {
+    const label = p.status === "返信待ち" ? "返事待ち" : p.status;
+    return `${label}・${waitShort(at - p.waitingSince.getTime())}待ち`;
+  }
+  if (p.status === "離れそう") return `${daysSince(p.lastWroteAt ?? p.createdAt, at)}日やりとりなし`;
+  if (!p.lastWroteAt) return "まだ相談はありません";
+  const ago = agoLabel(p.lastWroteAt, at);
+  const talked = ago === "いま" ? "いま話しました" : ago === "きのう" ? "きのう話しました" : `${ago}に話しました`;
+  return p.status === "新しく入った" ? `新しく入った人・${talked}` : talked;
+}
+
+/** 一覧の並び。急ぎの状態が先、同じ状態なら、待っている人は長い順、ほかは最近話した順 */
+export function sortBoard<T extends BoardPerson>(people: T[]): T[] {
+  return [...people].sort((a, b) => {
+    const tone = TONES.indexOf(LOOK[a.status].tone) - TONES.indexOf(LOOK[b.status].tone);
+    if (tone) return tone;
+    if (a.waitingSince && b.waitingSince) return a.waitingSince.getTime() - b.waitingSince.getTime();
+    return (b.lastWroteAt?.getTime() ?? 0) - (a.lastWroteAt?.getTime() ?? 0);
+  });
+}
+
+/** 返す順。要注意・直接話したいを先に、ほかは長く待っている順 */
+export function replyOrder<T extends { reason: HoldReason; createdAt: Date }>(items: T[]): { urgent: T[]; rest: T[] } {
+  const old = [...items].sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
+  return {
+    urgent: [...old.filter((h) => h.reason === "CAUTION"), ...old.filter((h) => h.reason === "DIRECT")],
+    rest: old.filter((h) => h.reason !== "CAUTION" && h.reason !== "DIRECT"),
+  };
+}

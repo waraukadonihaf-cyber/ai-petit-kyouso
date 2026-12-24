@@ -1,0 +1,3 @@
+-- AlterTable
+ALTER TABLE "Event" ADD COLUMN     "bring" TEXT NOT NULL DEFAULT '',
+ADD COLUMN     "memo" TEXT NOT NULL DEFAULT '';

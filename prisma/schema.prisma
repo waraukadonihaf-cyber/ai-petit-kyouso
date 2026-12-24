@@ -310,7 +310,9 @@ model Event {
   durationMin Int          @default(60)
   capacity    Int          @default(0) // 0 は上限なし
   place       String       @default("") // 参加する人だけに見せる（URLや場所）
-  note        String       @default("")
+  note        String       @default("") // 当日の内容。相談者にも見える
+  bring       String       @default("") // 持ち物・準備。相談者にも見える
+  memo        String       @default("") // 先生だけのメモ・ふりかえり。相談者の画面には出さない
   cancelledAt DateTime?
   createdAt   DateTime     @default(now())
   entries     EventEntry[]
