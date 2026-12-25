@@ -4,7 +4,6 @@ import { prisma } from "@/lib/db";
 import { byPerson, replyOrder } from "@/lib/clientBoard";
 import { reasonLabel } from "@/lib/labels";
 import { supporterNav } from "@/lib/supporterNav";
-import { ReplyTabs } from "@/components/ReplyTabs";
 import { WaitingCard } from "@/components/WaitingCard";
 
 /** 待っている人がこれより多いときだけ、理由でしぼりこむボタンを出す */
@@ -27,7 +26,7 @@ export async function WaitingList({ salonId, filter, selectedId }: { salonId: st
   ]);
   return (
     <div className="space-y-4">
-      <ReplyTabs on="queue" pending={nav.pending} works={nav.works} />
+      <h1 className="text-2xl font-bold">返す</h1>
       {(filter !== "ALL" || nav.pending >= FILTER_FROM) && (
         <div className="flex flex-wrap gap-1.5">
           {FILTERS.map((f) => (

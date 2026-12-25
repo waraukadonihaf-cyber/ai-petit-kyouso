@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { eventCalendar, eventRange, placeUrl, splitEvents, untilLabel, type EventWithEntries } from "@/lib/events";
+import { eventCalendar, eventRange, movedEvents, placeUrl, splitEvents, untilLabel, type EventWithEntries } from "@/lib/events";
 
 const jst = (s: string) => new Date(`2026-12-${s}:00+09:00`);
 const event = (id: string, startsAt: Date, clients: string[] = []): EventWithEntries => ({
@@ -29,6 +29,12 @@ describe("相談者の「会える」", () => {
     expect(ids(jst("26T19:59"))).toEqual([["mine"], ["other"]]);
     expect(ids(jst("26T20:30"))).toEqual([["mine"], []]);
     expect(ids(jst("26T21:00"))).toEqual([[], []]);
+  });
+
+  it("日時が変わったことは、まだ確かめていない本人にだけ出す", () => {
+    const moved = { ...event("a", jst("29T20:00")), entries: [{ clientId: "me", movedFrom: jst("28T20:00") }, { clientId: "you", movedFrom: null }] };
+    expect(movedEvents([moved], "me")).toEqual([{ event: moved, from: jst("28T20:00") }]);
+    expect(movedEvents([moved], "you")).toEqual([]);
   });
 
   it("あと何日かは、日本時間の日付で数える", () => {

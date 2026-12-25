@@ -105,7 +105,7 @@ export function ClientList({ clients, baseUrl }: { clients: ClientWatch[]; baseU
           top.current?.scrollIntoView();
         }}
       />
-      <p className="text-xs text-gray-600">「使っていない」は、{UNUSED_DAYS}日以上アプリを開いていない人です。相談の中身や気持ちの記録は、ここには出ません。</p>
+      <p className="text-xs text-gray-600">「使っていない」は、{UNUSED_DAYS}日以上アプリを開いていない人です。相談の中身は、ここには出ません。</p>
 
       {open && (
         <SidePanel label={`${open.name} さん`} onClose={() => setOpenId(null)}>

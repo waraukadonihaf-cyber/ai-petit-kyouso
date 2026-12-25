@@ -1,4 +1,4 @@
-// 運営が見る、相談者ひとりずつの様子。相談の本文や気持ちの記録は読まない（名前と日時だけ使う）
+// 運営が見る、相談者ひとりずつの様子。相談の本文は読まない（名前と日時だけ使う）
 import { fmtDate } from "./labels";
 import { lastUsedLabel } from "./peopleSort";
 import { LONG_WAIT_MS, sinceLabel, waitLabel } from "./salonStatus";
