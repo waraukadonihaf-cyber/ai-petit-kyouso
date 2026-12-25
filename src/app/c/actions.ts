@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { hashToken, requireSalonUser, startSession } from "@/lib/auth";
 import { draftReply, receiveMessage } from "@/lib/consult";
+import { DIAGNOSIS_LABELS } from "@/lib/diagnosis";
 import { recordView } from "@/lib/ideaStore";
 import { clientTalks, summarizeTalks, talkSummaries } from "@/lib/talks";
 import { markSeenUpTo } from "@/lib/chatMessages";
@@ -43,19 +44,10 @@ export async function acceptInvite(_prev: RegisterState, fd: FormData): Promise<
   redirect("/account?done=first");
 }
 
-const QUESTIONS = ["q1", "q2", "q3", "q4", "q5"] as const;
-
 export async function saveDiagnosis(fd: FormData) {
   const me = await requireSalonUser("CLIENT");
-  const labels: Record<string, string> = {
-    q1: "いちばんの悩み",
-    q2: "いつごろから",
-    q3: "相手との会話",
-    q4: "いまの気持ち",
-    q5: "どうなりたいか",
-  };
   const answers: Record<string, string> = {};
-  for (const q of QUESTIONS) answers[labels[q]] = String(fd.get(q) ?? "").trim().slice(0, 300);
+  DIAGNOSIS_LABELS.forEach((label, i) => (answers[label] = String(fd.get(`q${i + 1}`) ?? "").trim().slice(0, 300)));
   await prisma.user.update({
     where: { id: me.id },
     data: {
@@ -122,7 +114,7 @@ export async function markIdeaSeen(ideaId: string) {
 export async function markChatSeen(lastId: string) {
   const me = await requireSalonUser("CLIENT");
   await markSeenUpTo(me.id, String(lastId).slice(0, 40));
-  revalidatePath("/c");
+  revalidatePath("/c", "layout");
 }
 
 // ---- イベント（最終プラットフォームのかんたん版） ----
@@ -156,8 +148,7 @@ export async function joinEvent(fd: FormData) {
     joined = false;
   }
   if (joined) notifySupportersLater(me.salonId, "event");
-  revalidatePath("/c");
-  revalidatePath("/c/events");
+  revalidatePath("/c", "layout");
   if (result === "gone") redirect("/c/events?event=gone");
   redirect(`/c/events/${eventId}?${result === "ok" ? "done=1" : "event=full"}`);
 }
@@ -167,8 +158,7 @@ export async function leaveEvent(fd: FormData) {
   const me = await requireSalonUser("CLIENT");
   const eventId = String(fd.get("eventId") ?? "");
   await prisma.eventEntry.deleteMany({ where: { eventId, clientId: me.id, event: { kind: { not: "SESSION" }, startsAt: { gt: new Date() } } } });
-  revalidatePath("/c");
-  revalidatePath("/c/events");
+  revalidatePath("/c", "layout");
   redirect("/c/events?event=left");
 }
 
@@ -181,8 +171,7 @@ export async function ackMoved(fd: FormData) {
     where: { eventId: String(fd.get("eventId") ?? ""), clientId: me.id, event: { startsAt } },
     data: { movedFrom: null },
   });
-  revalidatePath("/c");
-  revalidatePath("/c/events");
+  revalidatePath("/c", "layout");
 }
 
 /** 先生が取りやめた予定の知らせを読んだ。もう出さない */
@@ -193,6 +182,5 @@ export async function ackCancelled(fd: FormData) {
     where: { eventId, clientId: me.id, cancelSeenAt: null, event: { cancelledAt: { not: null } } },
     data: { cancelSeenAt: new Date() },
   });
-  revalidatePath("/c");
-  revalidatePath("/c/events");
+  revalidatePath("/c", "layout");
 }

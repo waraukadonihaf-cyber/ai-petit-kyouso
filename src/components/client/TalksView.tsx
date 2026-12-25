@@ -65,7 +65,7 @@ export function TalksView({ base, talks }: { base: string; talks: TalkRow[] }) {
 }
 
 /** 1日分の話。要約の下に、やりとりを元の文のまま出す */
-export function TalkDayView({ base, talk, salon, messages }: { base: string; talk: TalkRow; salon: Salon; messages: ChatMessage[] }) {
+export function TalkDayView({ base, talk, salon, messages }: { base: string; talk: TalkRow; salon: Salon & { photo: { updatedAt: Date } | null }; messages: ChatMessage[] }) {
   const p = dayParts(talk.day);
   return (
     <div>

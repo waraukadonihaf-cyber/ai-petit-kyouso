@@ -29,7 +29,7 @@ export default async function ProfilePage({ searchParams }: PageProps<"/s/profil
         <SalonFace salon={salon} className="h-24 w-24 rounded-2xl" textClass="text-4xl" />
         <div className="space-y-2">
           <p className="font-bold">先生の写真</p>
-          <p className="text-xs text-gray-600">このプロフィールと、相談者のホーム・相談の画面に出ます。選ぶとすぐ保存されます。</p>
+          <p className="text-xs text-gray-600">このプロフィールと、相談者の相談の画面に出ます。選ぶとすぐ保存されます。</p>
           <PhotoForm hasPhoto={Boolean(salon.photo)} />
         </div>
       </section>
