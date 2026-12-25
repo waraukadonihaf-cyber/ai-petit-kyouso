@@ -76,10 +76,10 @@ export default async function LiveIdea({ params, searchParams }: PageProps<"/s/i
               </span>
               <Icon name="next" className="h-4 w-4 text-gray-400" />
             </Link>
-            <Link href="/s/queue" className="flex min-h-15 items-center gap-3 px-4 py-3">
+            <Link href="/s/clients?g=wait" className="flex min-h-15 items-center gap-3 px-4 py-3">
               <span className="flex-1">
                 <span className="block font-bold">相談の返事に添える</span>
-                <span className="mt-0.5 block text-xs text-gray-600">「返す」の画面で、返事といっしょに送れます</span>
+                <span className="mt-0.5 block text-xs text-gray-600">「相談者」のチャットで、返事といっしょに送れます</span>
               </span>
               <Icon name="next" className="h-4 w-4 text-gray-400" />
             </Link>
