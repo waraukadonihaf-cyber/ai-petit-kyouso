@@ -14,7 +14,7 @@ describe.skipIf(!enabled)("相談の画面に出すやりとり", () => {
     ({ chatMessages } = await import("@/lib/chatMessages"));
   });
 
-  it("200通を超えても、新しいものが古い順に並んで出る", async () => {
+  it("新しいほうから出し、数を増やすと前の話も出る", async () => {
     const salon = await prisma.salon.create({ data: { name: "相談試験", supporterName: "はるか先生" } });
     const client = await prisma.user.create({ data: { role: "CLIENT", name: "さくら", salonId: salon.id } });
     const start = Date.now();
@@ -27,7 +27,13 @@ describe.skipIf(!enabled)("相談の画面に出すやりとり", () => {
         createdAt: new Date(start + i * 1000),
       })),
     });
-    const bodies = (await chatMessages({ id: client.id, salonId: salon.id })).map((m) => m.body);
-    expect(bodies).toEqual(Array.from({ length: 200 }, (_, i) => String(i + 5)));
+    const me = { id: client.id, salonId: salon.id };
+    const from = (n: number) => Array.from({ length: 205 - n }, (_, i) => String(i + n));
+    const first = await chatMessages(me);
+    expect(first.messages.map((m) => m.body)).toEqual(from(155));
+    expect(first.hasOlder).toBe(true);
+    const all = await chatMessages(me, 205);
+    expect(all.messages.map((m) => m.body)).toEqual(from(0));
+    expect(all.hasOlder).toBe(false);
   });
 });

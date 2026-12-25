@@ -2,11 +2,13 @@ import Link from "next/link";
 import type { HoldReason } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { requireSalonUser } from "@/lib/auth";
+import { DRAFTING, DRAFT_MAX_MS } from "@/lib/consult";
 import { replyOrder, toneOf, waitWords } from "@/lib/clientBoard";
 import { attachableIdeas, withCards } from "@/lib/ideaData";
 import { levelLabel, reasonColor, reasonLabel } from "@/lib/labels";
 import { serverTranscription } from "@/lib/transcribe";
 import { MOODS } from "@/lib/platform";
+import { now } from "@/lib/time";
 import { supporterNav } from "@/lib/supporterNav";
 import { Icon } from "@/components/Icons";
 import { ReplyTabs } from "@/components/ReplyTabs";
@@ -164,6 +166,7 @@ export default async function QueuePage({ searchParams }: PageProps<"/s/queue">)
               clientId={selected.clientId}
               ideas={ideas}
               mockAi={selected.aiMode !== "claude"}
+              drafting={selected.aiMode === DRAFTING && now() - selected.createdAt.getTime() < DRAFT_MAX_MS}
               serverTranscription={serverTranscription()}
             >
               <details className="ml-6 text-xs text-gray-600">

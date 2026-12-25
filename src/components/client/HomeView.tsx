@@ -1,7 +1,7 @@
 import type { Event, Salon } from "@prisma/client";
 import { DEFAULT_WORD } from "@/lib/platform";
 import { CLIENT_BASE } from "@/lib/clientBase";
-import { pickQuote, type WordMessage } from "@/lib/dailyWords";
+import { pickQuote, type WordMessage } from "@/lib/talkText";
 import { eventTime, untilLabel, type ClientEvents } from "@/lib/events";
 import type { ShownIdea } from "@/lib/ideas";
 import { Icon } from "@/components/Icons";

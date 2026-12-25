@@ -25,12 +25,16 @@ export default async function SalonIntro({ params }: PageProps<"/t/[id]">) {
       },
     }),
   ]);
-  // 「載せない」にしているサロンは、紹介ページも出さない（運営・先生が確認する場合は先生の画面から）
-  if (!salon || !salon.isPublic) notFound();
+  // 「載せない」にしているサロンは、紹介ページも出さない。そのサロンの先生だけは、載せる前に確かめられる
+  const preview = user?.role === "SUPPORTER" && user.salonId === id;
+  if (!salon || (!salon.isPublic && !preview)) notFound();
   const member = user?.role === "CLIENT" && user.salonId === salon.id;
 
   return (
     <div className="flex flex-1 flex-col">
+      {!salon.isPublic && (
+        <p className="bg-[#0c1626] px-4 py-3 text-center text-xs leading-relaxed text-white sm:text-sm">まだトップページに載せていません。このページは、先生だけに見えています。</p>
+      )}
       <div className="mx-auto w-full max-w-5xl md:grid md:grid-cols-2 md:gap-10 md:px-5 md:py-10">
         <div className="relative">
           <SalonFace salon={salon} className="aspect-square w-full md:rounded-3xl" textClass="text-[11rem]" />
