@@ -5,12 +5,12 @@ import { LOOK_BASE } from "@/lib/clientBase";
 import { topicsToWrite } from "@/lib/ideaHintData";
 import { ABOUT_ME, seasonTopics } from "@/lib/ideaHints";
 import { toShown } from "@/lib/ideaData";
-import { KIND_LABEL, listOrder } from "@/lib/ideas";
+import { KIND_LABEL, numbered } from "@/lib/ideas";
 import { DEFAULT_WORD, DEFAULT_WORK, jstDay } from "@/lib/platform";
 import { dayLabel, daysAgo } from "@/lib/time";
 import { Icon } from "@/components/Icons";
+import { IdeaThumb } from "@/components/IdeaThumb";
 import { AddMenu } from "./AddMenu";
-import { IdeaMini } from "./IdeaMini";
 
 const SAVED: Record<string, string> = {
   public: "載せました。相談者の「考え方」のページで見られます。",
@@ -18,6 +18,7 @@ const SAVED: Record<string, string> = {
   draft: "下書きに保存しました。先生だけに見えています。",
   hidden: "下書きに戻しました。相談者には見えません。",
   deleted: "削除しました。",
+  order: "読む順番を変えました。",
   today: "今日のことばとワークを変えました。",
 };
 
@@ -35,8 +36,8 @@ export default async function SupporterIdeas({ searchParams }: PageProps<"/s/ide
     topicsToWrite(me.salonId),
   ]);
   const ideas = await toShown(rows);
-  const live = listOrder(ideas.filter((i) => i.publishedAt));
-  const drafts = ideas.filter((i) => !i.publishedAt);
+  const live = numbered(ideas.filter((i) => i.publishedAt));
+  const drafts = ideas.filter((i) => !i.publishedAt).map((i) => ({ ...i, no: 0 }));
   const draftTab = sp.tab === "draft";
   const inTab = draftTab ? drafts : live;
   const categories = [...new Map(inTab.flatMap((i) => (i.category ? [[i.category.id, i.category] as const] : []))).values()].sort((a, b) => a.order - b.order);
@@ -121,6 +122,11 @@ export default async function SupporterIdeas({ searchParams }: PageProps<"/s/ide
           <Link href="/s/ideas/categories" className="whitespace-nowrap rounded-full border border-dashed border-gray-400 px-4 py-2.5 text-gray-700">
             カテゴリーを整える
           </Link>
+          {live.length > 1 && (
+            <Link href="/s/ideas/order" className="whitespace-nowrap rounded-full border border-dashed border-gray-400 px-4 py-2.5 text-gray-700">
+              読む順番を変える
+            </Link>
+          )}
         </nav>
         {shown.length === 0 && (
           <p className="py-6 text-sm leading-relaxed text-gray-600">{draftTab ? "下書きはありません。" : "まだありません。短い文章ひとつからで大丈夫です。"}</p>
@@ -129,12 +135,12 @@ export default async function SupporterIdeas({ searchParams }: PageProps<"/s/ide
           {shown.map((i) => (
             <li key={i.id}>
               <Link href={i.publishedAt ? `/s/ideas/${i.id}` : `/s/ideas/${i.id}/edit`} className="flex min-h-22 items-center gap-3.5 py-3 hover:bg-gray-50">
-                <IdeaMini idea={i} />
+                <IdeaThumb idea={i} className="w-20" />
                 <span className="min-w-0 flex-1">
                   <span className="phrase line-clamp-2 break-words text-[17px] font-bold leading-snug">{i.title || "タイトルがまだありません"}</span>
                   <span className="mt-1 block text-xs leading-relaxed text-gray-600">
                     {[
-                      i.pinnedAt && "いちばん上",
+                      i.no > 0 && `No.${i.no}`,
                       KIND_LABEL[i.kind],
                       i.publishedAt ? dayLabel(i.publishedAt) : `${dayLabel(i.updatedAt)}に保存`,
                       i.category?.name,

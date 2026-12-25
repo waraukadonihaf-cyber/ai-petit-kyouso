@@ -21,7 +21,7 @@ export default async function NewIdea({ searchParams }: PageProps<"/s/ideas/new"
       way={kind === "TEXT" ? wayOf(sp.way) : null}
       voiceFirst={sp.voice === "1"}
       memo={belief && <BeliefMemo belief={belief} />}
-      initial={{ id: "", kind, title: belief?.title ?? "", link: "", point: "", body: "", categoryId: null, files: [], topic, beliefId: belief?.id ?? "" }}
+      initial={{ id: "", kind, title: belief?.title ?? "", link: "", point: "", body: "", categoryId: null, files: [], thumbStyle: "", thumbWords: "", thumbFileId: "", topic, beliefId: belief?.id ?? "" }}
     />
   );
 }

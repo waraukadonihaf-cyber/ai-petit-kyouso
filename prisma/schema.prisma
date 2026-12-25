@@ -192,7 +192,11 @@ model Idea {
   fileIds     String[]      @default([]) // 見せるファイル（FILEのとき。並び順）
   pending     Json? // 見せているものを直している途中の内容。「直したものを見せる」まで相談者には見えない
   publishedAt DateTime? // 相談者に見せた日時。null なら下書き
-  pinnedAt    DateTime? // 一覧のいちばん上に出す
+  pinnedAt    DateTime? // 使っていない（読む順番 order に置きかえた）
+  order       Int           @default(0) // 見せているものの読む順番。小さいほうが先。番号（No.）は、この順に1から付ける
+  thumbStyle  String        @default("") // サムネイルのデザイン。空なら自動（lib/thumb.ts）
+  thumbWords  String        @default("") // サムネイルに入れる言葉。空ならタイトルから作る
+  thumbFileId String        @default("") // サムネイルに使う画像（IdeaFile）
   topic       String        @default("") // どのヒントから書いたか
   beliefId    String? // もとにした分身用の考え方
   belief      Belief?       @relation(fields: [beliefId], references: [id], onDelete: SetNull)
@@ -201,8 +205,9 @@ model Idea {
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @default(now()) @updatedAt
 
-  files IdeaFile[]
-  views IdeaView[]
+  files    IdeaFile[]
+  views    IdeaView[]
+  messages Message[]
 
   @@index([salonId, publishedAt])
 }
@@ -259,9 +264,13 @@ model Message {
   sender    Sender
   body      String
   createdAt DateTime @default(now())
+  ideaId    String? // 先生が返事に添えた考え方
+  idea      Idea?    @relation(fields: [ideaId], references: [id], onDelete: SetNull)
 
   holdItem HoldItem?  @relation("HoldSource")
   voice    VoiceClip?
+
+  @@index([ideaId])
 }
 
 // 先生から届いた言葉の、一日ごとのまとめ（AIが作る）。もとのメッセージは Message にある

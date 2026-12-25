@@ -10,10 +10,10 @@ export async function GET(req: Request, ctx: RouteContext<"/api/idea-file/[id]">
   const wantCover = new URL(req.url).searchParams.has("cover");
   const info = await prisma.ideaFile.findFirst({
     where: { id, salonId: me.salonId },
-    select: { name: true, mimeType: true, idea: { select: { publishedAt: true, fileIds: true } } },
+    select: { name: true, mimeType: true, idea: { select: { publishedAt: true, fileIds: true, thumbFileId: true } } },
   });
   if (!info) return notFound();
-  if (me.role === "CLIENT" && !(info.idea.publishedAt && info.idea.fileIds.includes(id))) return notFound();
+  if (me.role === "CLIENT" && !(info.idea.publishedAt && (info.idea.fileIds.includes(id) || info.idea.thumbFileId === id))) return notFound();
 
   const coverOfPdf = wantCover && info.mimeType === "application/pdf";
   const bytes = coverOfPdf

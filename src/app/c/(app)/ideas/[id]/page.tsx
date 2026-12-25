@@ -8,12 +8,12 @@ import { MarkViewed } from "./MarkViewed";
 export default async function ClientIdea({ params }: PageProps<"/c/ideas/[id]">) {
   const me = await requireSalonUser("CLIENT");
   const { id } = await params;
-  const idea = await publishedIdea(me.salonId, id);
-  if (!idea) notFound();
+  const found = await publishedIdea(me.salonId, id);
+  if (!found) notFound();
   return (
     <>
-      <MarkViewed ideaId={idea.id} />
-      <IdeaView idea={idea} by={idea.salon.supporterName} base={CLIENT_BASE} />
+      <MarkViewed ideaId={found.idea.id} />
+      <IdeaView idea={found.idea} no={found.idea.no} next={found.next} by={found.by} base={CLIENT_BASE} />
     </>
   );
 }

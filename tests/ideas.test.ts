@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ideaProblem, isNew, isPdf, kindNote, listOrder, pickForToday, readMinutes, readPending, sameContent, talkAbout, youtubeId } from "@/lib/ideas";
+import { ideaProblem, isNew, isPdf, kindNote, numbered, pickForToday, readMinutes, readPending, sameContent, talkAbout, youtubeId } from "@/lib/ideas";
 import { countTopics } from "@/lib/ideaHintData";
 import { WAYS, seasonTopics } from "@/lib/ideaHints";
 
@@ -71,21 +71,21 @@ describe("相談者に見せる考え方", () => {
     expect(kindNote({ kind: "FILE", body: "", files: [{ ...pdf, mimeType: "image/jpeg" }] })).toBe("資料・写真");
   });
 
-  it("いちばん上に出すものが先、あとは新しい順", () => {
-    const d = (n: number) => new Date(n);
+  it("先生が決めた順に並べて、1から番号を付ける", () => {
     const rows = [
-      { id: "old-pinned", pinnedAt: d(9), publishedAt: d(1) },
-      { id: "a", pinnedAt: null, publishedAt: d(2) },
-      { id: "b", pinnedAt: null, publishedAt: d(3) },
+      { id: "c", order: 9 },
+      { id: "b", order: 2 },
+      { id: "a", order: 2 },
     ];
-    expect(listOrder(rows).map((r) => r.id)).toEqual(["old-pinned", "b", "a"]);
+    expect(numbered(rows).map((r) => [r.id, r.no])).toEqual([["a", 1], ["b", 2], ["c", 3]]);
   });
 
   it("直しかけの内容を読む。形がこわれていても止まらない", () => {
     expect(readPending(null)).toBeNull();
-    const empty = { title: "", videoId: "", point: "", body: "", categoryId: null, fileIds: [] };
+    const empty = { title: "", videoId: "", point: "", body: "", categoryId: null, fileIds: [], thumbStyle: "", thumbWords: "", thumbFileId: "" };
     expect(readPending({ title: 1, fileIds: "x" })).toEqual(empty);
     expect(sameContent(empty, { ...empty, fileIds: ["a"] })).toBe(false);
+    expect(sameContent(empty, { ...empty, thumbStyle: "big" })).toBe(false);
   });
 
   it("PDFかどうかを中身で見分ける", () => {

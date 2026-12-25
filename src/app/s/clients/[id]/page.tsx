@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { requireSalonUser } from "@/lib/auth";
 import { choiceLabel, fmtDate, reasonColor, reasonLabel } from "@/lib/labels";
+import { attachableIdeas, withCards } from "@/lib/ideaData";
 import { DAY_MS, daysAgo, daysSince, now } from "@/lib/time";
 import { TONE, lookOf, replyOrder, toneOf, waitShort } from "@/lib/clientBoard";
 import { clientStatus } from "@/lib/clientStatus";
@@ -58,7 +59,7 @@ export default async function ClientCard({ params, searchParams }: PageProps<"/s
   const moods = client.workEntries.flatMap((w) => (w.mood ? [w.mood] : [])).slice(0, 7).reverse();
   const mood = moodLabel(moods[moods.length - 1]);
   const more = !showAll && client.messages.length > RECENT;
-  const talk = (more ? client.messages.slice(0, RECENT) : client.messages).slice().reverse();
+  const [talk, ideas] = await Promise.all([withCards(me.salonId, (more ? client.messages.slice(0, RECENT) : client.messages).slice().reverse()), attachableIdeas(me.salonId)]);
   const joinedDays = Math.floor((now() - client.createdAt.getTime()) / DAY_MS) + 1;
 
   return (
@@ -140,7 +141,7 @@ export default async function ClientCard({ params, searchParams }: PageProps<"/s
             {talk.map((m) => (
               <TalkBubble key={m.id} message={m} />
             ))}
-            <Composer key={sp.voice === "1" ? "voice" : "text"} clientId={client.id} name={client.name} startWithVoice={sp.voice === "1"} serverTranscription={serverTranscription()} />
+            <Composer ideas={ideas} key={sp.voice === "1" ? "voice" : "text"} clientId={client.id} name={client.name} startWithVoice={sp.voice === "1"} serverTranscription={serverTranscription()} />
           </>
         )}
 

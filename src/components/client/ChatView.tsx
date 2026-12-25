@@ -1,17 +1,21 @@
 import type { Message, Salon } from "@prisma/client";
+import type { IdeaCard } from "@/lib/ideaData";
 import { fmtDate } from "@/lib/labels";
 import { VOICE_ONLY_TEXT } from "@/lib/voice";
 import { SalonFace } from "@/components/SalonFace";
 import { VoicePlayer } from "@/components/VoicePlayer";
+import { IdeaCardLink } from "./IdeaCardLink";
 
 /** 相談者の「相談」の画面（入力欄はのぞく） */
 export function ChatView({
+  base,
   salon,
   messages,
   pending,
 }: {
+  base: string;
   salon: Salon & { photo: { updatedAt: Date } | null };
-  messages: (Pick<Message, "id" | "sender" | "body" | "createdAt"> & { voice: { durationSec: number } | null })[];
+  messages: (Pick<Message, "id" | "sender" | "body" | "createdAt"> & { voice: { durationSec: number } | null; card: IdeaCard | null })[];
   pending: number;
 }) {
   return (
@@ -32,7 +36,7 @@ export function ChatView({
         {messages.map((m) => {
           const mine = m.sender === "CLIENT";
           return (
-            <div key={m.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
+            <div key={m.id} className={`flex flex-col gap-2 ${mine ? "items-end" : "items-start"}`}>
               <div
                 className={`max-w-[85%] whitespace-pre-wrap rounded-3xl px-5 py-3 text-[15px] leading-relaxed ${
                   mine ? "rounded-br-md bg-brand-200 text-gray-900" : m.sender === "SYSTEM" ? "border border-red-200 bg-red-50 text-red-900" : "rounded-tl-md bg-white shadow-xs"
@@ -50,6 +54,7 @@ export function ChatView({
                   {!mine && m.sender !== "SYSTEM" && !m.voice && salon.showAiNote && "・AIの補助あり"}
                 </p>
               </div>
+              {m.card && <IdeaCardLink card={m.card} base={base} />}
             </div>
           );
         })}

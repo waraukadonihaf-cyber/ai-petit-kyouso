@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { currentUser } from "@/lib/auth";
 import { resolveHold } from "@/lib/approval";
 import { refreshDigestLater } from "@/lib/digest";
+import { attachId } from "@/lib/ideaData";
 import { VOICE_ONLY_TEXT } from "@/lib/voice";
 import { VoiceError, readVoiceForm } from "@/lib/voiceForm";
 
@@ -17,6 +18,7 @@ export async function POST(req: Request) {
     const clientId = String(fd.get("clientId") ?? "");
     const holdItemId = String(fd.get("holdItemId") ?? "");
     const text = String(fd.get("text") ?? "").trim().slice(0, 4000);
+    const ideaId = String(fd.get("ideaId") ?? "");
 
     if (holdItemId) {
       const sentTo = await resolveHold({
@@ -25,6 +27,7 @@ export async function POST(req: Request) {
         salonId: me.salonId,
         choice: "OWN",
         text,
+        ideaId,
         openedAt: Number(fd.get("openedAt") ?? 0),
         voice,
       });
@@ -38,6 +41,7 @@ export async function POST(req: Request) {
           clientId: client.id,
           sender: "SUPPORTER",
           body: text || VOICE_ONLY_TEXT,
+          ideaId: await attachId(me.salonId, ideaId),
           voice: { create: voice },
         },
       });
