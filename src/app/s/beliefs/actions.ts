@@ -7,11 +7,11 @@ import { requireSalonUser } from "@/lib/auth";
 import { aiEnabled, generateDraft } from "@/lib/ai";
 import { claudeOrganize } from "@/lib/ai/teach";
 import { makeExample, type Example } from "@/lib/ai/example";
-import { BeliefInputSchema, dropOldExamples, ownCategoryId, storeBelief, storeScene, teachPicked, type BeliefSave, type SceneInput } from "@/lib/beliefStore";
-import { beliefFull, joinWords, roughBelief, splitBelief, type BeliefText } from "@/lib/beliefText";
+import { BeliefInputSchema, ownCategoryId, storeBelief, storePersona, teachPicked, type BeliefSave } from "@/lib/beliefStore";
+import { beliefFull, roughBelief, splitBelief, type BeliefText } from "@/lib/beliefText";
 import { findBeliefsInIdea, type FoundInIdea } from "@/lib/teachIdea";
 import { SAMPLE_CLIENT, draftBase } from "@/lib/draftBase";
-import { EMOJIS, LENGTHS, TONES, known, type StyleChoice } from "@/lib/replyStyle";
+import { PERSONA_MAX, SAMPLE_ASK } from "@/lib/persona";
 import { findDangerKeyword, getSafety } from "@/lib/safety";
 
 const s = (fd: FormData, k: string, max = 2000) => String(fd.get(k) ?? "").trim().slice(0, max);
@@ -137,32 +137,18 @@ export async function addBeliefs(picked: BeliefText[], ideaId = "") {
   redirect("/s/beliefs?saved=taught");
 }
 
-export type StyleInput = StyleChoice & { wordsUse: string[]; wordsAvoid: string[]; sessionInviteText: string };
-
-/** 話し方を保存する。next があれば、保存したあとその場面の画面へ進む */
-export async function saveStyle(input: StyleInput, next = "") {
+export async function savePersona(text: string) {
   const me = await requireSalonUser("SUPPORTER");
-  await prisma.salon.update({
-    where: { id: me.salonId },
-    data: {
-      howToCall: String(input.howToCall).trim().slice(0, 50),
-      tone: known(TONES, input.tone),
-      replyLength: known(LENGTHS, input.replyLength),
-      emoji: known(EMOJIS, input.emoji),
-      wordsUse: joinWords(input.wordsUse.map(String)).slice(0, 500),
-      wordsAvoid: joinWords(input.wordsAvoid.map(String)).slice(0, 500),
-      sessionInviteText: String(input.sessionInviteText).trim().slice(0, 1000),
-    },
-  });
-  await dropOldExamples(me.salonId);
-  redirect(/^[\w-]+$/.test(next) ? `/s/beliefs/style/${next}` : "/s/beliefs?saved=style");
+  await storePersona(me.salonId, String(text));
+  redirect("/s/beliefs?saved=persona");
 }
 
-export async function saveScene(input: SceneInput): Promise<{ error: string }> {
+/** 書いているとちゅうの人格で、見本の相談に返してみる。保存はしない。本物のAIが使えないときは null */
+export async function personaExample(text: string): Promise<string | null> {
   const me = await requireSalonUser("SUPPORTER");
-  const ok = await storeScene(me.salonId, { key: String(input.key), title: String(input.title), choice: String(input.choice), note: String(input.note) });
-  if (!ok) return { error: "保存できませんでした。足せる場面は10こまでです。" };
-  redirect("/s/beliefs/style?saved=scene");
+  const base = await draftBase(me.salonId);
+  const { result, mode } = await generateDraft({ ...base, persona: String(text).slice(0, PERSONA_MAX), client: SAMPLE_CLIENT, history: [], examples: [], message: SAMPLE_ASK });
+  return mode === "claude" ? result.draft : null;
 }
 
 export type TryResult = { reply: string; used: string[]; note?: string };
@@ -187,6 +173,6 @@ export async function tryConsult(message: string): Promise<TryResult> {
   return {
     reply: result.draft,
     used: result.beliefs_used.filter((t) => known.has(t)),
-    note: mode === "error" ? "AIにつながらなかったので、仮の返事です。" : mode === "mock" ? "いまは仮のAIの返事です。本物のAIをつなぐと、教えた考え方と話し方で答えます。" : undefined,
+    note: mode === "error" ? "AIにつながらなかったので、仮の返事です。" : mode === "mock" ? "いまは仮のAIの返事です。本物のAIをつなぐと、教えた考え方と人格で答えます。" : undefined,
   };
 }

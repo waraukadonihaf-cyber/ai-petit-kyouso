@@ -68,7 +68,6 @@ export async function handleClientMessage(clientId: string, rawBody: string) {
     ai: result,
     keywordHit: Boolean(keyword),
     knownBeliefs: base.beliefs,
-    knownScenes: base.scenes.map((s) => s.title),
     worsenedBefore: client.worsenedBefore,
     phase1HoldAll: salon.phase1HoldAll,
   });

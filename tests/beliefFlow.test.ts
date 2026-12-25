@@ -53,14 +53,13 @@ describe.skipIf(!enabled)("分身が使う考え方", () => {
     expect(await find("A")).toMatchObject({ exampleReply: "返事", exampleModel: true });
   });
 
-  it("場面の返し方を保存し、指定しないにもどせる", async () => {
-    expect(await store.storeScene(salonId, { key: "知らない", title: "", choice: "", note: "x" })).toBe(false);
-    await store.storeScene(salonId, { key: "hard", title: "", choice: "receive", note: "" });
-    await store.storeScene(salonId, { key: "hard", title: "", choice: "ask", note: "" });
-    for (let i = 0; i < 10; i++) expect(await store.storeScene(salonId, { key: `own-${i}`, title: "場面", choice: "", note: "返し方" })).toBe(true);
-    expect(await store.storeScene(salonId, { key: "own-10", title: "場面", choice: "", note: "返し方" })).toBe(false);
-    for (let i = 0; i < 10; i++) await store.storeScene(salonId, { key: `own-${i}`, title: "", choice: "", note: "" });
-    expect((await prisma.replyScene.findMany({ where: { salonId } })).map((r) => [r.key, r.choice])).toEqual([["hard", "ask"]]);
+  it("人格は、保存するまで前の設定から作り、保存したら書いたとおりに使う", async () => {
+    const { draftBase } = await import("@/lib/draftBase");
+    await prisma.replyScene.create({ data: { salonId, key: "thanks", choice: "joy" } });
+    expect((await draftBase(salonId)).persona).toBe("お礼や、うれしい報告：一緒によろこぶ");
+    await store.storePersona(salonId, "口調：短く\r\n呼び方：〇〇ちゃん\n");
+    expect((await draftBase(salonId)).persona).toBe("口調：短く\n呼び方：〇〇ちゃん");
+    expect((await draftBase(otherId)).persona).toBe("");
   });
 
   it("AIには、決めたことと、この相談者への直しだけを渡す。名前を変えても使った回数が続く", async () => {
@@ -76,7 +75,8 @@ describe.skipIf(!enabled)("分身が使う考え方", () => {
     await handleClientMessage(x.id, "またお願いします");
     const ctx = seen.at(-1)!;
     expect(ctx.examples.map((e) => e.corrected)).toEqual(["Xへの返事"]);
-    expect(ctx.scenes).toHaveLength(1);
+    expect(ctx.persona).toContain("口調：短く");
+    expect((await prisma.holdItem.findFirstOrThrow({ where: { clientId: x.id }, orderBy: { createdAt: "desc" } })).draft).toMatch(/^Xちゃん、/);
     expect(ctx.beliefs.find((b) => b.title === "A")).toMatchObject({ category: "夫婦", model: { ask: "相談", reply: "返事" } });
 
     await prisma.holdItem.update({ where: { id: hold!.id }, data: { beliefsUsed: ["A"] } });
