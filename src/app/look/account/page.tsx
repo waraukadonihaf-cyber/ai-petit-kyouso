@@ -1,10 +1,17 @@
-import { requireSalonUser } from "@/lib/auth";
-import { LOOK_BASE } from "@/lib/clientBase";
-import { SAMPLE_CLIENT, lookSalon } from "@/lib/lookSample";
+import { EntryBox, EntryRow } from "@/components/EntryScreen";
+import { Icon } from "@/components/Icons";
 import { MyPageView } from "@/components/client/MyPageView";
+import { requireSalonUser } from "@/lib/auth";
+import { SAMPLE_CLIENT } from "@/lib/lookSample";
 
 export default async function LookAccount() {
-  const me = await requireSalonUser("SUPPORTER");
-  const salon = await lookSalon(me.salonId);
-  return <MyPageView base={LOOK_BASE} name={SAMPLE_CLIENT.name} diagnosis={SAMPLE_CLIENT.diagnosis} supporterName={salon.supporterName} registered />;
+  await requireSalonUser("SUPPORTER");
+  return (
+    <MyPageView name={SAMPLE_CLIENT.name}>
+      <EntryBox>
+        <EntryRow icon={<Icon name="people" className="h-5 w-5 text-brand-700" />} title="ログインID" value="mihon" />
+        <EntryRow icon={<Icon name="shield" className="h-5 w-5 text-brand-700" />} title="パスワード" value="••••••••" />
+      </EntryBox>
+    </MyPageView>
+  );
 }

@@ -1,9 +1,7 @@
 "use client";
 
 import { createContext, useContext, useState, type ReactNode } from "react";
-
-/** 「新しい返事」の線の id。開いたときに、ここまで送る */
-export const NEW_REPLY_ID = "new-reply";
+import { NEW_REPLY_ID } from "./chatIds";
 
 const FirstUnread = createContext<string | undefined>(undefined);
 

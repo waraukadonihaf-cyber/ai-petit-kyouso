@@ -8,6 +8,7 @@ import { VOICE_ONLY_TEXT } from "@/lib/voice";
 import { SalonFace } from "@/components/SalonFace";
 import { VoicePlayer } from "@/components/VoicePlayer";
 import { IdeaCardLink } from "./IdeaCardLink";
+import { CHAT_HEAD_ID } from "./chatIds";
 import { FirstUnreadKeeper, NewReplyLine } from "./NewReplyLine";
 
 
@@ -50,7 +51,7 @@ export function ChatView({
   return (
     <>
       {first && <div aria-hidden className="bg-mesh absolute inset-x-0 top-0 -z-10 h-[30rem] [mask-image:linear-gradient(#000_55%,transparent)]" />}
-      <div className={`sticky z-10 -mt-5 ${first ? "" : "bg-canvas"} ${headClass}`}>
+      <div id={CHAT_HEAD_ID} className={`sticky z-10 -mt-5 ${first ? "" : "bg-canvas"} ${headClass}`}>
         <div className={`-mx-5 flex items-center gap-3 px-5 py-3 ${first ? "" : "border-b border-gray-200"}`}>
           <SalonFace salon={salon} className="h-12 w-12 rounded-full ring-2 ring-white/80" />
           <div className="min-w-0 flex-1">
