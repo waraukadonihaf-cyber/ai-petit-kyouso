@@ -31,7 +31,7 @@ export default async function SupporterHome() {
     }),
     prisma.event.findMany({
       where: { salonId: me.salonId, cancelledAt: null, startsAt: { gt: new Date(), lt: daysAgo(-7) } },
-      include: { _count: { select: { entries: true } } },
+      include: { entries: { select: { client: { select: { name: true } } } } },
       orderBy: { startsAt: "asc" },
       take: 2,
     }),
@@ -159,8 +159,8 @@ export default async function SupporterHome() {
                   key={e.id}
                   href="/s/events"
                   mark={<RowMark icon="calendar" />}
-                  title={e.title}
-                  note={`${soonLabel(e.startsAt)}${fmtEventDate(e.startsAt)}・申込${e._count.entries}人`}
+                  title={e.kind === "SESSION" && e.entries[0] ? `${e.entries[0].client.name}さんと個別セッション` : e.title}
+                  note={`${soonLabel(e.startsAt)}${fmtEventDate(e.startsAt)}${e.kind === "SESSION" ? "" : `・申込${e.entries.length}人`}`}
                 />
               ))}
             </RowList>

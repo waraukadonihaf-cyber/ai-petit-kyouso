@@ -1,11 +1,15 @@
 import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { requireSalonUser } from "@/lib/auth";
+import { Icon } from "@/components/Icons";
+import { lastSessionPlace } from "@/lib/eventData";
+import { eventTime } from "@/lib/events";
 import { EVENT_KINDS, fmtEventDate, seatsLeft } from "@/lib/platform";
 import { daysAgo } from "@/lib/time";
 import { MemoTag, SharedTag } from "./Tags";
 import { MarkSeen } from "./MarkSeen";
 import { NewEvent } from "./NewEvent";
+import { SessionForm } from "./SessionForm";
 import { cancelEvent } from "./actions";
 
 export default async function SupporterEvents({ searchParams }: PageProps<"/s/events">) {
@@ -19,23 +23,36 @@ export default async function SupporterEvents({ searchParams }: PageProps<"/s/ev
   const upcoming = events.filter((e) => e.startsAt > new Date());
   const past = events.filter((e) => e.startsAt <= new Date()).reverse();
 
-  const adding = sp.new === "1";
+
+  if (sp.new === "1") {
+    const [people, place] = await Promise.all([
+      prisma.user.findMany({ where: { salonId: me.salonId, role: "CLIENT" }, select: { id: true, name: true }, orderBy: { createdAt: "asc" } }),
+      lastSessionPlace(me.salonId),
+    ]);
+    return (
+      <div className="max-w-xl space-y-4">
+        <h1>
+          <Link href="/s/events" className="inline-flex items-center gap-2 text-xl font-bold">
+            <Icon name="back" />
+            個別セッション
+          </Link>
+        </h1>
+        {people.length === 0 ? <p className="card text-sm text-gray-600">まだ相談者がいません。</p> : <SessionForm people={people} place={place} />}
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-3xl space-y-5">
       <MarkSeen />
-      <div className="flex items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">予定</h1>
-        {!adding && (
-          <Link href="/s/events?new=1" className="btn-primary px-4">
-            ＋ 予定を出す
-          </Link>
-        )}
-      </div>
-      {sp.saved === "1" && <p className="rounded-lg bg-brand-50 p-3 text-sm font-bold text-brand-800">予定を出しました。</p>}
+      <h1 className="text-2xl font-bold">予定</h1>
+      <Link href="/s/events?new=1" className="btn-primary h-13 w-full text-base">
+        ＋ 個別セッションを入れる
+      </Link>
+      {sp.saved === "1" && <p className="rounded-lg bg-brand-50 p-3 text-sm font-bold text-brand-800">予定を入れました。</p>}
       {sp.saved === "notes" && <p className="rounded-lg bg-brand-50 p-3 text-sm font-bold text-brand-800">保存しました。</p>}
 
-      {adding && <NewEvent />}
+      {sp.new === "all" && <NewEvent />}
 
       <section>
         <h2 className="mb-2 font-bold">これから</h2>
@@ -44,6 +61,23 @@ export default async function SupporterEvents({ searchParams }: PageProps<"/s/ev
         ) : (
           <ul className="space-y-3">
             {upcoming.map((e) => {
+              if (e.kind === "SESSION") {
+                return (
+                  <li key={e.id}>
+                    <Link href={`/s/events/${e.id}`} className="card flex items-center gap-4">
+                      <DateBox date={e.startsAt} />
+                      <span className="min-w-0 flex-1">
+                        <span className="block break-words text-lg font-bold">{withWhom(e.entries)}</span>
+                        <span className="mt-0.5 block text-sm">
+                          {eventTime(e.startsAt)}から{e.durationMin}分
+                        </span>
+                        {!e.place && <span className="mt-0.5 block text-sm text-amber-800">URLがまだ入っていません</span>}
+                      </span>
+                      <Icon name="next" className="h-5 w-5 text-gray-500" />
+                    </Link>
+                  </li>
+                );
+              }
               const left = seatsLeft(e.capacity, e.entries.length);
               return (
                 <li key={e.id} className="card space-y-3">
@@ -103,9 +137,10 @@ export default async function SupporterEvents({ searchParams }: PageProps<"/s/ev
           <ul className="space-y-3">
             {past.map((e) => (
               <li key={e.id} className="card space-y-2">
-                <p className="break-words font-bold">{e.title}</p>
+                <p className="break-words font-bold">{e.kind === "SESSION" ? withWhom(e.entries) : e.title}</p>
                 <p className="text-xs text-gray-600">
-                  {fmtEventDate(e.startsAt)}・参加{e.entries.length}人
+                  {fmtEventDate(e.startsAt)}
+                  {e.kind !== "SESSION" && `・参加${e.entries.length}人`}
                 </p>
                 {e.memo && <MemoBox memo={e.memo} />}
                 <Link href={`/s/events/${e.id}`} className="inline-block py-1 text-sm font-bold text-brand-700">
@@ -118,6 +153,11 @@ export default async function SupporterEvents({ searchParams }: PageProps<"/s/ev
       )}
     </div>
   );
+}
+
+/** 個別セッションの相手。前の作りで枠だけ出したものは、相手がいないことがある */
+function withWhom(entries: { client: { name: string } }[]): string {
+  return entries.map((x) => `${x.client.name}さん`).join("、") || "相手が決まっていません";
 }
 
 function MemoBox({ memo }: { memo: string }) {

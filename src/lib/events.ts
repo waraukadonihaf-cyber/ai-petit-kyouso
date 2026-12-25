@@ -1,4 +1,4 @@
-// 相談者の「会える」で使う、予定の小さな関数。画面やDBに依存しないので試験しやすい。
+// 相談者の「セッション」で使う、予定の小さな関数。画面やDBに依存しないので試験しやすい。
 import type { Event } from "@prisma/client";
 import { fmtEventDate, jstDay } from "./platform";
 import { DAY_MS } from "./time";
@@ -14,12 +14,15 @@ export function eventEnd(e: Pick<Event, "startsAt" | "durationMin">): Date {
   return new Date(e.startsAt.getTime() + e.durationMin * 60_000);
 }
 
-/** 自分の予約は終わるまで出す（遅れて来ても参加方法を見られるように）。ほかの予定は、始まったら出さない */
+/**
+ * 自分の予約は終わるまで出す（遅れて来ても参加方法を見られるように）。ほかの予定は、始まったら出さない。
+ * 個別セッションは本人だけのもの。ほかの相談者には、あることも見せない
+ */
 export function splitEvents(events: EventWithEntries[], clientId: string, at: Date): ClientEvents {
   const joined = (e: EventWithEntries) => e.entries.some((x) => x.clientId === clientId);
   return {
     mine: events.filter((e) => joined(e) && eventEnd(e) > at),
-    others: events.filter((e) => !joined(e) && e.startsAt > at),
+    others: events.filter((e) => !joined(e) && e.kind !== "SESSION" && e.startsAt > at),
   };
 }
 

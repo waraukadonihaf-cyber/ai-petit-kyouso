@@ -83,7 +83,7 @@ export async function sendMorningDigests(at = new Date()) {
     const createdAt = { gt: s.digestAt, lte: at };
     const [holds, entries] = await Promise.all([
       prisma.holdItem.findMany({ where: { salonId, status: "PENDING", createdAt }, select: { reason: true, createdAt: true } }),
-      prisma.eventEntry.findMany({ where: { event: { salonId, cancelledAt: null }, createdAt }, select: { createdAt: true } }),
+      prisma.eventEntry.findMany({ where: { event: { salonId, kind: { not: "SESSION" }, cancelledAt: null }, createdAt }, select: { createdAt: true } }),
     ]);
     const counts: Record<NotifyKind, number> = { caution: 0, direct: 0, consult: 0, event: 0 };
     const add = (kind: NotifyKind, when: Date) => {
