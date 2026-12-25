@@ -28,6 +28,15 @@ describe("安全キーワード", () => {
   it("全角・半角の違いがあっても見つける", () => {
     expect(findDangerKeyword("もう死にたいです", DEFAULT_KEYWORDS)).toBe("死にたい");
     expect(findDangerKeyword("ふつうの相談です", DEFAULT_KEYWORDS)).toBeNull();
+    expect(findDangerKeyword("夫に死ねと言われました。", DEFAULT_KEYWORDS)).toBe("死ね");
+  });
+  it("「助けて」は、助けを求めているときだけ反応する", () => {
+    for (const t of ["助けてください。", "もう無理、助けて", "誰か助けて", "誰も助けてくれない", "助けてもらえませんか", "助けていただけませんか", "助けてくれませんか", "前は助けてくれたのに。助けて"]) {
+      expect(findDangerKeyword(t, DEFAULT_KEYWORDS), t).toBe("助けて");
+    }
+    for (const t of ["夫が家事を助けてくれない", "友だちが助けてくれました", "母に助けてもらった", "先生に助けていただきました", "弟を助けてあげたい"]) {
+      expect(findDangerKeyword(t, DEFAULT_KEYWORDS), t).toBeNull();
+    }
   });
   it("改行・読点区切りで分ける", () => {
     expect(splitKeywords("a\nb、c, d\n\n")).toEqual(["a", "b", "c", "d"]);
