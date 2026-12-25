@@ -57,7 +57,7 @@ model Salon {
   replyLength       String   @default("") // 返事の長さ "short" | "normal" | "long"。空なら指定しない
   emoji             String   @default("") // 絵文字 "none" | "some"。空なら指定しない
   dailyWord         String   @default("")
-  dailyWork         String   @default("")
+  dailyWork         String   @default("") // やめた機能（ワーク）。いまは使わない
   sessionInviteText String   @default("文字だけでは伝えきれないこともあるので、一度ゆっくりお話ししませんか？個別セッションの空き日程をお送りしますね。")
   // 紹介ページ（トップページに載せる情報）
   isPublic          Boolean  @default(false) // トップページに載せる
@@ -400,7 +400,7 @@ model Notification {
   readAt     DateTime?
 }
 
-// 今日のワークへの回答（相談者の記録帳に残る。先生がひとこと返せる）
+// 今日のワークへの回答。やめた機能で、画面には出さない。書かれた記録を残すために置いてある
 model WorkEntry {
   id        String    @id @default(cuid())
   salonId   String
@@ -473,7 +473,7 @@ model NotifySetting {
   direct       String    @default("NOW") // 直接話したい
   consult      String    @default("MORNING") // ふつうの相談
   event        String    @default("MORNING") // イベントの申し込み
-  work         String    @default("OFF") // ワークの回答
+  work         String    @default("OFF") // ワークの回答。やめた機能なので使わない
   quietNight   Boolean   @default(true) // 夜10時〜朝8時は鳴らさない（要注意はのぞく）
   digestAt     DateTime  @default(now()) // 朝のまとめを最後に送った日時
   eventsSeenAt DateTime? // 予定の画面を最後に開いた日時

@@ -81,17 +81,15 @@ export async function sendMorningDigests(at = new Date()) {
     if (claimed.count !== 1) continue;
     const salonId = s.user.salonId!;
     const createdAt = { gt: s.digestAt, lte: at };
-    const [holds, works, entries] = await Promise.all([
+    const [holds, entries] = await Promise.all([
       prisma.holdItem.findMany({ where: { salonId, status: "PENDING", createdAt }, select: { reason: true, createdAt: true } }),
-      prisma.workEntry.findMany({ where: { salonId, reply: "", createdAt }, select: { createdAt: true } }),
       prisma.eventEntry.findMany({ where: { event: { salonId, cancelledAt: null }, createdAt }, select: { createdAt: true } }),
     ]);
-    const counts: Record<NotifyKind, number> = { caution: 0, direct: 0, consult: 0, event: 0, work: 0 };
+    const counts: Record<NotifyKind, number> = { caution: 0, direct: 0, consult: 0, event: 0 };
     const add = (kind: NotifyKind, when: Date) => {
       if (goesToMorning(s, kind, when)) counts[kind]++;
     };
     holds.forEach((h) => add(kindOf(h.reason), h.createdAt));
-    works.forEach((w) => add("work", w.createdAt));
     entries.forEach((e) => add("event", e.createdAt));
     const text = morningText(counts);
     if (text) await sendPush(s.user.pushDevices, text);

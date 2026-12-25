@@ -5,7 +5,7 @@ import { agoLabel } from "@/lib/time";
 const jst = (s: string) => new Date(`2026-12-${s}:00+09:00`);
 const day = jst("24T15:00");
 const night = jst("24T23:00");
-const none = { caution: 0, direct: 0, consult: 0, event: 0, work: 0 };
+const none = { caution: 0, direct: 0, consult: 0, event: 0 };
 
 describe("先生のスマホへの通知", () => {
   it("夜は、22時から朝8時の前まで（日本時間）", () => {
@@ -21,10 +21,9 @@ describe("先生のスマホへの通知", () => {
     expect(sendsNow({ ...DEFAULT_PREFS, quietNight: false }, "direct", night)).toBe(true);
   });
 
-  it("ふつうの相談は朝にまとめ、ワークは受け取らない", () => {
+  it("ふつうの相談は朝にまとめる", () => {
     expect(sendsNow(DEFAULT_PREFS, "consult", day)).toBe(false);
     expect(goesToMorning(DEFAULT_PREFS, "consult", day)).toBe(true);
-    expect(sendsNow(DEFAULT_PREFS, "work", day) || goesToMorning(DEFAULT_PREFS, "work", day)).toBe(false);
     expect([kindOf("CAUTION"), kindOf("DIRECT"), kindOf("REVIEW"), kindOf("NONE")]).toEqual(["caution", "direct", "consult", "consult"]);
   });
 

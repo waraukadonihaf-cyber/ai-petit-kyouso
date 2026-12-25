@@ -3,14 +3,13 @@ import { prisma } from "@/lib/db";
 import { requireSalonUser } from "@/lib/auth";
 import { DAY_MS, agoLabel, daysAgo, daysSince, now } from "@/lib/time";
 import { clientStatus } from "@/lib/clientStatus";
-import { biggestLift, fmtEventDate, jstDay } from "@/lib/platform";
+import { fmtEventDate, jstDay } from "@/lib/platform";
 import { replyOrder, waitShort } from "@/lib/clientBoard";
 import { newEntries } from "@/lib/news";
 import { noteForHome } from "@/lib/opsNotes";
 import { supportBySalon } from "@/lib/support";
 import { Icon } from "@/components/Icons";
 import { InitialFace } from "@/components/InitialFace";
-import { MoodLine } from "@/components/MoodLine";
 import { Row, RowList, RowMark } from "@/components/RowList";
 import { OpsNoteCard } from "./OpsNoteCard";
 
@@ -19,7 +18,7 @@ const DRIFT_MAX = 3;
 
 export default async function SupporterHome() {
   const me = await requireSalonUser("SUPPORTER");
-  const [holds, clients, lastMessages, works, weekEvents, weekMoods, entries, note, support] = await Promise.all([
+  const [holds, clients, lastMessages, weekEvents, entries, note, support] = await Promise.all([
     prisma.holdItem.findMany({
       where: { salonId: me.salonId, status: "PENDING" },
       include: { client: { select: { name: true } } },
@@ -30,21 +29,11 @@ export default async function SupporterHome() {
       where: { salonId: me.salonId, sender: { not: "SYSTEM" } },
       _max: { createdAt: true },
     }),
-    prisma.workEntry.findMany({
-      where: { salonId: me.salonId, reply: "" },
-      select: { client: { select: { name: true } } },
-      orderBy: { createdAt: "desc" },
-    }),
     prisma.event.findMany({
       where: { salonId: me.salonId, cancelledAt: null, startsAt: { gt: new Date(), lt: daysAgo(-7) } },
       include: { _count: { select: { entries: true } } },
       orderBy: { startsAt: "asc" },
       take: 2,
-    }),
-    prisma.workEntry.findMany({
-      where: { salonId: me.salonId, mood: { not: null }, createdAt: { gte: daysAgo(7) } },
-      select: { clientId: true, mood: true, client: { select: { name: true } } },
-      orderBy: { createdAt: "asc" },
     }),
     newEntries(me.salonId, me.id),
     noteForHome(me.salonId),
@@ -74,17 +63,8 @@ export default async function SupporterHome() {
   const urgent = pending.filter((h) => h.reason === "CAUTION").slice(0, URGENT_MAX);
   const others = pending.filter((h) => !urgent.includes(h));
   const longest = others.length ? now() - Math.min(...others.map((h) => h.createdAt.getTime())) : 0;
-  const workNames = [...new Set(works.map((w) => `${w.client.name}さん`))];
-  const news = pending.length + works.length + entries.length;
-  const nothingToDo = pending.length + works.length + weekEvents.length === 0;
-
-  const people = new Map<string, { id: string; name: string; moods: number[] }>();
-  for (const w of weekMoods) {
-    const p = people.get(w.clientId) ?? { id: w.clientId, name: w.client.name, moods: [] };
-    p.moods.push(w.mood!);
-    people.set(w.clientId, p);
-  }
-  const lifted = biggestLift([...people.values()]);
+  const news = pending.length + entries.length;
+  const nothingToDo = pending.length + weekEvents.length === 0;
 
   return (
     <div className="space-y-5">
@@ -174,9 +154,6 @@ export default async function SupporterHome() {
                   note={`いちばん長い人で、${waitShort(longest)}待っています`}
                 />
               )}
-              {works.length > 0 && (
-                <Row href="/s/works" mark={<RowMark icon="book" />} title={`ワークにひとこと　${works.length}件`} note={workNames.join("、")} />
-              )}
               {weekEvents.map((e) => (
                 <Row
                   key={e.id}
@@ -190,7 +167,7 @@ export default async function SupporterHome() {
           )}
         </section>
 
-        {(drifting.length > 0 || lifted) && (
+        {drifting.length > 0 && (
           <section className="min-w-0">
             <h2 className="mb-2 font-bold">気にかけたい人</h2>
             <RowList>
@@ -211,15 +188,6 @@ export default async function SupporterHome() {
               ))}
               {drifting.length > DRIFT_MAX && (
                 <Row href={"/s/clients?g=away"} title={`ほか${drifting.length - DRIFT_MAX}人を見る`} />
-              )}
-              {lifted && (
-                <Row
-                  href={`/s/clients/${lifted.id}`}
-                  mark={<InitialFace name={lifted.name} big />}
-                  title={`${lifted.name}さん`}
-                  note={`「${lifted.from}」から「${lifted.to}」へ`}
-                  end={<MoodLine moods={lifted.moods} className="h-8 w-16" />}
-                />
               )}
             </RowList>
           </section>
