@@ -28,6 +28,28 @@ describe("安全キーワード", () => {
   it("全角・半角の違いがあっても見つける", () => {
     expect(findDangerKeyword("もう死にたいです", DEFAULT_KEYWORDS)).toBe("死にたい");
     expect(findDangerKeyword("ふつうの相談です", DEFAULT_KEYWORDS)).toBeNull();
+    expect(findDangerKeyword("夫に死ねと言われました。", DEFAULT_KEYWORDS)).toBe("死ね");
+  });
+  it("「殺す」は、「押し殺す」「息を殺す」では反応しない", () => {
+    for (const t of ["殺すぞと言われました", "もう殺して", "自分を殺してしまいたい", "感情を押し殺しているけど、夫に殺すと言われた"]) {
+      expect(findDangerKeyword(t, DEFAULT_KEYWORDS), t).toMatch(/^殺/);
+    }
+    for (const t of ["感情を押し殺してきました", "息を殺して暮らしています", "声を殺して泣きました"]) {
+      expect(findDangerKeyword(t, DEFAULT_KEYWORDS), t).toBeNull();
+    }
+  });
+  it("言い方がちがっても反応する", () => {
+    for (const t of ["消えてしまいたい", "私なんて死んだほうがいい", "死んだ方がまし", "もう生きていたくない", "首をしめられた", "夫が殴るんです", "ベランダから飛び降りたら", "自傷がやめられない"]) {
+      expect(findDangerKeyword(t, DEFAULT_KEYWORDS), t).not.toBeNull();
+    }
+  });
+  it("「助けて」は、助けを求めているときだけ反応する", () => {
+    for (const t of ["助けてください。", "もう無理、助けて", "誰か助けて", "誰も助けてくれない", "助けてもらえませんか", "助けていただけませんか", "助けてくれませんか", "前は助けてくれたのに。助けて"]) {
+      expect(findDangerKeyword(t, DEFAULT_KEYWORDS), t).toBe("助けて");
+    }
+    for (const t of ["夫が家事を助けてくれない", "友だちが助けてくれました", "母に助けてもらった", "先生に助けていただきました", "弟を助けてあげたい"]) {
+      expect(findDangerKeyword(t, DEFAULT_KEYWORDS), t).toBeNull();
+    }
   });
   it("改行・読点区切りで分ける", () => {
     expect(splitKeywords("a\nb、c, d\n\n")).toEqual(["a", "b", "c", "d"]);
