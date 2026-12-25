@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="ja" className="h-full antialiased">
+    <html lang="ja" data-scroll-behavior="smooth" className="h-full antialiased">
       <body className="min-h-full flex flex-col bg-canvas text-gray-900">
         {process.env.APP_ENV_LABEL && (
           <div className="bg-amber-400 px-3 py-1 text-center text-xs font-bold text-amber-950">
