@@ -1,10 +1,11 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { hashToken, requireSalonUser, startSession } from "@/lib/auth";
-import { handleClientMessage } from "@/lib/consult";
+import { draftReply, receiveMessage } from "@/lib/consult";
 import { recordView } from "@/lib/ideaStore";
 import { markSeenUpTo } from "@/lib/chatMessages";
 import { notifySupportersLater } from "@/lib/push";
@@ -70,17 +71,31 @@ export async function sendConsult(_prev: { error?: string }, fd: FormData): Prom
   const body = String(fd.get("body") ?? "").trim();
   if (!body) return { error: "相談を書いてください" };
   try {
-    const hold = await handleClientMessage(me.id, body);
+    const hold = await receiveMessage(me.id, body);
     const about = String(fd.get("about") ?? "").slice(0, 40);
     // 考え方を読んで話した人として数える。数えられなくても、相談は届いている
     if (about) await recordView(me, about, true).catch((err) => console.error("[ideaView]", err));
-    if (hold?.status === "PENDING") notifySupportersLater(me.salonId, kindOf(hold.reason));
+    if (hold) {
+      if (hold.danger) notifySupportersLater(me.salonId, "caution"); // 急ぎは、下書きを待たずに知らせる
+      after(() => finishDraft(hold, me.salonId));
+    }
   } catch (err) {
     console.error("[consult]", err);
     return { error: "送れませんでした。少し時間をおいてもう一度お試しください。" };
   }
   revalidatePath("/c/chat");
   return {};
+}
+
+/** 相談者の画面を待たせずに、下書きを書く。失敗しても相談は先生に届いている */
+async function finishDraft(hold: { id: string; danger: boolean }, salonId: string) {
+  let done: Awaited<ReturnType<typeof draftReply>> | null = null;
+  try {
+    done = await draftReply(hold.id);
+  } catch (err) {
+    console.error("[consult] 下書きを作れませんでした", err);
+  }
+  if (!hold.danger && done?.status !== "DONE") notifySupportersLater(salonId, done ? kindOf(done.reason) : "consult");
 }
 
 /** 考え方を開いた。先生には人数だけが見える */
