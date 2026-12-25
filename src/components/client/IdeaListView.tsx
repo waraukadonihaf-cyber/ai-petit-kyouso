@@ -75,7 +75,7 @@ export function IdeaListView({
         </nav>
       )}
       {all.length === 0 && (
-        <p className="phrase rounded-card bg-white p-6 text-sm leading-relaxed">まだありません。{by}が動画や文章を載せると、ここで見られます。</p>
+        <p className="phrase rounded-card bg-white p-6 text-sm leading-relaxed">まだ動画や文章はありません。</p>
       )}
       <ul className="space-y-3">
         {ideas.map((idea) => (

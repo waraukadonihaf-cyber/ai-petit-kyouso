@@ -43,7 +43,7 @@ export function EventsView({
         </ul>
       )}
       {mine.length + others.length === 0 && (
-        <p className="card text-sm text-gray-500">いまは予定がありません。{salon.supporterName}が予定を出すと、ここに並びます。</p>
+        <p className="card text-sm text-gray-500">いまは予定がありません。</p>
       )}
     </div>
   );

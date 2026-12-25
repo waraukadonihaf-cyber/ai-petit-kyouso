@@ -22,7 +22,7 @@ export default async function WorksPage({ searchParams }: PageProps<"/s/works">)
   return (
     <div className="space-y-4">
       <ReplyTabs on="works" pending={nav.pending} works={nav.works} />
-      <p className="text-sm text-gray-600">相談者が書いた「今日のワーク」です。ひとこと返すと、相談者の「これまでの話」の下にある「前に書いたワーク」に届きます。いまは、相談者のホームにワークを出していないので、新しい回答は届きません。</p>
+      <p className="text-sm text-gray-600">相談者が書いた「今日のワーク」です。ひとこと返すと、相談者の「これまでの話」の下にある「前に書いたこと」に届きます。いまは、相談者のホームにワークを出していないので、新しい回答は届きません。</p>
       <Link href={showAll ? "/s/works" : "/s/works?all=1"} className="inline-block py-1 text-sm font-bold text-brand-700 underline">
         {showAll ? "まだ返していないものだけ見る" : "返したものも見る"}
       </Link>

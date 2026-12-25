@@ -62,7 +62,7 @@ export function TalksView({ base, talks, hasWorks = false }: { base: string; tal
       ))}
       {hasWorks && (
         <Link href={`${base}/chat/talks/works`} className="inline-flex min-h-11 items-center text-sm font-medium text-brand-700 underline">
-          前に書いたワーク
+          前に書いたこと
         </Link>
       )}
     </div>
