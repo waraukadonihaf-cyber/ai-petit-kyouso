@@ -130,7 +130,8 @@ model LoginToken {
   salon       Salon?    @relation(fields: [salonId], references: [id])
   userId      String?
   user        User?     @relation("TokenUser", fields: [userId], references: [id])
-  label       String    @default("")
+  label       String    @default("") // 招待リンクでは、送る相手の呼び名
+  memo        String    @default("") // 招待リンクの、先生だけのメモ
   expiresAt   DateTime
   usedAt      DateTime?
   revokedAt   DateTime?
