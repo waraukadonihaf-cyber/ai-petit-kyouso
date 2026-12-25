@@ -28,6 +28,17 @@ export type BeliefInput = {
   model: { ask: string; reply: string } | null; // 先生が直した・認めた、返事のお手本
 };
 
+/** 下書きの直し方 */
+export type DraftChange = "short" | "soft" | "other";
+
+/** 先生が補助の画面から頼んだこと */
+export type HelpAsk = {
+  extra: boolean; // 返していない相談が無く、先生から追加で送る1通
+  wish: string; // 先生が伝えたいこと。空なら、やりとりから考える
+  change?: DraftChange;
+  current: string; // いまの下書き。change があるときだけ使う
+};
+
 export type DraftContext = {
   supporterName: string;
   persona: string; // 分身の人格（persona.ts）。空なら決めていない
@@ -35,5 +46,6 @@ export type DraftContext = {
   client: { name: string; concern: string; goal: string; caution: string; worsenedBefore: boolean };
   history: { sender: "相談者" | "先生" | "案内"; body: string }[];
   examples: { client: string; original: string; corrected: string }[];
-  message: string;
+  message: string; // 今回の相談。追加で送る1通のときは空
+  help?: HelpAsk;
 };
