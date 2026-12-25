@@ -4,14 +4,17 @@ import { prisma } from "./db";
 export type HelperDraft = {
   id: string; // ReplyDraft の id。届いたときに作った下書きなら空
   text: string;
-  beliefs: { id: string; title: string }[]; // この下書きに使った考え方
+  added: string[]; // この下書きに入れた考え方の名前
+  fit: string[]; // 合いそうな考え方の名前。まだ入れていない
   level: number;
   rationale: string;
   heavy: boolean; // 送る前に、とくによく確かめてほしい
   mode: string; // "claude" 以外は、仮のAIが書いた
 };
 
-/** 使った考え方の名前から、分身のページへのリンクに要るものを引く。消した考え方は出さない */
-export function beliefLinks(salonId: string, titles: string[]) {
-  return titles.length ? prisma.belief.findMany({ where: { salonId, title: { in: titles } }, select: { id: true, title: true } }) : Promise.resolve([]);
+export type BeliefChoice = { title: string; summary: string };
+
+/** 下書きに足せる考え方の一覧 */
+export function beliefChoices(salonId: string): Promise<BeliefChoice[]> {
+  return prisma.belief.findMany({ where: { salonId, active: true }, orderBy: { createdAt: "asc" }, select: { title: true, summary: true } });
 }

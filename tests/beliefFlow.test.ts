@@ -105,7 +105,7 @@ describe.skipIf(!enabled)("分身が使う考え方", () => {
 
     // 補助の画面で頼む下書きは、いつも先生が確かめるので、メモも渡す
     const { helpDraft } = await import("@/lib/consult");
-    await helpDraft(salonId, p.id, { wish: "", current: "" });
+    await helpDraft(salonId, p.id, { add: "", current: "" });
     expect(seen.at(-1)!.record).toContain("Pのメモ");
     await prisma.salon.update({ where: { id: salonId }, data: { phase1HoldAll: true } });
   });

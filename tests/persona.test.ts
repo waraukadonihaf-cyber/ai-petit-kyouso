@@ -45,6 +45,16 @@ describe("分身の人格", () => {
     expect(systemPrompt({ ...ctx, persona: "口調：短く言い切る" })).toContain("<人格>\n口調：短く言い切る\n</人格>");
     expect(systemPrompt({ ...ctx, persona: "" })).toContain("（決めていません）");
   });
+
+  it("考え方を足さない下書きでは、中身を渡さず、候補の名前だけを渡す", () => {
+    const ctx = { supporterName: "先生", beliefs: [], client: { name: "さくら", concern: "", goal: "", caution: "", worsenedBefore: false }, history: [], examples: [], message: "" };
+    const belief = { title: "土台", summary: "一言", body: "詳しい中身", autonomy: 2, category: "", model: null };
+    const plain = systemPrompt({ ...ctx, persona: "", beliefs: [belief], add: "" });
+    expect(plain).toContain("先生の考え方は、入れない");
+    expect(plain).toContain("- 土台：一言");
+    expect(plain).not.toContain("詳しい中身");
+    expect(systemPrompt({ ...ctx, persona: "", beliefs: [belief], add: "土台" })).toContain("# 入れる考え方\n1. 土台");
+  });
 });
 
 it("下書きの成績を数える。L4は重さごとの表に入れない", () => {
