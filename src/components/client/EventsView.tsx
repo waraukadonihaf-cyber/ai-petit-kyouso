@@ -1,6 +1,6 @@
 import type { Event } from "@prisma/client";
-import type { ClientEvents } from "@/lib/events";
-import { CancelledNotice, EventRow, NextMeeting } from "./EventParts";
+import type { ClientEvents, MovedEvent } from "@/lib/events";
+import { CancelledNotice, MovedNotice, EventRow, NextMeeting } from "./EventParts";
 
 /** 相談者の「会える」。自分の予約を上に、ほかの予定をその下に出す */
 export function EventsView({
@@ -8,12 +8,14 @@ export function EventsView({
   salon,
   events,
   cancelled = [],
+  moved = [],
   notice,
 }: {
   base: string;
   salon: { supporterName: string };
   events: ClientEvents;
   cancelled?: Event[];
+  moved?: MovedEvent[];
   notice?: string;
 }) {
   const { mine, others } = events;
@@ -28,6 +30,9 @@ export function EventsView({
           {notice}
         </p>
       )}
+      {moved.map((m) => (
+        <MovedNotice key={m.event.id} event={m.event} from={m.from} base={base} />
+      ))}
       {cancelled.map((e) => (
         <CancelledNotice key={e.id} event={e} supporterName={salon.supporterName} />
       ))}

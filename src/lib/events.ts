@@ -3,7 +3,8 @@ import type { Event } from "@prisma/client";
 import { fmtEventDate, jstDay } from "./platform";
 import { DAY_MS } from "./time";
 
-export type EventWithEntries = Event & { entries: { clientId: string }[] };
+export type EventWithEntries = Event & { entries: { clientId: string; movedFrom?: Date | null }[] };
+export type MovedEvent = { event: EventWithEntries; from: Date };
 export type ClientEvents = { mine: EventWithEntries[]; others: EventWithEntries[] };
 
 /** 予定の長さの上限（分）。先生が予定を出す画面と合わせる */
@@ -20,6 +21,14 @@ export function splitEvents(events: EventWithEntries[], clientId: string, at: Da
     mine: events.filter((e) => joined(e) && eventEnd(e) > at),
     others: events.filter((e) => !joined(e) && e.startsAt > at),
   };
+}
+
+/** 日時が変わったことを、本人がまだ確かめていない予約 */
+export function movedEvents(mine: EventWithEntries[], clientId: string): MovedEvent[] {
+  return mine.flatMap((event) => {
+    const from = event.entries.find((x) => x.clientId === clientId)?.movedFrom;
+    return from ? [{ event, from }] : [];
+  });
 }
 
 /** 「20:00」の形 */
