@@ -340,7 +340,8 @@ model HoldItem {
   level       Int // 行動の重さ L0〜L4
   draft       String
   rationale   String     @default("")
-  beliefsUsed String[]
+  beliefsUsed String[] // 返事に入れた考え方
+  beliefsFit  String[]   @default([]) // 合いそうな考え方。下書きには入れず、先生が足すときの候補に出す
   topic       String     @default("")
   danger      Boolean    @default(false)
   aiMode      String // "claude" | "mock" | "keyword" | "error"
@@ -493,7 +494,7 @@ model ReplyDraft {
   salon       Salon    @relation(fields: [salonId], references: [id])
   clientId    String
   client      User     @relation(fields: [clientId], references: [id])
-  wish        String   @default("") // 先生が伝えたいこと
+  wish        String   @default("") // 前の画面で先生が書いた「伝えたいこと」。いまは使わない
   draft       String
   level       Int
   beliefsUsed String[]

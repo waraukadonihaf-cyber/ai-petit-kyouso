@@ -59,6 +59,8 @@ export async function sendReply(input: ReplyInput): Promise<void> {
     const [main, ...others] = closed.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
     if (!main) return;
     const draft = helped?.draft ?? main.draft;
+    // 先生が足した考え方を、「使った回数」に数える
+    if (helped) await tx.holdItem.update({ where: { id: main.id }, data: { beliefsUsed: helped.beliefsUsed } });
     const choice: Choice =
       input.from === "invite" ? "INVITE_SESSION" : input.from === "own" || !draft ? "OWN" : text === draft.trim() ? "SEND_AS_IS" : "EDIT_SEND";
     const log = (h: typeof main) => ({ salonId, holdItemId: h.id, actorId: input.actorId, sentText, reason: h.reason });

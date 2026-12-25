@@ -58,6 +58,11 @@ describe("仮のAI", () => {
     expect(r.beliefs_used).toEqual(["まず自分の土台を整える"]);
     expect(r.draft).toContain("Bさん");
   });
+  it("考え方を足さない下書きには入れず、合いそうなものとして返す。足すと入る", () => {
+    const plain = mockDraft({ ...ctx("自分の気持ちを整えるには？"), add: "" });
+    expect(plain).toMatchObject({ beliefs_used: [], beliefs_fit: ["まず自分の土台を整える"], draft: expect.not.stringContaining("土台") });
+    expect(mockDraft({ ...ctx("こんにちは"), add: "まず自分の土台を整える" })).toMatchObject({ beliefs_used: ["まず自分の土台を整える"], draft: expect.stringContaining("土台") });
+  });
   it("離婚はL4、直接話したいを拾う", () => {
     expect(mockDraft(ctx("はーい")).topic).toBe(""); // あいさつは、話題として数えない
     expect(mockDraft(ctx("離婚したほうがいいでしょうか")).level).toBe(4);

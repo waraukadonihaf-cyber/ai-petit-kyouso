@@ -6,7 +6,7 @@ import { byPerson, lookOf, statusWords, waitWords } from "@/lib/clientBoard";
 import { clientStatus } from "@/lib/clientStatus";
 import { DRAFTING, DRAFT_MAX_MS } from "@/lib/consult";
 import { lastSessionPlace } from "@/lib/eventData";
-import { beliefLinks } from "@/lib/helperDraft";
+import { beliefChoices } from "@/lib/helperDraft";
 import { serverTranscription } from "@/lib/transcribe";
 import { now } from "@/lib/time";
 import { CareNote } from "@/components/CareNote";
@@ -59,7 +59,7 @@ export async function ChatRoom({
   const status = clientStatus(client, pending, lastTalk);
   const more = !showAll && client.messages.length > RECENT;
   const shown = (more ? client.messages.slice(0, RECENT) : client.messages).slice().reverse();
-  const [talk, ideas, beliefs, sessionPlace] = await Promise.all([withCards(salonId, shown), attachableIdeas(salonId), beliefLinks(salonId, latest?.beliefsUsed ?? []), lastSessionPlace(salonId)]);
+  const [talk, ideas, beliefs, sessionPlace] = await Promise.all([withCards(salonId, shown), attachableIdeas(salonId), beliefChoices(salonId), lastSessionPlace(salonId)]);
   const drafting = latest?.aiMode === DRAFTING && now() - latest.createdAt.getTime() < DRAFT_MAX_MS;
 
   return (
@@ -109,7 +109,8 @@ export async function ChatRoom({
             ? {
                 id: "",
                 text: latest.draft,
-                beliefs,
+                added: latest.beliefsUsed,
+                fit: latest.beliefsFit,
                 level: latest.level,
                 rationale: latest.rationale,
                 heavy: latest.reason === "CAUTION" || latest.level >= 3,
@@ -118,6 +119,7 @@ export async function ChatRoom({
             : null
         }
         drafting={drafting}
+        beliefs={beliefs}
         sessionPlace={sessionPlace}
         inviteText={salon.sessionInviteText}
         ideas={ideas}

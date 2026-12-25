@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 import type { ReplyFrom } from "@/lib/approval";
-import type { HelperDraft } from "@/lib/helperDraft";
+import type { BeliefChoice, HelperDraft } from "@/lib/helperDraft";
 import type { IdeaCard } from "@/lib/ideaData";
 import { hintLines } from "@/lib/platform";
 import { AttachIdea } from "@/components/AttachIdea";
@@ -25,6 +25,7 @@ export function Composer({
   holdIds,
   ready,
   drafting,
+  beliefs,
   inviteText,
   sessionPlace,
   ideas,
@@ -40,6 +41,8 @@ export function Composer({
   ready: HelperDraft | null;
   /** 分身が、その下書きをまだ書いている */
   drafting: boolean;
+  /** 下書きに足せる考え方 */
+  beliefs: BeliefChoice[];
   inviteText: string;
   /** 前の個別セッションで使ったURL */
   sessionPlace: string;
@@ -185,11 +188,11 @@ export function Composer({
       {helping && (
         <Helper
           clientId={clientId}
-          name={name}
           ready={ready}
           drafting={drafting}
-          typed={source.from === "own" ? text.trim() : ""}
-          onReflect={(v, d) => reflect(v, { from: "draft", base: d.text, replyDraftId: d.id })}
+          beliefs={beliefs}
+          // 先生が書きかけていた文は消さず、その下に入れる
+          onReflect={(v, d) => reflect(source.from === "own" && text.trim() ? `${text.trim()}\n${v}` : v, { from: "draft", base: d.text, replyDraftId: d.id })}
           onInvite={() => reflect(inviteText, { from: "invite", base: inviteText })}
           onVoice={(draft) => {
             setHints(hintLines(draft));
