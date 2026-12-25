@@ -2,12 +2,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { requireSalonUser } from "@/lib/auth";
+import { chatStamp } from "@/lib/chatStamp";
 import { choiceLabel, fmtDate, reasonColor, reasonLabel } from "@/lib/labels";
 import { DAY_MS, daysAgo, now } from "@/lib/time";
 import { lookOf } from "@/lib/clientBoard";
 import { clientStatus } from "@/lib/clientStatus";
 import { fmtEventDate } from "@/lib/platform";
 import { CareNote } from "@/components/CareNote";
+import { ChatWatch } from "@/components/ChatWatch";
 import { Icon } from "@/components/Icons";
 import { LinkForm } from "@/components/LinkForm";
 import { ToneFace } from "@/components/ToneFace";
@@ -35,11 +37,13 @@ export default async function ClientCard({ params, searchParams }: PageProps<"/s
   const filter = filterOf(sp.reason);
 
   if (tab === "talk") {
+    const stamp = await chatStamp(me); // 中身より先に取る。あとから届いた分は、次の確認で出る
     const query = fromQueue ? `?from=queue${filter !== "ALL" ? `&reason=${filter}` : ""}` : "";
     return (
       <div className={`grid grid-cols-[minmax(0,1fr)] gap-8 ${fromQueue ? "lg:grid-cols-[360px_minmax(0,1fr)]" : "lg:grid-cols-[380px_minmax(0,1fr)]"}`}>
         <div className={SIDE}>{fromQueue ? <WaitingList salonId={me.salonId} filter={filter} selectedId={id} /> : <ClientList salonId={me.salonId} selectedId={id} />}</div>
         <div className="min-w-0 max-w-2xl">
+          <ChatWatch stamp={stamp} />
           <ChatRoom
             key={sp.voice === "1" ? "voice" : "text"}
             salonId={me.salonId}

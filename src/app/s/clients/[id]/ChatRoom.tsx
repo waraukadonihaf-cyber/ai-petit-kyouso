@@ -8,7 +8,6 @@ import { DRAFTING, DRAFT_MAX_MS } from "@/lib/consult";
 import { beliefLinks } from "@/lib/helperDraft";
 import { serverTranscription } from "@/lib/transcribe";
 import { now } from "@/lib/time";
-import { AutoRefresh } from "@/components/AutoRefresh";
 import { CareNote } from "@/components/CareNote";
 import { Icon } from "@/components/Icons";
 import { TalkBubble } from "@/components/TalkBubble";
@@ -104,7 +103,6 @@ export async function ChatRoom({
         <TalkBubble key={m.id} message={m} />
       ))}
 
-      {drafting && <AutoRefresh seconds={4} />}
       <Composer
         key={client.id}
         clientId={client.id}
