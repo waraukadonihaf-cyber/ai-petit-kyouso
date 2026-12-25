@@ -52,8 +52,6 @@ function Status({ salon, care, queueUrl, onSettings }: { salon: SalonStatus; car
       <dl className="grid grid-cols-2 gap-2.5">
         <Num label="この7日に返事を届けた人" value={`${care.support.people}人`} />
         <Num label="24時間以内に返せた" value={care.support.withinDay === null ? null : `${care.support.withinDay}%`} />
-        <Num label="返事を待っている人" value={`${salon.waiting.length}人`} />
-        <Num label="1通にかかった時間" value={care.support.each} />
       </dl>
       <OpsNotes salon={salon} care={care} />
       <People title="返事を待っている人" empty="いま、待っている人はいません。" people={salon.waiting.map((w) => ({ ...w, name: w.count > 1 ? `${w.name} さん（${w.count}件）` : `${w.name} さん` }))} />
