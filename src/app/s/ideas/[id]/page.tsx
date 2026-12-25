@@ -4,18 +4,16 @@ import { prisma } from "@/lib/db";
 import { requireSalonUser } from "@/lib/auth";
 import { LOOK_BASE } from "@/lib/clientBase";
 import { toShown } from "@/lib/ideaData";
-import { KIND_LABEL } from "@/lib/ideas";
+import { KIND_LABEL, numbered } from "@/lib/ideas";
 import { dayLabel } from "@/lib/time";
 import { BackHead } from "@/components/BackHead";
 import { Icon } from "@/components/Icons";
+import { IdeaThumb } from "@/components/IdeaThumb";
 import { PanelButton } from "@/components/SidePanel";
-import { deleteIdea, hideIdea, pinIdea } from "../actions";
-import { IdeaMini } from "../IdeaMini";
+import { deleteIdea, hideIdea } from "../actions";
 
 const SAVED: Record<string, string> = {
   pending: "保存しました。相談者には、まだ前のものが見えています。",
-  pinned: "一覧のいちばん上に出しました。",
-  unpinned: "もとの並び順に戻しました。",
 };
 
 /** 見せているもの1つ。見た人の数と、できること */
@@ -26,12 +24,14 @@ export default async function LiveIdea({ params, searchParams }: PageProps<"/s/i
   const row = await prisma.idea.findFirst({ where: { id, salonId: me.salonId }, include: { category: true } });
   if (!row) notFound();
   if (!row.publishedAt) redirect(`/s/ideas/${row.id}/edit`);
-  const [[idea], seen, talked, clients] = await Promise.all([
+  const [[idea], seen, talked, clients, live] = await Promise.all([
     toShown([row]),
     prisma.ideaView.count({ where: { ideaId: id } }),
     prisma.ideaView.count({ where: { ideaId: id, talkedAt: { not: null } } }),
     prisma.user.count({ where: { salonId: me.salonId, role: "CLIENT" } }),
+    prisma.idea.findMany({ where: { salonId: me.salonId, publishedAt: { not: null } }, select: { id: true, order: true } }),
   ]);
+  const no = numbered(live).find((i) => i.id === id)?.no;
   const what = KIND_LABEL[idea.kind];
   const message = typeof saved === "string" ? SAVED[saved] : undefined;
 
@@ -44,7 +44,7 @@ export default async function LiveIdea({ params, searchParams }: PageProps<"/s/i
         </p>
       )}
       <Link href={`${LOOK_BASE}/ideas/${id}`} className="flex items-center gap-4 rounded-xl">
-        <IdeaMini idea={idea} />
+        <IdeaThumb idea={idea} className="w-24" />
         <span className="min-w-0 flex-1">
           <span className="phrase block break-words text-xl font-bold leading-snug">{idea.title}</span>
           <span className="mt-1 block text-xs text-gray-600">
@@ -74,16 +74,13 @@ export default async function LiveIdea({ params, searchParams }: PageProps<"/s/i
         {row.pending ? "直しかけの続き" : `${what}を直す`}
       </Link>
       <div className="divide-y divide-gray-100 rounded-xl border border-gray-200">
-        <form action={pinIdea}>
-          <input type="hidden" name="id" value={id} />
-          <input type="hidden" name="pin" value={row.pinnedAt ? "0" : "1"} />
-          <button role="switch" aria-checked={row.pinnedAt !== null} className="flex min-h-15 w-full items-center gap-3 px-4 text-left font-bold">
-            <span className="flex-1">一覧のいちばん上に出す</span>
-            <span aria-hidden className={`flex h-7 w-12 rounded-full p-0.5 ${row.pinnedAt ? "justify-end bg-fill" : "bg-gray-300"}`}>
-              <span className="h-6 w-6 rounded-full bg-white shadow-sm" />
-            </span>
-          </button>
-        </form>
+        <Link href="/s/ideas/order" className="flex min-h-15 items-center gap-3 px-4 py-3">
+          <span className="flex-1">
+            <span className="block font-bold">読む順番を変える</span>
+            <span className="mt-0.5 block text-xs text-gray-600">いまは No.{no} です</span>
+          </span>
+          <Icon name="next" className="h-4 w-4 text-gray-400" />
+        </Link>
         <form action={hideIdea}>
           <input type="hidden" name="id" value={id} />
           <button className="flex min-h-15 w-full items-center gap-3 px-4 py-3 text-left">

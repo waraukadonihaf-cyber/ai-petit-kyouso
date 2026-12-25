@@ -12,10 +12,13 @@ export function ideaKind(value: unknown): IdeaKind {
 export type ShownFile = { id: string; name: string; mimeType: string; pages: number; hasCover: boolean };
 
 /** 相談者の画面に出すときの1つ分 */
-export type ShownIdea = { id: string; kind: IdeaKind; title: string; videoId: string; point: string; body: string; files: ShownFile[] };
+export type ShownIdea = { id: string; kind: IdeaKind; title: string; videoId: string; point: string; body: string; files: ShownFile[] } & ThumbChoice;
+
+/** 先生が決めたサムネイル。どれも空なら自動（lib/thumb.ts） */
+export type ThumbChoice = { thumbStyle: string; thumbWords: string; thumbFileId: string };
 
 /** 先生が書きかえられる中身 */
-export type IdeaContent = { title: string; videoId: string; point: string; body: string; categoryId: string | null; fileIds: string[] };
+export type IdeaContent = { title: string; videoId: string; point: string; body: string; categoryId: string | null; fileIds: string[] } & ThumbChoice;
 
 export const FILE_MAX_BYTES = 10 * 1024 * 1024;
 export const FILE_MAX_COUNT = 5;
@@ -39,7 +42,10 @@ export function sameContent(a: IdeaContent, b: IdeaContent): boolean {
     a.point === b.point &&
     a.body === b.body &&
     a.categoryId === b.categoryId &&
-    a.fileIds.join() === b.fileIds.join()
+    a.fileIds.join() === b.fileIds.join() &&
+    a.thumbStyle === b.thumbStyle &&
+    a.thumbWords === b.thumbWords &&
+    a.thumbFileId === b.thumbFileId
   );
 }
 
@@ -55,6 +61,9 @@ export function readPending(json: unknown): IdeaContent | null {
     body: text("body"),
     categoryId: text("categoryId") || null,
     fileIds: Array.isArray(j.fileIds) ? j.fileIds.filter((x): x is string => typeof x === "string") : [],
+    thumbStyle: text("thumbStyle"),
+    thumbWords: text("thumbWords"),
+    thumbFileId: text("thumbFileId"),
   };
 }
 
@@ -68,10 +77,9 @@ export function kindNote(idea: Pick<ShownIdea, "kind" | "body" | "files">): stri
   return first.mimeType === PDF ? `資料・PDF${first.pages ? ` ${first.pages}ページ` : ""}` : "資料・写真";
 }
 
-/** 相談者の一覧の並び。「いちばん上に出す」ものが先、あとは新しい順 */
-export function listOrder<T extends { pinnedAt: Date | null; publishedAt: Date | null }>(items: T[]): T[] {
-  const t = (d: Date | null) => d?.getTime() ?? 0;
-  return [...items].sort((a, b) => t(b.pinnedAt) - t(a.pinnedAt) || t(b.publishedAt) - t(a.publishedAt));
+/** 先生が決めた、読む順番に並べて、No.1 から番号を付ける */
+export function numbered<T extends { id: string; order: number }>(items: T[]): (T & { no: number })[] {
+  return [...items].sort((a, b) => a.order - b.order || (a.id < b.id ? -1 : 1)).map((i, n) => ({ ...i, no: n + 1 }));
 }
 
 const YOUTUBE_HOSTS = ["youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.com", "www.youtube-nocookie.com"];

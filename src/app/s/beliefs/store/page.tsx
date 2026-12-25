@@ -2,7 +2,7 @@ import Link from "next/link";
 import { requireSalonUser } from "@/lib/auth";
 import { teachableIdeas } from "@/lib/teachIdea";
 import { BackHead } from "@/components/BackHead";
-import { IdeaMini } from "../../ideas/IdeaMini";
+import { IdeaThumb } from "@/components/IdeaThumb";
 import { StoreTeach } from "./StoreTeach";
 
 export default async function StoreTeachPage() {
@@ -19,7 +19,7 @@ export default async function StoreTeachPage() {
           </Link>
         </div>
       ) : (
-        <StoreTeach ideas={ideas.map((i) => ({ id: i.id, title: i.title, taught: i.taught, draft: !i.publishedAt, mini: <IdeaMini idea={i} /> }))} />
+        <StoreTeach ideas={ideas.map((i) => ({ id: i.id, title: i.title, taught: i.taught, draft: !i.publishedAt, mini: <IdeaThumb idea={i} className="w-20" /> }))} />
       )}
     </div>
   );

@@ -2,6 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import type { IdeaCard } from "@/lib/ideaData";
+import { AttachIdea } from "./AttachIdea";
 import { Icon } from "./Icons";
 import { newRecognition, type Recognition } from "@/lib/recognition";
 import { VOICE_MAX_SEC, fmtDuration, voiceExt, voiceMime } from "@/lib/voice";
@@ -24,6 +26,9 @@ export function VoiceRecorder({
   holdItemId,
   openedAt,
   hints = [],
+  ideas,
+  ideaId,
+  onIdea,
   serverTranscription,
 }: {
   clientId: string;
@@ -31,6 +36,10 @@ export function VoiceRecorder({
   openedAt?: number;
   /** 録音中に見せる、話すヒント */
   hints?: string[];
+  /** 声に添えられる考え方と、いまえらんでいるもの */
+  ideas: IdeaCard[];
+  ideaId: string;
+  onIdea: (id: string) => void;
   serverTranscription: boolean;
 }) {
   const router = useRouter();
@@ -39,6 +48,7 @@ export function VoiceRecorder({
   const [text, setText] = useState("");
   const [error, setError] = useState("");
   const [sent, setSent] = useState(false);
+  const [choosing, setChoosing] = useState(false);
   const [clip, setClip] = useState<{ blob: Blob; url: string; sec: number } | null>(null);
 
   const recorder = useRef<MediaRecorder | null>(null);
@@ -182,6 +192,7 @@ export function VoiceRecorder({
     const fd = form(clip.blob, clip.sec);
     fd.append("clientId", clientId);
     fd.append("text", text);
+    if (ideaId) fd.append("ideaId", ideaId);
     if (holdItemId) fd.append("holdItemId", holdItemId);
     if (openedAt) fd.append("openedAt", String(openedAt));
     const r = await post("/api/voice", fd);
@@ -195,6 +206,7 @@ export function VoiceRecorder({
     } else {
       setClip(null);
       setText("");
+      onIdea("");
       setPhase("idle");
       setSent(true);
     }
@@ -266,6 +278,7 @@ export function VoiceRecorder({
               />
             </div>
           )}
+          {phase !== "transcribing" && <AttachIdea ideas={ideas} text={text} value={ideaId} onChange={onIdea} open={choosing} onOpen={setChoosing} />}
           <div className="flex flex-wrap gap-2">
             <button type="button" className="btn-primary" onClick={send} disabled={phase !== "review"}>
               {phase === "sending" ? "送信中…" : phase === "review" && !text.trim() ? "音声だけ送る" : "音声と文字を送る"}
@@ -273,6 +286,12 @@ export function VoiceRecorder({
             <button type="button" className="btn-secondary" onClick={start} disabled={phase !== "review"}>
               録り直す
             </button>
+            {ideas.length > 0 && (
+              <button type="button" className="btn-soft" onClick={() => setChoosing(true)} disabled={phase !== "review"}>
+                <Icon name="book" />
+                考え方を添える
+              </button>
+            )}
           </div>
         </>
       )}

@@ -20,6 +20,7 @@ export async function resolveAction(_prev: { error?: string }, fd: FormData): Pr
       salonId: me.salonId,
       choice,
       text: String(fd.get("text") ?? ""),
+      ideaId: String(fd.get("ideaId") ?? ""),
       note: String(fd.get("note") ?? ""),
       openedAt: Number(fd.get("openedAt") ?? 0),
     });

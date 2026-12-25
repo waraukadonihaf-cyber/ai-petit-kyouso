@@ -1,5 +1,6 @@
 import type { Choice } from "@prisma/client";
 import { prisma } from "./db";
+import { attachId } from "./ideaData";
 import { VOICE_ONLY_TEXT, type VoiceInput } from "./voice";
 
 export type ResolveInput = {
@@ -10,6 +11,7 @@ export type ResolveInput = {
   text?: string; // 直して送る・自分で書く・セッションに誘うときの文
   note?: string; // 理由を一言
   openedAt?: number; // 確認画面を開いた時刻（ミリ秒）
+  ideaId?: string; // 返事に添える考え方
   voice?: VoiceInput; // 声で返信するとき（choice は OWN）。text は文字起こし
 };
 
@@ -37,6 +39,7 @@ export async function resolveHold(input: ResolveInput): Promise<string> {
       break;
   }
 
+  const ideaId = await attachId(item.salonId, input.ideaId);
   const durationSec =
     input.openedAt && input.openedAt > 0 ? Math.max(0, Math.round((Date.now() - input.openedAt) / 1000)) : null;
 
@@ -54,6 +57,7 @@ export async function resolveHold(input: ResolveInput): Promise<string> {
         clientId: item.clientId,
         sender: "SUPPORTER",
         body: sentText,
+        ideaId,
         ...(input.voice && { voice: { create: input.voice } }),
       },
     });

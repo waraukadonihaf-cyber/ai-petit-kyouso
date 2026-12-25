@@ -1,8 +1,10 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState, type ReactNode } from "react";
+import { AttachIdea } from "@/components/AttachIdea";
 import { VoiceRecorder } from "@/components/VoiceRecorder";
 import { Icon, type IconName } from "@/components/Icons";
+import type { IdeaCard } from "@/lib/ideaData";
 import { hintLines } from "@/lib/platform";
 import { resolveAction } from "./actions";
 
@@ -20,6 +22,7 @@ export function ResolveForm({
   draft,
   inviteText,
   clientId,
+  ideas,
   mockAi,
   serverTranscription,
   children,
@@ -28,6 +31,8 @@ export function ResolveForm({
   draft: string;
   inviteText: string;
   clientId: string;
+  /** 返事に添えられる考え方 */
+  ideas: IdeaCard[];
   mockAi: boolean;
   serverTranscription: boolean;
   /** 下書きの下に出す、分身の判断 */
@@ -38,6 +43,8 @@ export function ResolveForm({
   const [text, setText] = useState("");
   const [note, setNote] = useState("");
   const [voice, setVoice] = useState(false);
+  const [ideaId, setIdeaId] = useState("");
+  const [choosing, setChoosing] = useState(false);
   const [shownAt] = useState(() => Date.now());
   const openedAt = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -52,7 +59,7 @@ export function ResolveForm({
   if (voice) {
     return (
       <div className="space-y-2">
-        <VoiceRecorder clientId={clientId} holdItemId={holdItemId} openedAt={shownAt} hints={hintLines(draft)} serverTranscription={serverTranscription} />
+        <VoiceRecorder clientId={clientId} holdItemId={holdItemId} openedAt={shownAt} ideas={ideas} ideaId={ideaId} onIdea={setIdeaId} hints={hintLines(draft)} serverTranscription={serverTranscription} />
         <button type="button" className="p-1 text-sm text-gray-600 underline" onClick={() => setVoice(false)}>
           声で返すのをやめる
         </button>
@@ -113,6 +120,8 @@ export function ResolveForm({
         </div>
       )}
 
+      <AttachIdea ideas={ideas} text={mode === null ? draft : text} value={ideaId} onChange={setIdeaId} open={choosing} onOpen={setChoosing} />
+
       {/* スマホでは、下のメニューの場所にボタンをいつも出す。その分の余白を先に取る */}
       <div aria-hidden className="h-16 md:hidden" />
       <div className="fixed inset-x-0 bottom-0 z-20 space-y-2.5 border-t border-gray-200 bg-white px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3 md:sticky md:px-0">
@@ -121,23 +130,31 @@ export function ResolveForm({
           {pending ? "送信中…" : mode ? WRITING[mode].send : "このまま送る"}
         </button>
         {mode === null ? (
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-4 gap-2">
             <Tool icon="file" label="文を直す" onClick={() => pick("EDIT_SEND")} />
             <Tool icon="mic" label="声で返す" onClick={() => setVoice(true)} />
-            <Tool icon="calendar" label="会う約束に誘う" onClick={() => pick("INVITE_SESSION")} />
+            <Tool icon="calendar" label="会う約束" onClick={() => pick("INVITE_SESSION")} />
+            <Tool icon="book" label="考え方" onClick={() => setChoosing(true)} />
           </div>
         ) : draft ? (
-          <button type="button" className="btn-secondary w-full" onClick={() => pick(null)}>
-            もとの下書きにもどす
-          </button>
-        ) : (
           <div className="grid grid-cols-2 gap-2">
+            <button type="button" className="btn-secondary h-11 px-2" onClick={() => pick(null)}>
+              もとの下書きにもどす
+            </button>
+            <button type="button" className="btn-soft h-11 px-2" onClick={() => setChoosing(true)}>
+              <Icon name="book" />
+              考え方を添える
+            </button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-3 gap-2">
             <Tool icon="mic" label="声で返す" onClick={() => setVoice(true)} />
             {mode === "OWN" ? (
               <Tool icon="calendar" label="会う約束に誘う" onClick={() => pick("INVITE_SESSION")} />
             ) : (
               <Tool icon="file" label="自分で書く" onClick={() => pick("OWN")} />
             )}
+            <Tool icon="book" label="考え方" onClick={() => setChoosing(true)} />
           </div>
         )}
       </div>

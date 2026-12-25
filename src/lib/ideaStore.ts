@@ -1,7 +1,8 @@
 import { Prisma, type Idea } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "./db";
-import { FILE_MAX_COUNT, ideaKind, ideaProblem, readPending, sameContent, youtubeId, type IdeaContent } from "./ideas";
+import { FILE_MAX_COUNT, PDF, ideaKind, numbered, ideaProblem, readPending, sameContent, youtubeId, type IdeaContent } from "./ideas";
+import { THUMB_WORDS_MAX, thumbStyle } from "./thumb";
 import { now } from "./time";
 
 /** 先生の画面から届く、書いた内容 */
@@ -14,6 +15,9 @@ export const IdeaInputSchema = z.object({
   body: z.string().max(20000).default(""),
   categoryId: z.string().max(40).nullable().default(null),
   fileIds: z.array(z.string().max(40)).max(20).default([]),
+  thumbStyle: z.string().max(20).default(""),
+  thumbWords: z.string().max(200).default(""),
+  thumbFileId: z.string().max(40).default(""),
   topic: z.string().max(100).default(""),
   beliefId: z.string().max(40).default(""),
 });
@@ -24,8 +28,8 @@ export type StoreResult = { id: string; error?: undefined } | { id?: undefined; 
 const GONE = { error: "見つかりませんでした。一覧からもう一度開いてください。" };
 
 export function contentOf(idea: Idea): IdeaContent {
-  const { title, videoId, point, body, categoryId, fileIds } = idea;
-  return { title, videoId, point, body, categoryId, fileIds };
+  const { title, videoId, point, body, categoryId, fileIds, thumbStyle, thumbWords, thumbFileId } = idea;
+  return { title, videoId, point, body, categoryId, fileIds, thumbStyle, thumbWords, thumbFileId };
 }
 
 /** このサロンのカテゴリーだけを残す（消されたカテゴリーなら null） */
@@ -35,7 +39,8 @@ async function ownCategory(salonId: string, id: string | null): Promise<string |
 }
 
 async function toContent(salonId: string, kind: Parsed["kind"], v: Parsed): Promise<IdeaContent> {
-  const files = kind === "FILE" && v.id && v.fileIds.length ? await prisma.ideaFile.findMany({ where: { id: { in: v.fileIds }, ideaId: v.id, salonId }, select: { id: true } }) : [];
+  const wanted = [...(kind === "FILE" ? v.fileIds : []), v.thumbFileId].filter(Boolean);
+  const files = v.id && wanted.length ? await prisma.ideaFile.findMany({ where: { id: { in: wanted }, ideaId: v.id, salonId }, select: { id: true, mimeType: true } }) : [];
   const own = new Set(files.map((f) => f.id));
   return {
     title: v.title.trim().slice(0, 100),
@@ -43,7 +48,10 @@ async function toContent(salonId: string, kind: Parsed["kind"], v: Parsed): Prom
     point: kind === "VIDEO" ? v.point.trim().slice(0, 300) : "",
     body: v.body.trim().slice(0, 10000),
     categoryId: await ownCategory(salonId, v.categoryId),
-    fileIds: [...new Set(v.fileIds)].filter((id) => own.has(id)).slice(0, FILE_MAX_COUNT),
+    fileIds: kind === "FILE" ? [...new Set(v.fileIds)].filter((id) => own.has(id)).slice(0, FILE_MAX_COUNT) : [],
+    thumbStyle: thumbStyle(v.thumbStyle),
+    thumbWords: v.thumbWords.trim().slice(0, THUMB_WORDS_MAX),
+    thumbFileId: files.some((f) => f.id === v.thumbFileId && f.mimeType !== PDF) ? v.thumbFileId : "",
   };
 }
 
@@ -52,8 +60,9 @@ const find = (salonId: string, id: string) => prisma.idea.findFirst({ where: { i
 /** 外したファイルを消す。いま送っている途中のものを消さないよう、10分たったものだけ */
 async function dropUnusedFiles(ideaId: string) {
   const idea = await prisma.idea.findUnique({ where: { id: ideaId } });
-  if (!idea || idea.kind !== "FILE") return;
-  const used = [...idea.fileIds, ...(readPending(idea.pending)?.fileIds ?? [])];
+  if (!idea) return;
+  const pending = readPending(idea.pending);
+  const used = [...idea.fileIds, idea.thumbFileId, ...(pending ? [...pending.fileIds, pending.thumbFileId] : [])];
   await prisma.ideaFile.deleteMany({ where: { ideaId, id: { notIn: used }, createdAt: { lt: new Date(now() - 10 * 60 * 1000) } } });
 }
 
@@ -86,7 +95,9 @@ export async function publishIdeaContent(salonId: string, input: IdeaInput): Pro
   const saved = await saveIdeaContent(salonId, v);
   if (saved.error !== undefined) return saved;
   const data = await toContent(salonId, kind, { ...v, id: saved.id });
-  await prisma.idea.update({ where: { id: saved.id }, data: { ...data, pending: Prisma.DbNull, publishedAt: existing?.publishedAt ?? new Date() } });
+  // はじめて見せるものは、読む順番のいちばん最後に入れる
+  const shown = existing?.publishedAt ? {} : { publishedAt: new Date(), order: (await lastOrder(salonId)) + 1 };
+  await prisma.idea.update({ where: { id: saved.id }, data: { ...data, ...shown, pending: Prisma.DbNull } });
   await dropUnusedFiles(saved.id);
   return saved;
 }
@@ -103,7 +114,19 @@ export async function unpublishIdea(salonId: string, id: string) {
   if (!idea?.publishedAt) return;
   const pending = readPending(idea.pending);
   const data = pending ? { ...pending, categoryId: await ownCategory(salonId, pending.categoryId) } : {};
-  await prisma.idea.update({ where: { id }, data: { ...data, pending: Prisma.DbNull, publishedAt: null, pinnedAt: null } });
+  await prisma.idea.update({ where: { id }, data: { ...data, pending: Prisma.DbNull, publishedAt: null } });
+}
+
+async function lastOrder(salonId: string): Promise<number> {
+  return (await prisma.idea.aggregate({ where: { salonId, publishedAt: { not: null } }, _max: { order: true } }))._max.order ?? 0;
+}
+
+/** 読む順番を入れかえる。その間に増えたものがあれば、うしろに残す */
+export async function saveIdeaOrder(salonId: string, ids: string[]) {
+  const live = numbered(await prisma.idea.findMany({ where: { salonId, publishedAt: { not: null } }, select: { id: true, order: true } })).map((i) => i.id);
+  const wanted = [...new Set(ids)].filter((id) => live.includes(id));
+  const next = [...wanted, ...live.filter((id) => !wanted.includes(id))];
+  await prisma.$transaction(next.map((id, i) => prisma.idea.updateMany({ where: { id, salonId }, data: { order: i + 1 } })));
 }
 
 /** 相談者が開いた。人数を数えるために、1人1回だけ残す（また見たら日時を新しくする） */
