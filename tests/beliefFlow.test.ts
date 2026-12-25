@@ -1,0 +1,91 @@
+// 分身が使う考え方の保存と、AIに渡す中身の試験。TEST_DATABASE_URL（名前に test を含むDB）があるときだけ動く
+import { beforeAll, describe, expect, it, vi } from "vitest";
+import type { DraftContext } from "@/lib/ai/types";
+
+const url = process.env.TEST_DATABASE_URL;
+const enabled = Boolean(url && /test/.test(url));
+const seen: DraftContext[] = [];
+vi.mock("@/lib/ai", async (load) => {
+  const real = await load<typeof import("@/lib/ai")>();
+  return { ...real, generateDraft: (ctx: DraftContext) => (seen.push(ctx), real.generateDraft(ctx)) };
+});
+
+describe.skipIf(!enabled)("分身が使う考え方", () => {
+  let prisma: typeof import("@/lib/db").prisma;
+  let store: typeof import("@/lib/beliefStore");
+  let salonId = "";
+  let otherId = "";
+  let categoryId = "";
+  const find = (title: string) => prisma.belief.findFirstOrThrow({ where: { salonId, title } });
+
+  beforeAll(async () => {
+    process.env.DATABASE_URL = url;
+    delete process.env.ANTHROPIC_API_KEY;
+    ({ prisma } = await import("@/lib/db"));
+    store = await import("@/lib/beliefStore");
+    await prisma.$executeRawUnsafe('TRUNCATE "Salon","User" CASCADE');
+    salonId = (await prisma.salon.create({ data: { name: "試験", supporterName: "先生" } })).id;
+    otherId = (await prisma.salon.create({ data: { name: "別", supporterName: "別の先生" } })).id;
+    categoryId = (await prisma.ideaCategory.create({ data: { salonId, name: "夫婦" } })).id;
+  });
+
+  it("書いて、直せる。ほかのサロンの分類や考え方には触れない", async () => {
+    const foreign = await prisma.ideaCategory.create({ data: { salonId: otherId, name: "別" } });
+    await store.storeBelief(salonId, { title: "A", text: "一言。\n詳しく。", categoryId, autonomy: 3 });
+    const a = await find("A");
+    expect(a).toMatchObject({ summary: "一言。", body: "詳しく。", categoryId, autonomy: 2 });
+    await store.storeBelief(salonId, { title: "B", text: "", categoryId: foreign.id });
+    expect((await find("B")).categoryId).toBeNull();
+    expect(await store.storeBelief(otherId, { id: a.id, title: "のっとり", text: "" })).toBe(false);
+    expect((await find("A")).title).toBe("A");
+  });
+
+  it("中身を直すと古い例は消えるが、先生のお手本は残る", async () => {
+    const a = await find("A");
+    const example = { ask: "相談", reply: "返事" };
+    await store.storeBelief(salonId, { id: a.id, title: "A", text: "一言。", categoryId, example: { ...example, model: false } });
+    expect((await find("A")).exampleReply).toBe("返事");
+    await store.storeBelief(salonId, { id: a.id, title: "A", text: "変えた。", categoryId });
+    expect((await find("A")).exampleReply).toBe("");
+    await store.storeBelief(salonId, { id: a.id, title: "A", text: "変えた。", categoryId, example: { ...example, model: true } });
+    await store.storeBelief(salonId, { id: a.id, title: "A", text: "また変えた。", categoryId });
+    await store.dropOldExamples(salonId);
+    expect(await find("A")).toMatchObject({ exampleReply: "返事", exampleModel: true });
+  });
+
+  it("場面の返し方を保存し、指定しないにもどせる", async () => {
+    expect(await store.storeScene(salonId, { key: "知らない", title: "", choice: "", note: "x" })).toBe(false);
+    await store.storeScene(salonId, { key: "hard", title: "", choice: "receive", note: "" });
+    await store.storeScene(salonId, { key: "hard", title: "", choice: "ask", note: "" });
+    for (let i = 0; i < 10; i++) expect(await store.storeScene(salonId, { key: `own-${i}`, title: "場面", choice: "", note: "返し方" })).toBe(true);
+    expect(await store.storeScene(salonId, { key: "own-10", title: "場面", choice: "", note: "返し方" })).toBe(false);
+    for (let i = 0; i < 10; i++) await store.storeScene(salonId, { key: `own-${i}`, title: "", choice: "", note: "" });
+    expect((await prisma.replyScene.findMany({ where: { salonId } })).map((r) => [r.key, r.choice])).toEqual([["hard", "ask"]]);
+  });
+
+  it("AIには、決めたことと、この相談者への直しだけを渡す。名前を変えても使った回数が続く", async () => {
+    const { handleClientMessage } = await import("@/lib/consult");
+    const { resolveHold } = await import("@/lib/approval");
+    const actor = await prisma.user.create({ data: { name: "先生", role: "SUPPORTER", salonId } });
+    const [x, y] = await Promise.all(["X", "Y"].map((name) => prisma.user.create({ data: { name, role: "CLIENT", salonId } })));
+    const hold = await handleClientMessage(x.id, "Xだけの秘密の相談です");
+    await resolveHold({ holdItemId: hold!.id, actorId: actor.id, salonId, choice: "EDIT_SEND", text: "Xへの返事" });
+    await handleClientMessage(y.id, "こんにちは");
+    expect(seen.at(-1)!.examples).toEqual([]);
+    expect(JSON.stringify(seen.at(-1))).not.toContain("Xだけの秘密");
+    await handleClientMessage(x.id, "またお願いします");
+    const ctx = seen.at(-1)!;
+    expect(ctx.examples.map((e) => e.corrected)).toEqual(["Xへの返事"]);
+    expect(ctx.scenes).toHaveLength(1);
+    expect(ctx.beliefs.find((b) => b.title === "A")).toMatchObject({ category: "夫婦", model: { ask: "相談", reply: "返事" } });
+
+    await prisma.holdItem.update({ where: { id: hold!.id }, data: { beliefsUsed: ["A"] } });
+    await store.storeBelief(salonId, { id: (await find("A")).id, title: "新しい名前", text: "", categoryId });
+    expect((await prisma.holdItem.findUniqueOrThrow({ where: { id: hold!.id } })).beliefsUsed).toEqual(["新しい名前"]);
+  });
+
+  it("分類を消しても、考え方は「どの相談にも」に残る", async () => {
+    await prisma.ideaCategory.delete({ where: { id: categoryId } });
+    expect((await find("新しい名前")).categoryId).toBeNull();
+  });
+});

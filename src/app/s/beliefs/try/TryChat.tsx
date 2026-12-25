@@ -4,12 +4,13 @@ import { useRef, useState } from "react";
 import { BottomBar } from "@/components/BottomBar";
 import { Icon } from "@/components/Icons";
 import { tryConsult, type TryResult } from "../actions";
+import type { Category } from "../CategoryChips";
 import { TeachFlow } from "../TeachFlow";
 
 type Turn = { id: number; message: string; result: TryResult | null; error?: boolean; ok?: boolean };
 
 /** 先生が相談者のつもりで書き、分身の返事を確かめる。ちがえば、その場で教える */
-export function TryChat({ phase1, serverTranscription }: { phase1: boolean; serverTranscription: boolean }) {
+export function TryChat({ phase1, categories, serverTranscription }: { phase1: boolean; categories: Category[]; serverTranscription: boolean }) {
   const [turns, setTurns] = useState<Turn[]>([]);
   const [text, setText] = useState("");
   const [teaching, setTeaching] = useState<Turn | null>(null);
@@ -39,7 +40,7 @@ export function TryChat({ phase1, serverTranscription }: { phase1: boolean; serv
           <p className="text-xs font-bold text-gray-600">試しの相談</p>
           <p className="mt-1.5 whitespace-pre-wrap break-words text-[15px] leading-relaxed">{teaching.message}</p>
         </div>
-        <TeachFlow phase1={phase1} serverTranscription={serverTranscription} />
+        <TeachFlow phase1={phase1} categories={categories} serverTranscription={serverTranscription} />
         <button type="button" className="flex min-h-11 w-full items-center justify-center text-sm font-bold text-gray-600" onClick={() => setTeaching(null)}>
           教えずに、試しの相談にもどる
         </button>
@@ -50,7 +51,7 @@ export function TryChat({ phase1, serverTranscription }: { phase1: boolean; serv
   return (
     <div className="space-y-4">
       {turns.length === 0 && (
-        <p className="phrase rounded-xl bg-brand-50 p-4 text-sm leading-relaxed text-brand-900">相談者のつもりで書いてみてください。教えた考え方で、分身がどう答えるかを見られます。</p>
+        <p className="phrase rounded-xl bg-brand-50 p-4 text-sm leading-relaxed text-brand-900">相談者のつもりで書いてみてください。いまの考え方と話し方で、分身がどう答えるかを見られます。</p>
       )}
       {turns.map((t, i) => (
         <div key={t.id} className="space-y-3">
