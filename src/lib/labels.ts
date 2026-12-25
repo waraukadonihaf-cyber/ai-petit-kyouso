@@ -25,7 +25,7 @@ export const choiceLabel: Record<Choice, string> = {
 
 export const levelLabel: Record<number, string> = {
   0: "L0 気持ちを受け止める",
-  1: "L1 内省・ワーク",
+  1: "L1 内省",
   2: "L2 行動の準備",
   3: "L3 相手への行動を後押しする",
   4: "L4 取り返しのつかない決断",

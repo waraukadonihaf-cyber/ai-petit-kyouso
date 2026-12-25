@@ -15,18 +15,16 @@ const MENU: MenuEntry[] = [
 
 /** 先生のメニュー。まだ返していないものの数つき */
 export async function supporterNav(salonId: string) {
-  const [pending, works] = await Promise.all([
+  const pending = await prisma
     // 1人から何通届いていても、返すのは1回なので、人数で数える
-    prisma.holdItem.groupBy({ by: ["clientId"], where: { salonId, status: "PENDING" } }).then((people) => people.length),
-    prisma.workEntry.count({ where: { salonId, reply: "" } }),
-  ]);
+    .holdItem.groupBy({ by: ["clientId"], where: { salonId, status: "PENDING" } })
+    .then((people) => people.length);
   return {
     pending,
-    works,
     menu: MENU,
     items: [
       { href: "/s", label: "ホーム", icon: "home" as const },
-      { href: "/s/queue", label: "返す", icon: "chat" as const, badge: pending + works, also: ["/s/works"] },
+      { href: "/s/queue", label: "返す", icon: "chat" as const, badge: pending },
       { href: "/s/clients", label: "相談者", icon: "people" as const },
       { href: "/s/events", label: "予定", icon: "calendar" as const },
       ...MENU,

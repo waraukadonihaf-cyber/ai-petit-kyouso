@@ -4,7 +4,6 @@ import type { PublishedIdea } from "@/lib/ideaData";
 import { PDF, fileSrc, kindNote, youtubeEmbed, type ShownFile, type ShownIdea } from "@/lib/ideas";
 import { Icon } from "@/components/Icons";
 import { IdeaNo } from "@/components/IdeaThumb";
-import { TalkLink } from "@/components/TalkLink";
 import { IdeaRow } from "./IdeaRow";
 
 /** 相談者が、教材を1つ開いたところ。base がなければ、先生の確認用（ほかのページへは行けない） */
@@ -24,6 +23,11 @@ export function IdeaView({
 }) {
   const video = idea.kind === "VIDEO";
   const text = idea.kind === "TEXT";
+  // 題名と同じ文なら、くり返さない
+  const body = idea.body.trim() === idea.title.trim() ? "" : idea.body;
+  // 写真は、写真そのものを押すと大きくなる
+  const docs = idea.files.filter((f) => f.mimeType === PDF);
+  const talkHref = base === CLIENT_BASE ? `${base}/chat?about=${idea.id}` : base && `${base}/chat`;
   return (
     <article>
       {!video && (
@@ -57,8 +61,8 @@ export function IdeaView({
         {by}の{kindNote(idea)}
       </p>
       <h1 className={`phrase headline mt-2 break-words ${text ? "text-[2.1rem] leading-[1.32]" : "text-[1.75rem] leading-snug"}`}>{idea.title}</h1>
-      {idea.body && (
-        <p className={`whitespace-pre-wrap break-words text-gray-800 ${text ? "mt-8 text-base leading-[2.05]" : "mt-3 text-[15px] leading-loose"}`}>{idea.body}</p>
+      {body && (
+        <p className={`whitespace-pre-wrap break-words text-gray-800 ${text ? "mt-8 text-base leading-[2.05]" : "mt-3 text-[15px] leading-loose"}`}>{body}</p>
       )}
       {video && idea.point && (
         <div className="bg-mesh-cool mt-5 rounded-card p-6">
@@ -66,20 +70,24 @@ export function IdeaView({
           <p className="phrase headline mt-2 whitespace-pre-wrap text-xl leading-relaxed">{idea.point}</p>
         </div>
       )}
-      {idea.files.length > 0 && (
+      {docs.length > 0 && (
         <div className="mt-6 space-y-3">
-          {idea.files.map((f) => (
+          {docs.map((f) => (
             <a key={f.id} href={fileSrc(f.id)} target="_blank" rel="noopener" className="btn-primary h-13 w-full min-w-0 text-base">
-              <span className="truncate">{idea.files.length > 1 ? `「${f.name}」を開く` : f.mimeType === PDF ? "資料を開く" : "写真を大きく見る"}</span>
+              <span className="truncate">{idea.files.length > 1 ? `「${f.name}」を開く` : "資料を開く"}</span>
             </a>
           ))}
         </div>
       )}
-      <TalkLink
-        href={base === CLIENT_BASE ? `${base}/chat?about=${idea.id}` : base && `${base}/chat`}
-        label={text ? "読んで思ったことを話す" : "見て思ったことを話す"}
-        className="mt-7"
-      />
+      <p className="mt-6 text-sm font-medium text-brand-700">
+        {talkHref ? (
+          <Link href={talkHref} className="inline-flex min-h-11 items-center underline">
+            思ったことを先生に話す
+          </Link>
+        ) : (
+          <span className="inline-flex min-h-11 items-center underline">思ったことを先生に話す</span>
+        )}
+      </p>
       {base && next && (
         <section className="mt-10">
           <h2 className="headline mb-3 text-lg">つぎは、これ</h2>
@@ -103,5 +111,11 @@ function FileCover({ file: f }: { file: ShownFile }) {
   }
   // ファイルはDBから出しているので、next/image の最適化は使わない（登録時に小さくしてある）
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src={`${fileSrc(f.id)}?cover=1`} alt={f.name} className="mx-auto max-h-96 max-w-full rounded-md bg-white shadow-lg" />;
+  const image = <img src={`${fileSrc(f.id)}?cover=1`} alt={f.name} className="mx-auto max-h-96 max-w-full rounded-md bg-white shadow-lg" />;
+  if (f.mimeType === PDF) return image;
+  return (
+    <a href={fileSrc(f.id)} target="_blank" rel="noopener" aria-label={`${f.name}を大きく見る`} className="mx-auto block w-fit cursor-zoom-in">
+      {image}
+    </a>
+  );
 }

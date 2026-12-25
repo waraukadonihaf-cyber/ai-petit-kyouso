@@ -9,7 +9,7 @@ import { NotifyPanel } from "./NotifyPanel";
 export default async function NotifyPage() {
   const me = await requireSalonUser("SUPPORTER");
   const [key, setting] = await Promise.all([pushKey(), prisma.notifySetting.findUnique({ where: { userId: me.id } })]);
-  const { caution, direct, consult, event, work, quietNight } = setting ?? DEFAULT_PREFS;
+  const { caution, direct, consult, event, quietNight } = setting ?? DEFAULT_PREFS;
   return (
     <div className="max-w-xl space-y-5">
       <h1>
@@ -18,7 +18,7 @@ export default async function NotifyPage() {
           スマホへの通知
         </Link>
       </h1>
-      <NotifyPanel publicKey={key.publicKey} initial={{ caution, direct, consult, event, work, quietNight }} />
+      <NotifyPanel publicKey={key.publicKey} initial={{ caution, direct, consult, event, quietNight }} />
     </div>
   );
 }

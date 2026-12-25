@@ -11,7 +11,6 @@ export async function publicSalons() {
       category: true,
       catchphrase: true,
       intro: true,
-      dailyWork: true,
       createdAt: true,
       photo: { select: { updatedAt: true } },
       _count: { select: { users: { where: { role: "CLIENT" } } } },

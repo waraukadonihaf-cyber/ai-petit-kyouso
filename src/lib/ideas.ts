@@ -131,7 +131,7 @@ export function pickForToday<T extends { publishedAt: Date | null }>(items: T[],
   return items[Math.floor(Date.parse(`${today}T00:00:00Z`) / DAY_MS) % items.length];
 }
 
-/** 「見て思ったことを話す」から相談を開いたときの、書き出し */
+/** 「思ったことを先生に話す」から相談を開いたときの、書き出し */
 export function talkAbout(idea: { kind: string; title: string }): string {
   return `「${idea.title}」を${idea.kind === "TEXT" ? "読んで" : "見て"}思ったこと：\n`;
 }
