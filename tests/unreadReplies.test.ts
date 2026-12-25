@@ -6,14 +6,14 @@ const enabled = Boolean(url && /test/.test(url));
 
 describe.skipIf(!enabled)("まだ見ていない返事", () => {
   let prisma: typeof import("@/lib/db").prisma;
-  let digest: typeof import("@/lib/digest");
+  let digest: typeof import("@/lib/chatMessages");
   let salonId = "";
   let clientId = "";
 
   beforeAll(async () => {
     process.env.DATABASE_URL = url;
     ({ prisma } = await import("@/lib/db"));
-    digest = await import("@/lib/digest");
+    digest = await import("@/lib/chatMessages");
   });
 
   beforeEach(async () => {
