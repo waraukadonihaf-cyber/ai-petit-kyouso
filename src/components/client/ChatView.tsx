@@ -2,14 +2,13 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import type { Message, Salon } from "@prisma/client";
 import type { IdeaCard } from "@/lib/ideaData";
-import { jstDay } from "@/lib/platform";
+import { fmtTime, jstDay } from "@/lib/platform";
 import { dayLabel } from "@/lib/talkText";
 import { VOICE_ONLY_TEXT } from "@/lib/voice";
 import { SalonFace } from "@/components/SalonFace";
 import { VoicePlayer } from "@/components/VoicePlayer";
 import { IdeaCardLink } from "./IdeaCardLink";
 
-const fmtTime = (d: Date) => new Intl.DateTimeFormat("ja-JP", { timeZone: "Asia/Tokyo", hour: "numeric", minute: "2-digit" }).format(d);
 
 export type ChatMessage = Pick<Message, "id" | "sender" | "body" | "createdAt" | "aiAssisted"> & { voice: { durationSec: number } | null; card: IdeaCard | null };
 

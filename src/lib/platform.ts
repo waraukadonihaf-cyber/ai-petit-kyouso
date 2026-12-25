@@ -45,6 +45,9 @@ export function seatsLeft(capacity: number, joined: number): number | null {
   return Math.max(0, capacity - joined);
 }
 
+/** 時刻だけ（例：9:05） */
+export const fmtTime = (d: Date) => new Intl.DateTimeFormat("ja-JP", { timeZone: "Asia/Tokyo", hour: "numeric", minute: "2-digit" }).format(d);
+
 /** 日時を「12/20（土）20:00」の形で */
 export function fmtEventDate(d: Date): string {
   const parts = new Intl.DateTimeFormat("ja-JP", {

@@ -1,6 +1,6 @@
 import type { Event, Salon } from "@prisma/client";
 import { CLIENT_BASE } from "@/lib/clientBase";
-import { pickQuote, type WordMessage } from "@/lib/talkText";
+import type { WordMessage } from "@/lib/talkText";
 import { eventTime, untilLabel, type ClientEvents, type MovedEvent } from "@/lib/events";
 import type { ShownIdea } from "@/lib/ideas";
 import { Icon } from "@/components/Icons";
@@ -8,6 +8,7 @@ import { SalonFace } from "@/components/SalonFace";
 import { TalkLink } from "@/components/TalkLink";
 import { CancelledNotice, MovedNotice, dateParts } from "./EventParts";
 import { HomeRow, IdeaHomeRow } from "./HomeRow";
+import { ReplyCard } from "./ReplyCard";
 
 /** 相談者のホーム。スマホの1画面におさめる。base が /c でないときは、先生が見る見本（送れない） */
 export function HomeView({
@@ -41,7 +42,7 @@ export function HomeView({
   const replied = unread.length > 0;
   // いちばん上の大きな文字は、相談がいまどうなっているか
   const now = replied
-    ? { title: "返事が届きました", note: pickQuote(unread) }
+    ? { title: `${salon.supporterName}から\n返事が届きました`, note: "" }
     : pending
       ? { title: `${salon.supporterName}に届きました`, note: usual ? `いつもは、${usual}くらいで返しています` : "お返事をお待ちください" }
       : { title: "いつでも相談してください", note: "" };
@@ -54,11 +55,12 @@ export function HomeView({
       <div aria-hidden className="bg-mesh absolute inset-x-0 top-0 -z-10 h-[30rem] [mask-image:linear-gradient(#000_60%,transparent)]" />
       <div className="flex items-center justify-between gap-3 text-[15px] font-medium">
         <span>{me.name}さん</span>
-        <SalonFace salon={salon} className="h-11 w-11 rounded-full ring-2 ring-white/80" />
+        {/* 返事が届いたときは、すぐ下に大きく顔が出る */}
+        {!replied && <SalonFace salon={salon} className="h-11 w-11 rounded-full ring-2 ring-white/80" />}
       </div>
       <section className="pb-5 pt-8">
-        <h1 className="phrase headline text-[2.2rem] leading-[1.32]">{now.title}</h1>
-        {now.note && <p className={`phrase mt-3 break-words leading-relaxed ${replied ? "text-[17px]" : "text-[15px]"}`}>{now.note}</p>}
+        <h1 className="phrase headline whitespace-pre-line text-[2.2rem] leading-[1.32]">{now.title}</h1>
+        {now.note && <p className="phrase mt-3 break-words text-[15px] leading-relaxed">{now.note}</p>}
       </section>
       {moved.map((m) => (
         <MovedNotice key={m.event.id} event={m.event} from={m.from} base={base} />
@@ -66,7 +68,7 @@ export function HomeView({
       {cancelled.map((e) => (
         <CancelledNotice key={e.id} event={e} supporterName={salon.supporterName} />
       ))}
-      <TalkLink href={`${base}/chat`} label={replied ? "返事を読む" : undefined} />
+      {replied ? <ReplyCard href={`${base}/chat`} salon={salon} unread={unread} /> : <TalkLink href={`${base}/chat`} />}
       {(next || askDiagnosis || idea) && (
         <div className="card divide-y divide-gray-100 px-5 py-1.5">
           {next && (
