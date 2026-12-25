@@ -25,10 +25,13 @@ export default async function SupporterEvents({ searchParams }: PageProps<"/s/ev
 
 
   if (sp.new === "1") {
-    const [people, place] = await Promise.all([
-      prisma.user.findMany({ where: { salonId: me.salonId, role: "CLIENT" }, select: { id: true, name: true }, orderBy: { createdAt: "asc" } }),
+    const [clients, place] = await Promise.all([
+      prisma.user.findMany({ where: { salonId: me.salonId, role: "CLIENT" }, select: { id: true, name: true, createdAt: true, messages: { select: { createdAt: true }, orderBy: { createdAt: "desc" }, take: 1 } } }),
       lastSessionPlace(me.salonId),
     ]);
+    // 最近やりとりした人を上に
+    const last = (c: (typeof clients)[number]) => (c.messages[0]?.createdAt ?? c.createdAt).getTime();
+    const people = clients.sort((a, b) => last(b) - last(a)).map(({ id, name }) => ({ id, name }));
     return (
       <div className="max-w-xl space-y-4">
         <h1>
