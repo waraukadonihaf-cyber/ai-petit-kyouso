@@ -74,9 +74,9 @@ export function HomeView({
         <div className="card flex items-center gap-4 px-5 py-4">
           <SalonFace salon={salon} className="h-12 w-12 shrink-0 rounded-full" />
           <p>
-            <span className="block text-[15px] font-medium">相談が届いています</span>
+            <span className="block text-[15px] font-medium">{salon.supporterName}に届きました</span>
             <span className="phrase mt-0.5 block text-[13px] leading-relaxed text-gray-700">
-              {usual ? `いつもは、${usual}くらいで返しています` : `${salon.supporterName}が確認しています`}
+              {usual ? `いつもは、${usual}くらいで返しています` : "お返事をお待ちください"}
             </span>
           </p>
         </div>

@@ -13,14 +13,12 @@ const BANDS: [number, string][] = [
   [6, "6時間"],
   [12, "半日"],
   [24, "1日"],
-  [48, "2日"],
-  [72, "3日"],
 ];
 
 /**
  * 相談者に見せる、いつもの早さ（例：半日）。5件のうち4件が、この時間までに返っている。
  * 真ん中の値だと、半分の人は目安より長く待つことになるため。
- * まだ返していない相談も、いままで待った時間で数える。少ないときと、3日より長いときは null
+ * まだ返していない相談も、いままで待った時間で数える。少ないときと、1日より長いときは null（遅い目安は、かえって不安にさせる）
  */
 export function usualSpeed(asked: Asked[], at: number): { label: string; ms: number } | null {
   if (asked.filter((a) => a.resolvedAt).length < ENOUGH) return null;
