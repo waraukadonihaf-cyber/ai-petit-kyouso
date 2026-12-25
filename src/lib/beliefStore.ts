@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { splitBelief } from "./beliefText";
+import { splitBelief, type BeliefText } from "./beliefText";
 import { prisma } from "./db";
 import { OWN_SCENE_MAX, sceneOf } from "./replyStyle";
 
@@ -50,6 +50,15 @@ export async function storeBelief(salonId: string, input: BeliefSave): Promise<b
     await prisma.$executeRaw`UPDATE "HoldItem" SET "beliefsUsed" = array_replace("beliefsUsed", ${old.title}, ${data.title}) WHERE "salonId" = ${salonId} AND ${old.title} = ANY("beliefsUsed")`;
   }
   return true;
+}
+
+const Picked = z.array(z.object({ title: z.string().trim().min(1).max(100), summary: z.string().trim().max(300), body: z.string().trim().max(2000) })).min(1).max(8);
+
+/** 資料から見つけて先生が選んだものを、まとめて足す。倉庫の資料（ideaId）なら、教えた印と分類も付ける */
+export async function teachPicked(salonId: string, picked: BeliefText[], ideaId = "") {
+  const rows = Picked.parse(picked.map((b) => ({ title: b.title.slice(0, 100), summary: b.summary.slice(0, 300), body: b.body.slice(0, 2000) })));
+  const idea = ideaId ? await prisma.idea.findFirst({ where: { id: ideaId, salonId }, select: { id: true, categoryId: true } }) : null;
+  await prisma.belief.createMany({ data: rows.map((r) => ({ ...r, salonId, sourceIdeaId: idea?.id, categoryId: idea?.categoryId })) });
 }
 
 /** 話し方や返し方が変わったら、作ってある例は古くなるので消す（先生のお手本は残す） */

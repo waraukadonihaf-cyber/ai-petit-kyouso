@@ -162,7 +162,10 @@ model Belief {
   exampleModel Boolean       @default(false) // 先生が直した・認めた例。分身がお手本にする
   createdAt    DateTime      @default(now())
 
-  ideas Idea[]
+  sourceIdeaId String? // 倉庫（先生の考え方）のどの資料から教えたか
+  sourceIdea   Idea?   @relation("TaughtFrom", fields: [sourceIdeaId], references: [id], onDelete: SetNull)
+
+  ideas Idea[] @relation("WrittenFrom")
 }
 
 // 場面ごとの返し方（つらい気持ちを話されたとき、あいさつなど）。行がない場面は、分身にまかせる
@@ -199,7 +202,7 @@ model Idea {
   thumbFileId String        @default("") // サムネイルに使う画像（IdeaFile）
   topic       String        @default("") // どのヒントから書いたか
   beliefId    String? // もとにした分身用の考え方
-  belief      Belief?       @relation(fields: [beliefId], references: [id], onDelete: SetNull)
+  belief      Belief?       @relation("WrittenFrom", fields: [beliefId], references: [id], onDelete: SetNull)
   categoryId  String?
   category    IdeaCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
   createdAt   DateTime      @default(now())
@@ -208,6 +211,7 @@ model Idea {
   files    IdeaFile[]
   views    IdeaView[]
   messages Message[]
+  taught   Belief[]   @relation("TaughtFrom")
 
   @@index([salonId, publishedAt])
 }

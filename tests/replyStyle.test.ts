@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { draftScore } from "@/lib/draftScore";
+import { asIsRate, draftScore } from "@/lib/draftScore";
 import { SCENES, TONES, callName, chatSample, known, sceneRules, sceneSummary, styleRules, styleSample } from "@/lib/replyStyle";
 
 const none = { tone: "", replyLength: "", emoji: "", howToCall: "" };
@@ -41,6 +41,7 @@ describe("話し方", () => {
 });
 
 it("下書きの成績を数える。L4は重さごとの表に入れない", () => {
+  expect([asIsRate({ total: 9, asIs: 9 }), asIsRate({ total: 100, asIs: 72 })]).toEqual([null, 72]);
   const s = draftScore([
     { choice: "SEND_AS_IS", level: 0 },
     { choice: "EDIT_SEND", level: 0 },

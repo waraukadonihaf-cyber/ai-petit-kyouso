@@ -173,7 +173,7 @@ export default async function QueuePage({ searchParams }: PageProps<"/s/queue">)
                 </summary>
                 <div className="mt-2 space-y-1 rounded-lg bg-gray-50 p-3">
                   <p>使った考え方：{selected.beliefsUsed.length ? selected.beliefsUsed.join("、") : "なし（登録がない話題）"}</p>
-                  <p>話題：{selected.topic}</p>
+                  {selected.topic && <p>話題：{selected.topic}</p>}
                   <p>行動の重さ：{levelLabel[selected.level]}</p>
                   <p>根拠：{selected.rationale}</p>
                   {salon.phase1HoldAll && selected.aiReason === "NONE" && (
