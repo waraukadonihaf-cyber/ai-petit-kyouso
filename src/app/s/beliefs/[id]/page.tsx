@@ -26,7 +26,7 @@ export default async function UsedPage({ params }: PageProps<"/s/beliefs/[id]">)
   ]);
   return (
     <div className="max-w-xl space-y-5">
-      <BackHead href="/s/beliefs" title="使われた返事" />
+      <BackHead href="/s/beliefs/list" title="使われた返事" />
       <div>
         <p className="phrase break-words text-[22px] font-bold leading-snug">{belief.title}</p>
         <p className="mt-1.5 text-sm text-gray-600">

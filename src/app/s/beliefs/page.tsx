@@ -1,171 +1,140 @@
 import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { requireSalonUser } from "@/lib/auth";
-import { salonCategories } from "@/lib/beliefStore";
-import { beliefFull, splitWords } from "@/lib/beliefText";
-import { asIsRate, draftScore } from "@/lib/draftScore";
-import { beliefUsage, topicsToTeach } from "@/lib/ideaHintData";
-import { EMOJIS, LENGTHS, TONES, callName, optionLabel } from "@/lib/replyStyle";
+import { draftScore } from "@/lib/draftScore";
+import { NEED, growth, timeParts, type Growth } from "@/lib/growth";
 import { daysAgo } from "@/lib/time";
-import { serverTranscription } from "@/lib/transcribe";
-import { teachableIdeas } from "@/lib/teachIdea";
-import { Icon, type IconName } from "@/components/Icons";
 import { Row, RowList, RowMark } from "@/components/RowList";
-import { BeliefBoard } from "./BeliefBoard";
 
-const SAVED: Record<string, string> = {
-  taught: "保存しました。次の相談から使います。",
-  style: "話し方を保存しました。",
-};
+const DOTS_MAX = 60;
+const STEPS = [
+  ["相談が届くと、分身が下書きを作る", ""],
+  ["先生は、見て直して送る", "送るのは、いつも先生です"],
+  ["返事が早くなった分、支える人をふやせる", "何人ふえたかは、ここに出ます"],
+];
 
-export default async function BeliefsPage({ searchParams }: PageProps<"/s/beliefs">) {
+export default async function BunshinPage() {
   const me = await requireSalonUser("SUPPORTER");
-  const { saved } = await searchParams;
-  const [salon, beliefs, categories, usage, topics, logs, oldLogs, scenes, stored] = await Promise.all([
-    prisma.salon.findUniqueOrThrow({ where: { id: me.salonId } }),
-    prisma.belief.findMany({ where: { salonId: me.salonId }, orderBy: { createdAt: "asc" } }),
-    salonCategories(me.salonId),
-    beliefUsage(me.salonId),
-    topicsToTeach(me.salonId),
-    prisma.approvalLog.findMany({ where: { salonId: me.salonId, originalDraft: { not: "" }, createdAt: { gte: daysAgo(30) } }, select: { choice: true, level: true } }),
-    prisma.approvalLog.findMany({ where: { salonId: me.salonId, originalDraft: { not: "" }, createdAt: { gte: daysAgo(60), lt: daysAgo(30) } }, select: { choice: true, level: true } }),
-    prisma.replyScene.count({ where: { salonId: me.salonId } }),
-    teachableIdeas(me.salonId),
+  const { salonId } = me;
+  const replied = { salonId, sender: "SUPPORTER" as const };
+  const [ever, people, month, ownPast] = await Promise.all([
+    prisma.message.findFirst({ where: replied, select: { id: true } }),
+    prisma.message.groupBy({ by: ["clientId"], where: { ...replied, createdAt: { gte: daysAgo(30) } } }),
+    prisma.approvalLog.findMany({ where: { salonId, createdAt: { gte: daysAgo(30) } }, select: { choice: true, durationSec: true, level: true, originalDraft: true } }),
+    prisma.approvalLog.findMany({ where: { salonId, choice: "OWN", durationSec: { not: null } }, orderBy: { createdAt: "desc" }, take: 100, select: { choice: true, durationSec: true } }),
   ]);
-  const count = beliefs.filter((b) => b.active).length;
-  const score = draftScore(logs);
-  const rate = asIsRate(score);
-  const before = asIsRate(draftScore(oldLogs));
-  const asked = topics.reduce((n, t) => n + t.count, 0);
-  const untaught = stored.filter((i) => !i.taught).length;
-  const ways: { href: string; icon: IconName; title: string; note: string; n: string }[] = [
-    ...(asked ? [{ href: "#topics", icon: "chat" as const, title: "答えられなかった相談に答える", note: topics.slice(0, 2).map((t) => `${t.topic} ${t.count}件`).join("、"), n: `${asked}件` }] : []),
-    ...(score.edited ? [{ href: "/s/beliefs/score#fixes", icon: "check" as const, title: "直した返事を、考え方に足す", note: "この30日に、先生が直して送った返事", n: `${score.edited}件` }] : []),
-    ...(untaught ? [{ href: "/s/beliefs/store", icon: "book" as const, title: "倉庫の資料から教える", note: "「先生の考え方」の資料や文章を使う", n: `${untaught}つ` }] : []),
-  ];
-  const message = typeof saved === "string" ? SAVED[saved] : undefined;
-  const words = splitWords(salon.wordsUse);
-  const style = [
-    ["口調", optionLabel(TONES, salon.tone)],
-    ["長さ", optionLabel(LENGTHS, salon.replyLength)],
-    ["絵文字", optionLabel(EMOJIS, salon.emoji)],
-    ["呼び方", callName(salon.howToCall, "さくら")],
-  ];
+  const g = growth(people.length, month, ownPast);
+  const score = draftScore(month.filter((l) => l.originalDraft));
 
   return (
-    <div className="space-y-6">
-      <section className="bg-sky-glow -mx-4 -mt-4 px-5 pb-6 pt-6 text-white md:mx-0 md:mt-0 md:rounded-2xl md:px-8">
+    <div className="space-y-7">
+      <section className="bg-sky-glow -mx-4 -mt-4 px-5 pb-7 pt-6 text-white md:mx-0 md:mt-0 md:rounded-2xl md:px-8">
         <h1 className="font-bold">
           分身<span className="ml-2 text-xs font-normal">相談者には見えません</span>
         </h1>
-        {score.total === 0 ? (
-          <p className="phrase mt-4 text-[1.5rem] font-bold leading-snug md:text-[1.65rem]">
-            {count ? `分身は、いまこの${count}つの考え方で返事を書いています。` : "先生の考え方を書くと、分身がそれをもとに返事を書きます。"}
-          </p>
-        ) : (
+        {ever ? (
           <>
-            <p className="phrase mt-5 text-sm font-bold">分身の下書きを、先生が直さずに送れた{rate === null ? "数" : "割合"}</p>
-            <p className="mt-1 text-[5rem] font-bold leading-none tracking-tighter tabular-nums">
-              {rate ?? score.asIs}
-              <span className="ml-2 text-2xl tracking-normal">{rate === null ? `件（${score.total}件中）` : "%"}</span>
+            <p className="mt-5 text-sm font-bold">この30日に支えた人</p>
+            <p className="mt-1 text-[5.5rem] font-bold leading-none tracking-tighter tabular-nums">
+              {g.people}
+              <span className="ml-2 text-3xl tracking-normal">人</span>
             </p>
-            <p className="phrase mt-3 text-sm">
-              {rate === null ? "この30日の返事です。10件をこえると、割合で出ます。" : `この30日で、${score.total}件中${score.asIs}件${before === null ? "" : `（その前の30日は${before}%）`}`}
-            </p>
-            <Link href="/s/beliefs/score" className="mt-1 inline-flex min-h-11 items-center text-sm font-bold underline underline-offset-4">
-              くわしい成績を見る
-            </Link>
+            <Grown g={g} />
           </>
+        ) : (
+          <p className="phrase mt-6 text-[1.75rem] font-bold leading-snug">返事の下書きを分身が作ります。空いた時間で、次の人を支えられます。</p>
         )}
       </section>
-      {message && (
-        <p role="status" className="rounded-lg bg-brand-50 p-3 text-sm text-brand-900">
-          {message}
-        </p>
-      )}
-      {ways.length > 0 && (
-        <section>
-          <h2 className="mb-2 text-lg font-bold">精度を上げるには</h2>
-          <RowList>
-            {ways.map((w) => (
-              <Row
-                key={w.href}
-                href={w.href}
-                mark={<RowMark icon={w.icon} />}
-                title={<span className="phrase">{w.title}</span>}
-                note={w.note}
-                end={
-                  <span className="flex shrink-0 items-center gap-2 font-bold text-brand-700">
-                    {w.n}
-                    <Icon name="next" className="h-4 w-4 text-gray-400" />
-                  </span>
-                }
-              />
-            ))}
-          </RowList>
-        </section>
-      )}
-      <h2 className="text-lg font-bold">分身が使う考え方{count > 0 && ` ${count}`}</h2>
-      <BeliefBoard
-        beliefs={beliefs.map((b) => ({
-          id: b.id,
-          title: b.title,
-          text: beliefFull(b),
-          categoryId: b.categoryId,
-          autonomy: b.autonomy,
-          active: b.active,
-          used: usage.get(b.title) ?? 0,
-          example: b.exampleReply ? { ask: b.exampleAsk, reply: b.exampleReply } : null,
-          exampleModel: b.exampleModel,
-        }))}
-        categories={categories}
-        topics={topics}
-        phase1={salon.phase1HoldAll}
-        serverTranscription={serverTranscription()}
-      >
-        <section>
-          <div className="flex items-center justify-between">
-            <h2 className="text-lg font-bold">話し方</h2>
-            <Link href="/s/beliefs/style" className="inline-flex min-h-11 items-center pl-3 text-sm font-bold text-brand-700">
-              直す
-            </Link>
-          </div>
-          <dl className="grid grid-cols-2 gap-3 rounded-xl border border-gray-200 p-4 sm:grid-cols-4">
-            {style.map(([k, v]) => (
-              <div key={k} className="min-w-0">
-                <dt className="text-xs text-gray-600">{k}</dt>
-                <dd className="mt-0.5 break-words text-[15px] font-bold">{v}</dd>
+
+      {!ever && (
+        <ol className="space-y-5">
+          {STEPS.map(([title, note], i) => (
+            <li key={title} className="flex gap-3.5">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-100 font-bold text-brand-800">{i + 1}</span>
+              <div className="pt-1">
+                <p className="phrase font-bold leading-snug">{title}</p>
+                {note && <p className="phrase mt-1 text-sm text-gray-600">{note}</p>}
               </div>
-            ))}
-            {words.length > 0 && (
-              <div className="col-span-full">
-                <dt className="mb-1.5 text-xs text-gray-600">よく使う言葉</dt>
-                <dd className="flex flex-wrap gap-2 text-sm font-bold text-brand-800">
-                  {words.map((w) => (
-                    <span key={w} className="max-w-full break-words rounded-2xl bg-brand-100 px-3 py-1.5">
-                      {w}
-                    </span>
-                  ))}
-                </dd>
-              </div>
-            )}
+            </li>
+          ))}
+        </ol>
+      )}
+
+      {g.compare && (
+        <section>
+          <h2 className="mb-3 text-lg font-bold">1つの返事にかかる時間</h2>
+          <dl className="grid grid-cols-2 divide-x divide-gray-200 border-y border-gray-200 py-4">
+            <Time label="自分で書く" sec={g.compare.ownSec} />
+            <Time label="分身の下書きから" sec={g.compare.draftSec} main />
           </dl>
-          <div className="mt-3">
-            <RowList>
-              <Row href="/s/beliefs/style#scenes" mark={<RowMark icon="chat" />} title="こんなとき、どう返す？" note={scenes ? `${scenes}つの場面を決めています` : "つらい気持ち、あいさつ、お礼など"} />
-              <Row href="/s/beliefs/rules" mark={<RowMark icon="shield" />} title="分身が答えないこと" note="身の危険、病気や薬、離婚などの法律" />
-            </RowList>
-          </div>
+          <p className="phrase mt-2 text-xs leading-relaxed text-gray-600">
+            相談を開いてから送るまでの時間です。
+            {g.compare.alone !== null && "「ひとりで全部書いていたら」は、この時間から出した目安です。"}
+          </p>
         </section>
-        <section>
-          <h2 className="mb-2 text-sm font-bold text-gray-600">書くのが大変なとき（使わなくても大丈夫）</h2>
-          <RowList>
-            <Row href="/s/beliefs/teach" mark={<RowMark icon="mic" />} title="話して書く" />
-            <Row href="/s/beliefs/file" mark={<RowMark icon="file" />} title="手持ちの資料から書く" />
-            <Row href="/s/beliefs/try" mark={<RowMark icon="chat" />} title="分身に、試しに相談してみる" />
-          </RowList>
-        </section>
-      </BeliefBoard>
+      )}
+
+      <Link href="/s/invites" className="btn-primary h-13 w-full text-base md:w-80">
+        {ever ? "相談者を招待する" : "最初の相談者を招待する"}
+      </Link>
+
+      <RowList>
+        <Row href="/s/beliefs/inside" mark={<RowMark icon="people" />} title="分身の中身" note="人格と考え方" />
+        {score.total > 0 && <Row href="/s/beliefs/score" mark={<RowMark icon="check" />} title={`下書きのまま送れた返事　${score.asIs}件`} note={`この30日の${score.total}件のうち`} />}
+        <Row href="/s/beliefs/try" mark={<RowMark icon="chat" />} title="分身に、試しに相談してみる" />
+      </RowList>
+    </div>
+  );
+}
+
+/** 数字がそろったら、ひとりのときとくらべる。そろうまでは、あと何件かを出す */
+function Grown({ g }: { g: Growth }) {
+  if (!g.compare) {
+    const left = [g.ownLeft && `自分で書いた返事があと${g.ownLeft}件`, g.draftLeft && `分身の下書きからの返事があと${g.draftLeft}件`].filter(Boolean);
+    return (
+      <div className="mt-5 max-w-md">
+        <p className="phrase text-sm leading-relaxed">{left.join("、")}たまると、分身で何人ふえたかが出ます</p>
+        <div aria-hidden className="mt-2.5 h-2.5 overflow-hidden rounded-full bg-white/30">
+          <div className="h-full rounded-full bg-white" style={{ width: `${((2 * NEED - g.ownLeft - g.draftLeft) / (2 * NEED)) * 100}%` }} />
+        </div>
+      </div>
+    );
+  }
+  if (g.compare.alone === null) return null;
+  const dots = g.people <= DOTS_MAX;
+  return (
+    <div className="mt-6 max-w-md space-y-4">
+      <div>
+        <p className="text-sm">ひとりで全部書いていたら {g.compare.alone}人</p>
+        {dots && <Dots n={g.compare.alone} color="bg-white/45" />}
+      </div>
+      <div>
+        <p className="text-sm font-bold">同じ時間で、分身と {g.people}人</p>
+        {dots && <Dots n={g.people} color="bg-white" />}
+      </div>
+    </div>
+  );
+}
+
+function Dots({ n, color }: { n: number; color: string }) {
+  return (
+    <div aria-hidden className="mt-2 flex flex-wrap gap-1.5">
+      {Array.from({ length: n }, (_, i) => (
+        <span key={i} className={`h-5 w-5 rounded-full ${color}`} />
+      ))}
+    </div>
+  );
+}
+
+function Time({ label, sec, main = false }: { label: string; sec: number; main?: boolean }) {
+  const [n, unit] = timeParts(sec);
+  return (
+    <div className={main ? "pl-5" : ""}>
+      <dt className="text-xs text-gray-600">{label}</dt>
+      <dd className={`mt-1 text-3xl font-bold tabular-nums ${main ? "text-brand-700" : "text-gray-600"}`}>
+        {n}
+        <span className="ml-0.5 text-base">{unit}</span>
+      </dd>
     </div>
   );
 }

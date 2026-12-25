@@ -24,7 +24,7 @@ export default async function TeachPage({ searchParams }: PageProps<"/s/beliefs/
   ]);
   return (
     <div className="max-w-xl space-y-5">
-      <BackHead href="/s/beliefs" title="話して書く" />
+      <BackHead href="/s/beliefs/list" title="話して書く" />
       <div>
         {topic && <p className="break-words text-sm font-bold text-brand-700">{topic}</p>}
         <p className="phrase mt-1.5 text-2xl font-bold leading-snug">{log ? "直した返事で、先生が大事にしたことは何ですか？" : topic ? "こう相談されたら、先生は何と伝えますか？" : "先生が、よく相談者に伝えることは何ですか？"}</p>
