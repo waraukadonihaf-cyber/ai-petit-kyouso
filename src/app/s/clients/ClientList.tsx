@@ -1,13 +1,19 @@
 import Link from "next/link";
-import { GROUPS, TONE, lookOf, statusWords, type Group } from "@/lib/clientBoard";
+import { prisma } from "@/lib/db";
+import { GROUPS, TONE, lookOf, rowWords, type Group } from "@/lib/clientBoard";
 import { listClients, type ListedClient } from "@/lib/clientList";
 import { Icon } from "@/components/Icons";
 import { Row, RowList } from "@/components/RowList";
 import { ToneFace } from "@/components/ToneFace";
 
-/** 相談者の一覧。上の数字を押すと、その状態の人だけになる。selectedId は、PCで右に開いている人 */
+const CHIPS: { key?: Group; label: string }[] = [{ label: "すべて" }, { key: "wait", label: "返事待ち" }, { key: "away", label: "離れそう" }];
+
+/** 相談者の一覧。返事を待っている人がいつも上に出る。上のボタンを押すと、その状態の人だけになる。selectedId は、PCで右に開いている人 */
 export async function ClientList({ salonId, group, q = "", find = false, selectedId }: { salonId: string; group?: Group; q?: string; find?: boolean; selectedId?: string }) {
-  const people = await listClients(salonId, q);
+  const [people, salon] = await Promise.all([
+    listClients(salonId, q),
+    prisma.salon.findUniqueOrThrow({ where: { id: salonId }, select: { phase1HoldAll: true } }),
+  ]);
   const inGroup = (g: Group) => people.filter((p) => lookOf(p.status).group === g);
   const search = q ? `&q=${encodeURIComponent(q)}` : "";
   const shown = GROUPS.filter((g) => (!group || g.key === group) && inGroup(g.key).length > 0);
@@ -35,19 +41,15 @@ export async function ClientList({ salonId, group, q = "", find = false, selecte
           </Link>
         </form>
       )}
-      <div className="grid grid-cols-3 gap-2">
-        {GROUPS.map((g) => (
+      <div className="flex flex-wrap gap-2">
+        {CHIPS.map((c) => (
           <Link
-            key={g.key}
-            href={group === g.key ? `/s/clients${q ? `?q=${encodeURIComponent(q)}` : ""}` : `/s/clients?g=${g.key}${search}`}
-            aria-current={group === g.key ? "true" : undefined}
-            className={`rounded-xl px-3 py-2.5 ${TONE[g.key].panel} ${TONE[g.key].text} ${group === g.key ? "ring-2 ring-current" : ""}`}
+            key={c.label}
+            href={`/s/clients${c.key ? `?g=${c.key}${search}` : q ? `?${search.slice(1)}` : ""}`}
+            aria-current={group === c.key ? "true" : undefined}
+            className={`rounded-full border px-3.5 py-2 text-[13px] font-bold ${group === c.key ? "border-fill bg-fill text-on-fill" : "border-gray-300 bg-white hover:bg-gray-50"}`}
           >
-            <span className="block text-xs font-bold">{g.tile}</span>
-            <span className="text-2xl font-bold leading-tight">
-              {inGroup(g.key).length}
-              <span className="text-sm">人</span>
-            </span>
+            {c.label} {c.key ? inGroup(c.key).length : people.length}
           </Link>
         ))}
       </div>
@@ -59,31 +61,50 @@ export async function ClientList({ salonId, group, q = "", find = false, selecte
           <h2 className="mb-2 font-bold">{g.heading}</h2>
           <RowList>
             {inGroup(g.key).map((p) => (
-              <Person key={p.id} person={p} away={g.key === "away"} selected={p.id === selectedId} />
+              <Person key={p.id} person={p} voice={group === "away"} selected={p.id === selectedId} />
             ))}
           </RowList>
         </section>
       ))}
+      {group !== "away" && inGroup("wait").length > 0 && (
+        <p className="text-xs leading-relaxed text-gray-600">
+          {salon.phase1HoldAll ? "いまは全件を確認する期間です。返事は、すべて先生が確認してから送ります。" : "返事待ちになるのは、分身が判断を保留したものだけです。"}
+        </p>
+      )}
     </div>
   );
 }
 
-function Person({ person: p, away, selected }: { person: ListedClient; away: boolean; selected: boolean }) {
+function Person({ person: p, voice, selected }: { person: ListedClient; voice: boolean; selected: boolean }) {
   const { tone } = lookOf(p.status);
+  const words = <span className={`shrink-0 text-xs font-bold ${TONE[tone].text}`}>{rowWords(p)}</span>;
   return (
     <Row
       href={`/s/clients/${p.id}`}
       selected={selected}
       mark={<ToneFace name={p.name} tone={tone} />}
-      title={`${p.name}さん`}
+      title={
+        <span className="flex items-baseline justify-between gap-2">
+          <span className="min-w-0 break-words">{p.name}さん</span>
+          {!voice && words}
+        </span>
+      }
       note={
         <>
-          <span className={`block truncate text-[13px] font-bold ${TONE[tone].text}`}>{statusWords(p)}</span>
-          {p.concern}
+          {voice && <span className="block">{words}</span>}
+          <span className="flex items-center gap-2 text-[13px]">
+            <span className="min-w-0 flex-1 truncate">{p.last}</span>
+            {p.waitingCount > 1 && (
+              <span className="shrink-0 rounded-full bg-fill px-2 text-xs font-bold leading-5 text-on-fill" aria-label={`${p.waitingCount}通`}>
+                {p.waitingCount}
+              </span>
+            )}
+          </span>
         </>
       }
+      end={voice ? undefined : <></>}
       side={
-        away && (
+        voice && (
           <Link href={`/s/clients/${p.id}?voice=1`} className="btn-soft px-3.5">
             <Icon name="mic" className="h-4 w-4" />
             声を送る
