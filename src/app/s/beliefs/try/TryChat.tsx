@@ -51,7 +51,7 @@ export function TryChat({ phase1, categories, serverTranscription }: { phase1: b
   return (
     <div className="space-y-4">
       {turns.length === 0 && (
-        <p className="phrase rounded-xl bg-brand-50 p-4 text-sm leading-relaxed text-brand-900">相談者のつもりで書いてみてください。いまの考え方と話し方で、分身がどう答えるかを見られます。</p>
+        <p className="phrase rounded-xl bg-brand-50 p-4 text-sm leading-relaxed text-brand-900">相談者のつもりで書いてみてください。いまの考え方と人格で、分身がどう答えるかを見られます。</p>
       )}
       {turns.map((t, i) => (
         <div key={t.id} className="space-y-3">

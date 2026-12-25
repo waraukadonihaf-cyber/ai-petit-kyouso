@@ -10,13 +10,7 @@ beforeAll(() => {
 
 const ctx = (message: string): DraftContext => ({
   supporterName: "はるか先生",
-  howToCall: "〇〇さん",
-  tone: "",
-  replyLength: "",
-  emoji: "",
-  scenes: [],
-  wordsUse: "",
-  wordsAvoid: "",
+  persona: "",
   beliefs: [{ title: "まず自分の土台を整える", summary: "相手を変える前に、自分の立ち位置を決める。", body: "話し合いの前に自分の気持ちを整える", autonomy: 2, category: "", model: null }],
   client: { name: "B", concern: "", goal: "", caution: "", worsenedBefore: false },
   history: [],
