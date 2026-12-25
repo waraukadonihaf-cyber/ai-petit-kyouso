@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { byPerson, lookOf, replyOrder, sortBoard, statusWords, waitShort, waitWords, type BoardPerson } from "@/lib/clientBoard";
+import { byPerson, lookOf, replyOrder, rowWords, sortBoard, statusWords, waitShort, waitWords, type BoardPerson } from "@/lib/clientBoard";
 
 const at = Date.parse("2026-12-24T09:00:00Z"); // 日本時間 18:00
 const HOUR = 60 * 60 * 1000;
@@ -14,8 +14,6 @@ describe("相談者の状態の見せ方", () => {
   });
 
   it("状態のひとこと", () => {
-    expect(statusWords(person({ status: "要注意", waitingSince: ago(2) }), at)).toBe("要注意・2時間待ち");
-    expect(statusWords(person({ status: "返信待ち", waitingSince: ago(8) }), at)).toBe("返事待ち・8時間待ち");
     expect(statusWords(person({ status: "離れそう", lastWroteAt: ago(20 * 24), lastTalkAt: ago(12 * 24) }), at)).toBe("12日やりとりなし");
     expect(statusWords(person({ lastWroteAt: ago(24) }), at)).toBe("きのう話しました");
     expect(statusWords(person({ lastWroteAt: ago(3) }), at)).toBe("3時間前に話しました");
@@ -41,6 +39,14 @@ describe("相談者の状態の見せ方", () => {
     const h = (id: string, reason: "CAUTION" | "DIRECT" | "NEW_BELIEF" | "REVIEW" | "NONE", hours: number) => ({ id, reason, createdAt: ago(hours) });
     const { urgent, rest } = replyOrder([h("a", "NEW_BELIEF", 3), h("b", "NONE", 30), h("c", "DIRECT", 40), h("d", "CAUTION", 1), h("e", "REVIEW", 10)]);
     expect([urgent.map((x) => x.id), rest.map((x) => x.id)]).toEqual([["d", "c"], ["b", "e", "a"]]);
+  });
+
+  it("一覧には、待っている時間か、最後にやりとりした日を出す", () => {
+    expect(rowWords(person({ status: "要注意", waitingSince: ago(2) }), at)).toBe("要注意・2時間待ち");
+    expect(rowWords(person({ status: "返信待ち", waitingSince: ago(8) }), at)).toBe("8時間待ち");
+    expect(rowWords(person({ status: "離れそう", lastTalkAt: ago(12 * 24) }), at)).toBe("12日やりとりなし");
+    expect(rowWords(person({ lastTalkAt: ago(24) }), at)).toBe("きのう");
+    expect(rowWords(person({ status: "新しく入った" }), at)).toBe("新しく入った");
   });
 
   it("同じ人から続けて届いた相談は、急ぎの理由と、いちばん長い待ち時間でまとめる", () => {

@@ -1,8 +1,11 @@
+import type { Sender } from "@prisma/client";
 import { prisma } from "./db";
 import { sortBoard, type BoardPerson } from "./clientBoard";
 import { clientStatus } from "./clientStatus";
 
-export type ListedClient = BoardPerson & { id: string; name: string; concern: string };
+type LastTalk = { clientId: string; sender: Sender; body: string; createdAt: Date };
+/** last は最後のやりとりの書き出し、waitingCount は返事を待っている相談の数 */
+export type ListedClient = BoardPerson & { id: string; name: string; last: string; waitingCount: number };
 
 /** 先生のサロンの相談者を、状態つきで集める */
 export async function listClients(salonId: string, q = ""): Promise<ListedClient[]> {
@@ -14,10 +17,14 @@ export async function listClients(salonId: string, q = ""): Promise<ListedClient
       },
     }),
     prisma.message.groupBy({ by: ["clientId"], where: { salonId, sender: "CLIENT" }, _max: { createdAt: true } }),
-    prisma.message.groupBy({ by: ["clientId"], where: { salonId, sender: { not: "SYSTEM" } }, _max: { createdAt: true } }),
+    // 1人につき最後の1件だけを取る
+    prisma.$queryRaw<LastTalk[]>`
+      SELECT DISTINCT ON ("clientId") "clientId", sender, body, "createdAt"
+      FROM "Message" WHERE "salonId" = ${salonId} AND sender <> 'SYSTEM'
+      ORDER BY "clientId", "createdAt" DESC`,
   ]);
   const lastBy = new Map(wrote.map((m) => [m.clientId, m._max.createdAt]));
-  const talkBy = new Map(talked.map((m) => [m.clientId, m._max.createdAt]));
+  const talkBy = new Map(talked.map((m) => [m.clientId, m]));
   return sortBoard(
     clients.map((c) => {
       const last = lastBy.get(c.id) ?? null;
@@ -25,12 +32,13 @@ export async function listClients(salonId: string, q = ""): Promise<ListedClient
       return {
         id: c.id,
         name: c.name,
-        concern: c.concern,
+        last: lastTalk ? `${lastTalk.sender === "CLIENT" ? "" : lastTalk.sender === "AI" ? "分身：" : "先生："}${[...lastTalk.body].slice(0, 100).join("")}` : "まだ相談はありません",
+        waitingCount: c.holdItems.length,
         createdAt: c.createdAt,
-        status: clientStatus(c, c.holdItems, lastTalk ? { createdAt: lastTalk } : null),
+        status: clientStatus(c, c.holdItems, lastTalk),
         waitingSince: c.holdItems[0]?.createdAt ?? null,
         lastWroteAt: last,
-        lastTalkAt: lastTalk,
+        lastTalkAt: lastTalk?.createdAt ?? null,
       };
     }),
   );

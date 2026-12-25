@@ -72,7 +72,7 @@ export default async function NewsPage() {
               ))}
               {consults.length > 0 && (
                 <Row
-                  href="/s/queue"
+                  href="/s/clients?g=wait"
                   mark={<RowMark icon="chat" />}
                   title={`相談が${consults.length}件あります`}
                   note={names(consults)}

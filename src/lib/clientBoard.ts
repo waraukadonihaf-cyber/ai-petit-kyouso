@@ -5,10 +5,10 @@ import { DAY_MS, agoLabel, daysSince, now } from "./time";
 import { waitLabel } from "./salonStatus";
 
 export type Group = "wait" | "away" | "ok";
-export const GROUPS: { key: Group; tile: string; heading: string }[] = [
-  { key: "wait", tile: "返事待ち", heading: "返事を待っている" },
-  { key: "away", tile: "離れそう", heading: "離れそう" },
-  { key: "ok", tile: "いつも通り", heading: "いつも通り" },
+export const GROUPS: { key: Group; heading: string }[] = [
+  { key: "wait", heading: "返事を待っている" },
+  { key: "away", heading: "離れそう" },
+  { key: "ok", heading: "いつも通り" },
 ];
 
 export type Tone = "caution" | "direct" | "wait" | "away" | "ok";
@@ -45,6 +45,13 @@ export function waitWords(reason: HoldReason, since: Date, at = now()): string {
   return reason === "CAUTION" ? `要注意・${wait}` : reason === "DIRECT" ? `直接話したい・${wait}` : wait;
 }
 
+/** 一覧の、名前の右に出すひとこと。待っている時間か、最後にやりとりした日 */
+export function rowWords(p: BoardPerson, at = now()): string {
+  if (p.waitingSince) return waitWords(p.status === "要注意" ? "CAUTION" : p.status === "直接話したい" ? "DIRECT" : "NONE", p.waitingSince, at);
+  if (p.status === "離れそう") return statusWords(p, at);
+  return p.lastTalkAt ? agoLabel(p.lastTalkAt, at) : "新しく入った";
+}
+
 export type BoardPerson = {
   status: ClientStatus;
   waitingSince: Date | null; // いちばん長く待っている相談の日時
@@ -53,12 +60,8 @@ export type BoardPerson = {
   createdAt: Date;
 };
 
-/** 名前の下に出す、いまの状態のひとこと */
+/** チャットの名前の下に出す、いまの状態のひとこと。返事を待っている人には waitWords を使う */
 export function statusWords(p: BoardPerson, at = now()): string {
-  if (p.waitingSince) {
-    const label = p.status === "返信待ち" ? "返事待ち" : p.status;
-    return `${label}・${waitShort(at - p.waitingSince.getTime())}待ち`;
-  }
   if (p.status === "離れそう") return `${daysSince(p.lastTalkAt ?? p.createdAt, at)}日やりとりなし`;
   if (!p.lastWroteAt) return "まだ相談はありません";
   const ago = agoLabel(p.lastWroteAt, at);
@@ -66,13 +69,13 @@ export function statusWords(p: BoardPerson, at = now()): string {
   return p.status === "新しく入った" ? `新しく入った人・${talked}` : talked;
 }
 
-/** 一覧の並び。急ぎの状態が先、同じ状態なら、待っている人は長い順、ほかは最近話した順 */
+/** 一覧の並び。急ぎの状態が先、同じ状態なら、待っている人は長い順、ほかは最近やりとりした順 */
 export function sortBoard<T extends BoardPerson>(people: T[]): T[] {
   return [...people].sort((a, b) => {
     const tone = TONES.indexOf(LOOK[a.status].tone) - TONES.indexOf(LOOK[b.status].tone);
     if (tone) return tone;
     if (a.waitingSince && b.waitingSince) return a.waitingSince.getTime() - b.waitingSince.getTime();
-    return (b.lastWroteAt?.getTime() ?? 0) - (a.lastWroteAt?.getTime() ?? 0);
+    return (b.lastTalkAt?.getTime() ?? 0) - (a.lastTalkAt?.getTime() ?? 0);
   });
 }
 

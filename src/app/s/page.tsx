@@ -148,7 +148,7 @@ export default async function SupporterHome() {
               ))}
               {others.length > 0 && (
                 <Row
-                  href="/s/queue"
+                  href="/s/clients?g=wait"
                   mark={<RowMark icon="chat" />}
                   title={`相談に返す　${new Set(others.map((h) => h.clientId)).size}人`}
                   note={`いちばん長い人で、${waitShort(longest)}待っています`}
