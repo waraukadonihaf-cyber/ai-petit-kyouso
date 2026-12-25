@@ -13,7 +13,7 @@ export default function StartPage() {
     <div className="space-y-4">
       <div>
         <h1 className="headline text-3xl">かんたん悩み診断</h1>
-        <p className="mt-1 text-sm text-gray-600">5つの質問に答えると、最初の相談がスムーズになります。答えを見るのは、先生と、返事を手伝うAIだけです。</p>
+        <p className="mt-1 text-sm text-gray-600">5つの質問に答えると、あなたのことが、先生に伝わりやすくなります。答えを見るのは、先生と、返事を手伝うAIだけです。</p>
       </div>
       <form action={saveDiagnosis} className="space-y-4">
         {QUESTIONS.map((q, i) => (

@@ -50,7 +50,8 @@ export function Composer({
   const [ideaId, setIdeaId] = useState("");
   const [choosing, setChoosing] = useState(false);
   const [helping, setHelping] = useState(false);
-  const [confirming, setConfirming] = useState(false);
+  // 確認を開いたときに出ていた相談。確認の後ろで届いたものは、まだ読んでいないので閉じない
+  const [confirming, setConfirming] = useState<string[] | null>(null);
   const [note, setNote] = useState("");
   const [keepInvite, setKeepInvite] = useState(false);
   const [voice, setVoice] = useState(startWithVoice);
@@ -83,7 +84,7 @@ export function Composer({
     setIdeaId("");
     setNote("");
     setKeepInvite(false);
-    setConfirming(false);
+    setConfirming(null);
     setVoice(false);
     setHints([]);
     setSent(true);
@@ -92,7 +93,7 @@ export function Composer({
   function send() {
     setError("");
     startSending(async () => {
-      const r = await sendChat({ clientId, holdIds, text, from: source.from, replyDraftId: source.replyDraftId, note, openedAt, ideaId, keepInvite }).catch(() => ({ error: "通信できませんでした。もう一度お試しください。" }));
+      const r = await sendChat({ clientId, holdIds: confirming ?? holdIds, text, from: source.from, replyDraftId: source.replyDraftId, note, openedAt, ideaId, keepInvite }).catch(() => ({ error: "通信できませんでした。もう一度お試しください。" }));
       if (r.error) setError(r.error);
       else finish();
     });
@@ -144,7 +145,7 @@ export function Composer({
           </button>
         )}
         {written ? (
-          <button type="button" className="btn-primary h-11 px-4" disabled={sending} onClick={() => (source.from === "own" ? send() : setConfirming(true))}>
+          <button type="button" className="btn-primary h-11 px-4" disabled={sending} onClick={() => (source.from === "own" ? send() : setConfirming(holdIds))}>
             {sending ? "送信中" : "送る"}
           </button>
         ) : (
@@ -158,7 +159,6 @@ export function Composer({
         <Helper
           clientId={clientId}
           name={name}
-          extra={holdIds.length === 0}
           ready={ready}
           drafting={drafting}
           typed={source.from === "own" ? text.trim() : ""}
@@ -174,7 +174,7 @@ export function Composer({
       )}
 
       {confirming && (
-        <SidePanel label="送る前の確認" onClose={() => setConfirming(false)}>
+        <SidePanel label="送る前の確認" onClose={() => setConfirming(null)}>
           <h2 className="pr-10 text-xl font-bold">{name}さんに送りますか？</h2>
           <p className="whitespace-pre-wrap break-words rounded-2xl bg-brand-100 px-4 py-3 text-[15px] leading-loose">{text.trim()}</p>
           {ideaId && <p className="text-sm text-gray-600">教材「{ideas.find((i) => i.id === ideaId)?.title}」を添えて送ります。</p>}
@@ -192,7 +192,7 @@ export function Composer({
             <button type="button" className="btn-primary h-13 w-full text-base" disabled={sending} onClick={send}>
               {sending ? "送信中…" : "送る"}
             </button>
-            <button type="button" className="btn-secondary h-11 w-full" disabled={sending} onClick={() => setConfirming(false)}>
+            <button type="button" className="btn-secondary h-11 w-full" disabled={sending} onClick={() => setConfirming(null)}>
               もどって直す
             </button>
           </div>
