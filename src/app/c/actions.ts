@@ -6,7 +6,6 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { hashToken, requireSalonUser, startSession } from "@/lib/auth";
 import { draftReply, receiveMessage } from "@/lib/consult";
-import { DIAGNOSIS_LABELS } from "@/lib/diagnosis";
 import { recordView } from "@/lib/ideaStore";
 import { clientTalks, summarizeTalks, talkSummaries } from "@/lib/talks";
 import { markSeenUpTo } from "@/lib/chatMessages";
@@ -44,10 +43,19 @@ export async function acceptInvite(_prev: RegisterState, fd: FormData): Promise<
   redirect("/account?done=first");
 }
 
+const QUESTIONS = ["q1", "q2", "q3", "q4", "q5"] as const;
+
 export async function saveDiagnosis(fd: FormData) {
   const me = await requireSalonUser("CLIENT");
+  const labels: Record<string, string> = {
+    q1: "いちばんの悩み",
+    q2: "いつごろから",
+    q3: "相手との会話",
+    q4: "いまの気持ち",
+    q5: "どうなりたいか",
+  };
   const answers: Record<string, string> = {};
-  DIAGNOSIS_LABELS.forEach((label, i) => (answers[label] = String(fd.get(`q${i + 1}`) ?? "").trim().slice(0, 300)));
+  for (const q of QUESTIONS) answers[labels[q]] = String(fd.get(q) ?? "").trim().slice(0, 300);
   await prisma.user.update({
     where: { id: me.id },
     data: {

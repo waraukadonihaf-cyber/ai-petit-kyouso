@@ -3,19 +3,18 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { Icon } from "@/components/Icons";
-import { NEW_REPLY_ID } from "./NewReplyLine";
+import { CHAT_HEAD_ID, NEW_REPLY_ID } from "./chatIds";
 
 const page = () => document.documentElement;
 const fromBottom = () => page().scrollHeight - window.innerHeight - window.scrollY;
-/** 上に止まっている見出しの分、少し手前で止める */
-const HEAD_PX = 180;
-
 const jump = (top: number) => window.scrollTo({ top, behavior: "instant" });
 
 /** 開いたとき。新しい返事があればその書き出しへ、なければいちばん下へ */
 function jumpToNewest() {
   const line = document.getElementById(NEW_REPLY_ID);
-  jump(line ? line.getBoundingClientRect().top + window.scrollY - HEAD_PX : page().scrollHeight);
+  // 上に止まっている見出しに、かくれない所で止める
+  const head = document.getElementById(CHAT_HEAD_ID)?.getBoundingClientRect().height ?? 0;
+  jump(line ? line.getBoundingClientRect().top + window.scrollY - head - 24 : page().scrollHeight);
 }
 
 /**
