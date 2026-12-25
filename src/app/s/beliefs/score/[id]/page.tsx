@@ -29,7 +29,7 @@ export default async function FixPage({ params }: PageProps<"/s/beliefs/score/[i
         <p className={`${box} bg-brand-50`}>{log.sentText}</p>
       </section>
       <p className="phrase text-sm leading-relaxed text-gray-700">
-        分身は、{name}への返事を書くとき、先生が最近直した5件をお手本にします。ほかの相談者への返事には使いません。どの返事にもいかしたいときは、考え方に書き足してください。
+        分身は、{name}への返事を書くとき、先生が最近直した返事と、自分で書いた返事を、合わせて5件までお手本にします。ほかの相談者への返事には使いません。どの返事にもいかしたいときは、考え方に書き足してください。
       </p>
       <Link href={`/s/beliefs/teach?log=${log.id}`} className="btn-secondary h-13 w-full text-base">
         この直しを、考え方に書き足す

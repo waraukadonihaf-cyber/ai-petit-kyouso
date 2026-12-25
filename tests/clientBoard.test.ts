@@ -4,7 +4,7 @@ import { lookOf, replyOrder, sortBoard, statusWords, waitShort, waitWords, type 
 const at = Date.parse("2026-12-24T09:00:00Z"); // 日本時間 18:00
 const HOUR = 60 * 60 * 1000;
 const ago = (h: number) => new Date(at - h * HOUR);
-const person = (over: Partial<BoardPerson>): BoardPerson => ({ status: "いつも通り", waitingSince: null, lastWroteAt: null, createdAt: ago(900), ...over });
+const person = (over: Partial<BoardPerson>): BoardPerson => ({ status: "いつも通り", waitingSince: null, lastWroteAt: null, lastTalkAt: null, createdAt: ago(900), ...over });
 
 describe("相談者の状態の見せ方", () => {
   it("待っている時間は短く言う", () => {
@@ -16,7 +16,7 @@ describe("相談者の状態の見せ方", () => {
   it("状態のひとこと", () => {
     expect(statusWords(person({ status: "要注意", waitingSince: ago(2) }), at)).toBe("要注意・2時間待ち");
     expect(statusWords(person({ status: "返信待ち", waitingSince: ago(8) }), at)).toBe("返事待ち・8時間待ち");
-    expect(statusWords(person({ status: "離れそう", lastWroteAt: ago(12 * 24) }), at)).toBe("12日やりとりなし");
+    expect(statusWords(person({ status: "離れそう", lastWroteAt: ago(20 * 24), lastTalkAt: ago(12 * 24) }), at)).toBe("12日やりとりなし");
     expect(statusWords(person({ lastWroteAt: ago(24) }), at)).toBe("きのう話しました");
     expect(statusWords(person({ lastWroteAt: ago(3) }), at)).toBe("3時間前に話しました");
     expect(statusWords(person({ status: "新しく入った" }), at)).toBe("まだ相談はありません");

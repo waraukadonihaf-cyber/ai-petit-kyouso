@@ -7,6 +7,7 @@ import { prisma } from "@/lib/db";
 import { hashToken, requireSalonUser, startSession } from "@/lib/auth";
 import { draftReply, receiveMessage } from "@/lib/consult";
 import { recordView } from "@/lib/ideaStore";
+import { clientTalks, summarizeTalks, talkSummaries } from "@/lib/talks";
 import { markSeenUpTo } from "@/lib/chatMessages";
 import { notifySupportersLater } from "@/lib/push";
 import { kindOf } from "@/lib/notifyRules";
@@ -77,7 +78,10 @@ export async function sendConsult(_prev: { error?: string }, fd: FormData): Prom
     if (about) await recordView(me, about, true).catch((err) => console.error("[ideaView]", err));
     if (hold) {
       if (hold.danger) notifySupportersLater(me.salonId, "caution"); // 急ぎは、下書きを待たずに知らせる
-      after(() => finishDraft(hold, me.salonId));
+      after(async () => {
+        await finishDraft(hold, me.salonId);
+        await rememberTalks(me.id);
+      });
     }
   } catch (err) {
     console.error("[consult]", err);
@@ -96,6 +100,16 @@ async function finishDraft(hold: { id: string; danger: boolean }, salonId: strin
     console.error("[consult] 下書きを作れませんでした", err);
   }
   if (!hold.danger && done?.status !== "DONE") notifySupportersLater(salonId, done ? kindOf(done.reason) : "consult");
+}
+
+/** 前の日までの話を要約しておく。次の下書きで、分身が前の話を思い出すのに使う */
+async function rememberTalks(clientId: string) {
+  try {
+    const [talks, saved] = await Promise.all([clientTalks(clientId), talkSummaries(clientId)]);
+    await summarizeTalks(clientId, talks, saved);
+  } catch (err) {
+    console.error("[consult] 話の要約を作れませんでした", err);
+  }
 }
 
 /** 考え方を開いた。先生には人数だけが見える */

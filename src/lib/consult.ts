@@ -1,10 +1,12 @@
 import { prisma } from "./db";
 import { generateDraft } from "./ai";
+import { clientRecord, fullDay } from "./clientRecord";
 import { draftBase } from "./draftBase";
 import type { DraftContext } from "./ai/types";
 import { decideHold } from "./holdRules";
 import { findDangerKeyword, getSafety } from "./safety";
 import { notifyOperators } from "./notify";
+import { VOICE_ONLY_TEXT } from "./voice";
 
 /** 下書きを書いている間の HoldItem.aiMode。先生は、下書きを待たずに自分で返せる */
 export const DRAFTING = "drafting";
@@ -80,12 +82,14 @@ export async function draftReply(holdId: string) {
     }),
     // お手本は、この相談者への返事だけ。ほかの相談者の相談や返事は、AIに渡さない
     prisma.approvalLog.findMany({
-      where: { salonId: salon.id, choice: "EDIT_SEND", holdItem: { clientId } },
+      where: { salonId: salon.id, choice: { in: ["EDIT_SEND", "OWN"] }, sentText: { not: VOICE_ONLY_TEXT }, holdItem: { clientId } },
       orderBy: { createdAt: "desc" },
       take: 5,
       include: { holdItem: { include: { message: true } } },
     }),
   ]);
+
+  const record = await clientRecord(clientId, { at: message.createdAt, historyFrom: history.at(-1)?.createdAt ?? null, withNotes: salon.phase1HoldAll });
 
   const ctx: DraftContext = {
     ...base,
@@ -96,15 +100,17 @@ export async function draftReply(holdId: string) {
       caution: client.caution,
       worsenedBefore: client.worsenedBefore,
     },
+    record,
     history: history
       .reverse()
-      .map((m) => ({ sender: m.sender === "CLIENT" ? "相談者" : m.sender === "SYSTEM" ? "案内" : "先生", body: m.body })),
+      .map((m) => ({ sender: m.sender === "CLIENT" ? "相談者" : m.sender === "SYSTEM" ? "案内" : "先生", body: m.body, day: fullDay(m.createdAt) })),
     examples: examples.map((e) => ({
       client: e.holdItem.message.body,
       original: e.originalDraft,
       corrected: e.sentText,
     })),
     message: body,
+    today: fullDay(message.createdAt),
   };
 
   const { result, mode } = await generateDraft(ctx);
@@ -135,7 +141,7 @@ export async function draftReply(holdId: string) {
   });
 
   if (autoSend && count === 1) {
-    await prisma.message.create({ data: { salonId: salon.id, clientId, sender: "AI", body: result.draft } });
+    await prisma.message.create({ data: { salonId: salon.id, clientId, sender: "AI", body: result.draft, aiAssisted: true } });
   }
 
   // AIだけが危険と判断した場合も、窓口を表示して運営に知らせる（先生が先に返していても）

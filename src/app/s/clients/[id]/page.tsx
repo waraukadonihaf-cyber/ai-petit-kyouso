@@ -50,11 +50,11 @@ export default async function ClientCard({ params, searchParams }: PageProps<"/s
     },
   });
   if (!client) notFound();
-  const lastWrote = await prisma.message.findFirst({ where: { clientId: id, sender: "CLIENT" }, orderBy: { createdAt: "desc" }, select: { createdAt: true } });
+  const lastTalk = await prisma.message.findFirst({ where: { clientId: id, sender: { not: "SYSTEM" } }, orderBy: { createdAt: "desc" }, select: { createdAt: true } });
 
   const { urgent, rest } = replyOrder(client.holdItems.filter((h) => h.status === "PENDING"));
   const pending = [...urgent, ...rest];
-  const status = clientStatus(client, pending, lastWrote);
+  const status = clientStatus(client, pending, lastTalk);
   const { tone } = lookOf(status);
   const moods = client.workEntries.flatMap((w) => (w.mood ? [w.mood] : [])).slice(0, 7).reverse();
   const mood = moodLabel(moods[moods.length - 1]);
@@ -93,7 +93,7 @@ export default async function ClientCard({ params, searchParams }: PageProps<"/s
           status === "離れそう" && (
             <StatusPanel
               tone="away"
-              title={`${daysSince(lastWrote?.createdAt ?? client.createdAt)}日、やりとりがありません`}
+              title={`${daysSince(lastTalk?.createdAt ?? client.createdAt)}日、やりとりがありません`}
               note="先生から声をかけてみませんか"
               href={`${base}?voice=1`}
               action="声を送る"
@@ -291,7 +291,7 @@ function About({ client, editing, base, recent }: { client: AboutClient; editing
           <summary className="cursor-pointer list-none text-sm font-bold text-brand-700">＋ メモを足す</summary>
           <form action={addNote} className="mt-2 space-y-2">
             <input type="hidden" name="clientId" value={client.id} />
-            <textarea name="body" rows={3} required aria-label="メモ" className="input" placeholder="気づいたことを書く" />
+            <textarea name="body" rows={3} required aria-label="メモ" className="input" placeholder="気づいたことを書く（分身も、下書きの参考に読みます）" />
             <button className="btn-primary">残す</button>
           </form>
         </details>

@@ -58,6 +58,7 @@ export async function resolveHold(input: ResolveInput): Promise<string> {
         clientId: item.clientId,
         sender: "SUPPORTER",
         body: sentText,
+        aiAssisted: input.choice === "SEND_AS_IS" || input.choice === "EDIT_SEND",
         ideaId,
         ...(input.voice && { voice: { create: input.voice } }),
       },

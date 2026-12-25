@@ -11,7 +11,7 @@ import { IdeaCardLink } from "./IdeaCardLink";
 
 const fmtTime = (d: Date) => new Intl.DateTimeFormat("ja-JP", { timeZone: "Asia/Tokyo", hour: "numeric", minute: "2-digit" }).format(d);
 
-export type ChatMessage = Pick<Message, "id" | "sender" | "body" | "createdAt"> & { voice: { durationSec: number } | null; card: IdeaCard | null };
+export type ChatMessage = Pick<Message, "id" | "sender" | "body" | "createdAt" | "aiAssisted"> & { voice: { durationSec: number } | null; card: IdeaCard | null };
 
 /** 相談者の「相談」の画面（入力欄はのぞく）。見出しは、さかのぼっている間も上に残す */
 export function ChatView({
@@ -86,7 +86,7 @@ export function ChatLog({ base, salon, messages }: { base: string; salon: { supp
             {!(m.voice && m.body === VOICE_ONLY_TEXT) && m.body}
             <p className={`mt-1 text-[11px] ${mine ? "text-gray-700" : "text-gray-500"}`}>
               {fmtTime(m.createdAt)}
-              {!mine && m.sender !== "SYSTEM" && !m.voice && salon.showAiNote && "・AIの補助あり"}
+              {m.aiAssisted && salon.showAiNote && "・AIの補助あり"}
             </p>
           </div>
           {m.card && <IdeaCardLink card={m.card} base={base} />}
