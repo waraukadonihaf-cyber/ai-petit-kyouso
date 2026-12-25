@@ -24,6 +24,7 @@ export function EventView({
 }) {
   const left = seatsLeft(e.capacity, e.entries.length);
   const url = placeUrl(e.place);
+  const session = e.kind === "SESSION";
   return (
     <div>
       <Link href={`${base}/events`} className="inline-flex items-center gap-2 pb-4 text-sm font-medium">
@@ -32,7 +33,7 @@ export function EventView({
       </Link>
       <div className="flex flex-wrap items-center gap-2">
         {joined && <span className="badge bg-fill text-on-fill">予約ずみ</span>}
-        <KindBadge kind={e.kind} />
+        {!session && <KindBadge kind={e.kind} />}
       </div>
       <h1 className="phrase headline mb-5 mt-3 break-words text-[2rem] leading-tight">{e.title}</h1>
       {notice && (
@@ -49,7 +50,7 @@ export function EventView({
           </p>
           {url && (
             <a href={url} target="_blank" rel="noopener noreferrer" className="btn-primary mt-4 h-13 w-full text-base">
-              参加する
+              ここから入る
             </a>
           )}
         </section>
@@ -68,7 +69,15 @@ export function EventView({
       {joined ? (
         <>
           <CalendarLink id={e.id} className="mt-4" />
-          {e.startsAt > new Date() && (
+          {session && e.startsAt > new Date() && (
+            <p className="mt-4 text-center text-sm text-gray-600">
+              都合が悪くなったら、
+              <Link href={`${base}/chat`} className="inline-block py-2 underline">
+                相談の画面で先生に伝える
+              </Link>
+            </p>
+          )}
+          {!session && e.startsAt > new Date() && (
             <div className="mt-4 flex justify-center">
               <PanelButton label="予約を取り消す" title="予約を取り消しますか？" buttonClass="p-2 text-sm text-gray-600 underline">
                 <p className="text-[15px] leading-relaxed text-gray-700">

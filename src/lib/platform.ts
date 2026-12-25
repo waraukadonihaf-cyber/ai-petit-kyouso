@@ -36,6 +36,11 @@ export function parseJstLocal(value: string): Date | null {
   return Number.isNaN(d.getTime()) ? null : d;
 }
 
+/** Date を <input type="datetime-local"> の値（日本時間）にする。parseJstLocal の逆 */
+export function jstLocal(d: Date): string {
+  return new Date(d.getTime() + JST_OFFSET_MS).toISOString().slice(0, 16);
+}
+
 /** 残りの席。上限なしなら null */
 export function seatsLeft(capacity: number, joined: number): number | null {
   if (capacity <= 0) return null;

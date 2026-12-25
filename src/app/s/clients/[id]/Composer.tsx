@@ -10,6 +10,7 @@ import { AttachIdea } from "@/components/AttachIdea";
 import { Icon } from "@/components/Icons";
 import { SidePanel } from "@/components/SidePanel";
 import { VoiceRecorder } from "@/components/VoiceRecorder";
+import { SessionForm } from "@/app/s/events/SessionForm";
 import { sendChat } from "../reply";
 import { Helper } from "./Helper";
 
@@ -25,6 +26,7 @@ export function Composer({
   ready,
   drafting,
   inviteText,
+  sessionPlace,
   ideas,
   startWithVoice,
   serverTranscription,
@@ -39,6 +41,8 @@ export function Composer({
   /** 分身が、その下書きをまだ書いている */
   drafting: boolean;
   inviteText: string;
+  /** 前の個別セッションで使ったURL */
+  sessionPlace: string;
   ideas: IdeaCard[];
   startWithVoice: boolean;
   serverTranscription: boolean;
@@ -57,6 +61,8 @@ export function Composer({
   const [voice, setVoice] = useState(startWithVoice);
   const [hints, setHints] = useState<string[]>([]);
   const [sent, setSent] = useState(false);
+  const [booking, setBooking] = useState(false);
+  const [booked, setBooked] = useState(false);
   const [error, setError] = useState("");
   const [sending, startSending] = useTransition();
   const [openedAt, setOpenedAt] = useState(() => Date.now());
@@ -126,9 +132,30 @@ export function Composer({
       )}
       {error && !confirming && <p className="text-sm text-red-700">{error}</p>}
       <AttachIdea ideas={ideas} text={text} value={ideaId} onChange={setIdeaId} open={choosing} onOpen={setChoosing} />
-      <button type="button" className="btn-secondary h-11 w-full" onClick={() => setHelping(true)}>
-        {ready && holdIds.length > 0 ? "分身の下書きを見る" : "分身に下書きを頼む"}
-      </button>
+      {booked && (
+        <p className="flex items-center justify-between gap-3 text-sm font-bold text-brand-700" role="status">
+          個別セッションを入れました。
+          <Link href="/s/events" className="p-1 underline">
+            予定を見る
+          </Link>
+        </p>
+      )}
+      <div className="flex gap-2">
+        <button type="button" className="btn-secondary h-11 min-w-0 flex-1 px-2" onClick={() => setHelping(true)}>
+          {ready && holdIds.length > 0 ? "分身の下書きを見る" : "分身に下書きを頼む"}
+        </button>
+        <button
+          type="button"
+          className="btn-secondary h-11 shrink-0 px-4"
+          onClick={() => {
+            setBooked(false);
+            setBooking(true);
+          }}
+        >
+          <Icon name="calendar" />
+          会う日を入れる
+        </button>
+      </div>
       <div className="flex items-end gap-2">
         <textarea
           ref={input}
@@ -171,6 +198,20 @@ export function Composer({
           }}
           onClose={() => setHelping(false)}
         />
+      )}
+
+      {booking && (
+        <SidePanel label="個別セッションを入れる" onClose={() => setBooking(false)}>
+          <h2 className="pr-10 text-xl font-bold">{name}さんとの個別セッション</h2>
+          <SessionForm
+            people={[{ id: clientId, name }]}
+            place={sessionPlace}
+            onDone={() => {
+              setBooking(false);
+              setBooked(true);
+            }}
+          />
+        </SidePanel>
       )}
 
       {confirming && (

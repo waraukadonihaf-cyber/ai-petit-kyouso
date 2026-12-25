@@ -137,7 +137,7 @@ export async function joinEvent(fd: FormData) {
       async (tx) => {
         joined = false;
         const ev = await tx.event.findFirst({
-          where: { id: eventId, salonId: me.salonId, cancelledAt: null, startsAt: { gt: new Date() } },
+          where: { id: eventId, salonId: me.salonId, kind: { not: "SESSION" }, cancelledAt: null, startsAt: { gt: new Date() } },
           include: { _count: { select: { entries: true } } },
         });
         if (!ev) return "gone" as const;
@@ -162,13 +162,27 @@ export async function joinEvent(fd: FormData) {
   redirect(`/c/events/${eventId}?${result === "ok" ? "done=1" : "event=full"}`);
 }
 
+/** 座談会の予約を取り消す。個別セッションは、チャットで先生に伝えてもらう */
 export async function leaveEvent(fd: FormData) {
   const me = await requireSalonUser("CLIENT");
   const eventId = String(fd.get("eventId") ?? "");
-  await prisma.eventEntry.deleteMany({ where: { eventId, clientId: me.id, event: { startsAt: { gt: new Date() } } } });
+  await prisma.eventEntry.deleteMany({ where: { eventId, clientId: me.id, event: { kind: { not: "SESSION" }, startsAt: { gt: new Date() } } } });
   revalidatePath("/c");
   revalidatePath("/c/events");
   redirect("/c/events?event=left");
+}
+
+/** 日時が変わった知らせを読んだ。読んだあとにまた変わっていたら、消さない */
+export async function ackMoved(fd: FormData) {
+  const me = await requireSalonUser("CLIENT");
+  const startsAt = new Date(Number(fd.get("startsAt")));
+  if (Number.isNaN(startsAt.getTime())) return;
+  await prisma.eventEntry.updateMany({
+    where: { eventId: String(fd.get("eventId") ?? ""), clientId: me.id, event: { startsAt } },
+    data: { movedFrom: null },
+  });
+  revalidatePath("/c");
+  revalidatePath("/c/events");
 }
 
 /** 先生が取りやめた予定の知らせを読んだ。もう出さない */

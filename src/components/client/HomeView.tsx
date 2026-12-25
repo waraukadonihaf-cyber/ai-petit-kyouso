@@ -2,12 +2,12 @@ import type { Event, Salon } from "@prisma/client";
 import { DEFAULT_WORD } from "@/lib/platform";
 import { CLIENT_BASE } from "@/lib/clientBase";
 import { pickQuote, type WordMessage } from "@/lib/talkText";
-import { eventTime, untilLabel, type ClientEvents } from "@/lib/events";
+import { eventTime, untilLabel, type ClientEvents, type MovedEvent } from "@/lib/events";
 import type { ShownIdea } from "@/lib/ideas";
 import { Icon } from "@/components/Icons";
 import { SalonFace } from "@/components/SalonFace";
 import { TalkLink } from "@/components/TalkLink";
-import { CancelledNotice, dateParts } from "./EventParts";
+import { CancelledNotice, MovedNotice, dateParts } from "./EventParts";
 import { HomeRow, IdeaHomeRow } from "./HomeRow";
 
 /** 相談者のホーム。スマホの1画面におさめる。base が /c でないときは、先生が見る見本（送れない） */
@@ -20,6 +20,7 @@ export function HomeView({
   unread,
   events,
   cancelled,
+  moved,
   idea,
 }: {
   base: string;
@@ -34,6 +35,8 @@ export function HomeView({
   events: ClientEvents;
   /** 申し込んだあと、先生が取りやめた予定 */
   cancelled: Event[];
+  /** 申し込んだあと、日時が変わった予定 */
+  moved: MovedEvent[];
   idea: ShownIdea | null;
 }) {
   const replied = unread.length > 0;
@@ -60,6 +63,9 @@ export function HomeView({
           <p className="phrase headline mt-3 text-[2.35rem] leading-[1.32]">{dailyWord}</p>
         </section>
       )}
+      {moved.map((m) => (
+        <MovedNotice key={m.event.id} event={m.event} from={m.from} base={base} />
+      ))}
       {cancelled.map((e) => (
         <CancelledNotice key={e.id} event={e} supporterName={salon.supporterName} />
       ))}

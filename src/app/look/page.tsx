@@ -9,5 +9,5 @@ import { HomeView } from "@/components/client/HomeView";
 export default async function LookHome() {
   const me = await requireSalonUser("SUPPORTER");
   const [salon, events, idea, usual] = await Promise.all([lookSalon(me.salonId), clientEvents(me.salonId, SAMPLE_CLIENT.id), ideaForToday(me.salonId), usualReply(me.salonId)]);
-  return <HomeView base={LOOK_BASE} me={SAMPLE_CLIENT} salon={salon} pending usual={usual} unread={[]} events={events} cancelled={[]} idea={idea} />;
+  return <HomeView base={LOOK_BASE} me={SAMPLE_CLIENT} salon={salon} pending usual={usual} unread={[]} events={events} cancelled={[]} moved={[]} idea={idea} />;
 }
