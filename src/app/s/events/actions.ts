@@ -12,12 +12,17 @@ const int = (fd: FormData, k: string, min: number, max: number, def: number) => 
   return Number.isInteger(n) && n >= min && n <= max ? n : def;
 };
 
-export async function createEvent(fd: FormData) {
+export type NewEventState = { error?: string; typed?: Record<string, string> };
+
+export async function createEvent(_prev: NewEventState, fd: FormData): Promise<NewEventState> {
   const me = await requireSalonUser("SUPPORTER");
   const kind = s(fd, "kind", 20) in EVENT_KINDS ? s(fd, "kind", 20) : "ROUNDTABLE";
   const startsAt = parseJstLocal(s(fd, "startsAt", 20));
   const title = s(fd, "title", 100) || (kind === "SESSION" ? "個別セッション" : "オンライン座談会");
-  if (!startsAt || startsAt.getTime() < Date.now()) redirect("/s/events?new=1&error=date");
+  if (!startsAt || startsAt.getTime() < Date.now()) {
+    const keys = ["kind", "title", "startsAt", "durationMin", "capacity", "place", "note", "bring"];
+    return { error: "日時を、これから先の日時で入れてください。", typed: Object.fromEntries(keys.map((k) => [k, s(fd, k, 2000)])) };
+  }
   await prisma.event.create({
     data: {
       salonId: me.salonId,

@@ -59,8 +59,28 @@ describe.skipIf(!enabled)("相談から承認までの流れ", () => {
     expect(hold?.danger).toBe(true);
     const last = await prisma.message.findMany({ where: { clientId }, orderBy: { createdAt: "desc" }, take: 1 });
     expect(last[0].sender).toBe("SYSTEM");
-    expect(last[0].body).toContain("#8008");
+    expect(last[0].body).toContain("24時間");
     expect(await prisma.notification.count({ where: { holdItemId: hold!.id } })).toBe(1);
+  });
+
+  it("AIの下書きを待たずに、相談は先生に届き、危険なら窓口も出る", async () => {
+    const { receiveMessage, draftReply } = await import("@/lib/consult");
+    const hold = await receiveMessage(clientId, "もう消えたいです");
+    expect(hold).toMatchObject({ status: "PENDING", reason: "CAUTION", danger: true, draft: "", aiMode: "drafting" });
+    const last = await prisma.message.findFirstOrThrow({ where: { clientId }, orderBy: { createdAt: "desc" } });
+    expect(last.sender).toBe("SYSTEM");
+    const drafted = await draftReply(hold!.id);
+    expect(drafted.draft).not.toBe("");
+    expect(drafted.reason).toBe("CAUTION");
+    // 知らせは一度だけ
+    expect(await prisma.notification.count({ where: { holdItemId: hold!.id } })).toBe(1);
+  });
+
+  it("下書きより先に先生が返したら、あとから書きかえない", async () => {
+    const { receiveMessage, draftReply } = await import("@/lib/consult");
+    const hold = await receiveMessage(clientId, "少し疲れました");
+    await resolveHold({ holdItemId: hold!.id, actorId: supporterId, salonId, choice: "OWN", text: "ゆっくり休んでくださいね" });
+    expect(await draftReply(hold!.id)).toMatchObject({ status: "DONE", draft: "" });
   });
 
   it("「直して送る」は次の下書きのお手本として使われる（承認ログに残る）", async () => {

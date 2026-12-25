@@ -24,6 +24,7 @@ export function ResolveForm({
   clientId,
   ideas,
   mockAi,
+  drafting,
   serverTranscription,
   children,
 }: {
@@ -34,6 +35,8 @@ export function ResolveForm({
   /** 返事に添えられる考え方 */
   ideas: IdeaCard[];
   mockAi: boolean;
+  /** 分身がまだ下書きを書いている */
+  drafting: boolean;
   serverTranscription: boolean;
   /** 下書きの下に出す、分身の判断 */
   children: ReactNode;
@@ -89,6 +92,7 @@ export function ResolveForm({
         </>
       ) : (
         <div className="ml-6 space-y-3">
+          {!draft && drafting && <p className="text-sm text-gray-600">分身が下書きを書いています。少しあとで開き直すと出ます。待たずに、自分で書いて送ることもできます。</p>}
           <div className="rounded-2xl border-2 border-fill p-4">
             <label className="mb-1.5 block text-xs font-bold text-brand-700" htmlFor="reply-text">
               {WRITING[mode].title}

@@ -27,6 +27,7 @@ export async function resolveHold(input: ResolveInput): Promise<string> {
   let sentText: string;
   switch (input.choice) {
     case "SEND_AS_IS":
+      if (!item.draft) throw new Error("下書きがまだありません。自分で書いて送ってください");
       sentText = item.draft;
       break;
     case "EDIT_SEND":

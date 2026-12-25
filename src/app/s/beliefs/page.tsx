@@ -28,8 +28,8 @@ export default async function BeliefsPage({ searchParams }: PageProps<"/s/belief
     salonCategories(me.salonId),
     beliefUsage(me.salonId),
     topicsToTeach(me.salonId),
-    prisma.approvalLog.findMany({ where: { salonId: me.salonId, createdAt: { gte: daysAgo(30) } }, select: { choice: true, level: true } }),
-    prisma.approvalLog.findMany({ where: { salonId: me.salonId, createdAt: { gte: daysAgo(60), lt: daysAgo(30) } }, select: { choice: true, level: true } }),
+    prisma.approvalLog.findMany({ where: { salonId: me.salonId, originalDraft: { not: "" }, createdAt: { gte: daysAgo(30) } }, select: { choice: true, level: true } }),
+    prisma.approvalLog.findMany({ where: { salonId: me.salonId, originalDraft: { not: "" }, createdAt: { gte: daysAgo(60), lt: daysAgo(30) } }, select: { choice: true, level: true } }),
     prisma.replyScene.findMany({ where: { salonId: me.salonId }, orderBy: { createdAt: "asc" } }),
     teachableIdeas(me.salonId),
   ]);
