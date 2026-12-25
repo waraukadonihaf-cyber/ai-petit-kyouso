@@ -1,12 +1,9 @@
 import { revalidatePath } from "next/cache";
-import { prisma } from "@/lib/db";
 import { currentUser } from "@/lib/auth";
-import { resolveHold } from "@/lib/approval";
-import { attachId } from "@/lib/ideaData";
-import { VOICE_ONLY_TEXT } from "@/lib/voice";
+import { sendReply } from "@/lib/approval";
 import { VoiceError, readVoiceForm } from "@/lib/voiceForm";
 
-/** 先生の音声メッセージを相談者へ送る。holdItemId があれば、確認待ちへの返信として扱う */
+/** 先生の音声メッセージを相談者へ送る。holdIds の確認待ちへの返信として扱い、空なら追加の1通になる */
 export async function POST(req: Request) {
   const me = await currentUser();
   if (!me || me.role !== "SUPPORTER" || !me.salonId) {
@@ -14,36 +11,17 @@ export async function POST(req: Request) {
   }
   try {
     const { fd, voice } = await readVoiceForm(req);
-    const clientId = String(fd.get("clientId") ?? "");
-    const holdItemId = String(fd.get("holdItemId") ?? "");
-    const text = String(fd.get("text") ?? "").trim().slice(0, 4000);
-    const ideaId = String(fd.get("ideaId") ?? "");
-
-    if (holdItemId) {
-      await resolveHold({
-        holdItemId,
-        actorId: me.id,
-        salonId: me.salonId,
-        choice: "OWN",
-        text,
-        ideaId,
-        openedAt: Number(fd.get("openedAt") ?? 0),
-        voice,
-      });
-    } else {
-      const client = await prisma.user.findFirst({ where: { id: clientId, salonId: me.salonId, role: "CLIENT" } });
-      if (!client) return Response.json({ error: "見つかりません" }, { status: 404 });
-      await prisma.message.create({
-        data: {
-          salonId: me.salonId,
-          clientId: client.id,
-          sender: "SUPPORTER",
-          body: text || VOICE_ONLY_TEXT,
-          ideaId: await attachId(me.salonId, ideaId),
-          voice: { create: voice },
-        },
-      });
-    }
+    await sendReply({
+      salonId: me.salonId,
+      actorId: me.id,
+      clientId: String(fd.get("clientId") ?? ""),
+      holdIds: fd.getAll("holdIds").map(String),
+      text: String(fd.get("text") ?? ""),
+      from: "own",
+      ideaId: String(fd.get("ideaId") ?? ""),
+      openedAt: Number(fd.get("openedAt") ?? 0),
+      voice,
+    });
     revalidatePath("/s", "layout");
     return Response.json({ ok: true });
   } catch (err) {
@@ -51,7 +29,7 @@ export async function POST(req: Request) {
     console.error("[voice]", err);
     const already = err instanceof Error && err.message.includes("対応済み");
     return Response.json(
-      { error: already ? "この相談はもう対応済みです" : "送れませんでした。もう一度お試しください。" },
+      { error: already ? "この相談はもう対応済みです。画面を開き直してください" : "送れませんでした。もう一度お試しください。" },
       { status: already ? 409 : 500 },
     );
   }

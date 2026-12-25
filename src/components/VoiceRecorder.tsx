@@ -23,16 +23,18 @@ function recognitionWhileRecording(): Recognition | null {
 
 export function VoiceRecorder({
   clientId,
-  holdItemId,
+  holdIds,
   openedAt,
   hints = [],
   ideas,
   ideaId,
   onIdea,
+  onSent,
   serverTranscription,
 }: {
   clientId: string;
-  holdItemId?: string;
+  /** この声で返す、確認待ちの相談。空なら追加の1通 */
+  holdIds: string[];
   openedAt?: number;
   /** 録音中に見せる、話すヒント */
   hints?: string[];
@@ -40,6 +42,7 @@ export function VoiceRecorder({
   ideas: IdeaCard[];
   ideaId: string;
   onIdea: (id: string) => void;
+  onSent: () => void;
   serverTranscription: boolean;
 }) {
   const router = useRouter();
@@ -47,7 +50,6 @@ export function VoiceRecorder({
   const [seconds, setSeconds] = useState(0);
   const [text, setText] = useState("");
   const [error, setError] = useState("");
-  const [sent, setSent] = useState(false);
   const [choosing, setChoosing] = useState(false);
   const [clip, setClip] = useState<{ blob: Blob; url: string; sec: number } | null>(null);
 
@@ -79,7 +81,6 @@ export function VoiceRecorder({
 
   async function start() {
     setError("");
-    setSent(false);
     setText("");
     setClip(null);
     setSeconds(0);
@@ -193,7 +194,7 @@ export function VoiceRecorder({
     fd.append("clientId", clientId);
     fd.append("text", text);
     if (ideaId) fd.append("ideaId", ideaId);
-    if (holdItemId) fd.append("holdItemId", holdItemId);
+    for (const id of holdIds) fd.append("holdIds", id);
     if (openedAt) fd.append("openedAt", String(openedAt));
     const r = await post("/api/voice", fd);
     if (r.error) {
@@ -201,16 +202,8 @@ export function VoiceRecorder({
       setPhase("review");
       return;
     }
-    if (holdItemId) {
-      router.push("/s/queue?done=1");
-    } else {
-      setClip(null);
-      setText("");
-      onIdea("");
-      setPhase("idle");
-      setSent(true);
-    }
     router.refresh();
+    onSent();
   }
 
   return (
@@ -297,7 +290,6 @@ export function VoiceRecorder({
       )}
 
       {error && <p className="text-sm text-red-700">{error}</p>}
-      {sent && <p className="text-sm text-brand-700">送信しました。</p>}
     </div>
   );
 }

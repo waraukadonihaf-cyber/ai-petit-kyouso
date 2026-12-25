@@ -72,6 +72,7 @@ model Salon {
   messages       Message[]
   holdItems      HoldItem[]
   approvalLogs   ApprovalLog[]
+  replyDrafts    ReplyDraft[]
   loginTokens    LoginToken[]
   notifications  Notification[]
   workEntries    WorkEntry[]
@@ -80,6 +81,7 @@ model Salon {
   ideas          Idea[]
   ideaCategories IdeaCategory[]
   ideaFiles      IdeaFile[]
+  opsNotes       OpsNote[]
 }
 
 // 先生の写真（トップページ・紹介ページ・相談者の画面に出す）。小さくしてから保存する
@@ -114,6 +116,7 @@ model User {
 
   messages      Message[]       @relation("ClientMessages")
   holdItems     HoldItem[]      @relation("ClientHolds")
+  replyDrafts   ReplyDraft[]
   notesAbout    SupporterNote[] @relation("NoteClient")
   notesWritten  SupporterNote[] @relation("NoteAuthor")
   approvals     ApprovalLog[]
@@ -265,19 +268,21 @@ model IdeaView {
 }
 
 model Message {
-  id        String   @id @default(cuid())
-  salonId   String
-  salon     Salon    @relation(fields: [salonId], references: [id])
-  clientId  String
-  client    User     @relation("ClientMessages", fields: [clientId], references: [id])
-  sender    Sender
-  body      String
-  createdAt DateTime @default(now())
-  ideaId    String? // 先生が返事に添えた考え方
-  idea      Idea?    @relation(fields: [ideaId], references: [id], onDelete: SetNull)
+  id         String   @id @default(cuid())
+  salonId    String
+  salon      Salon    @relation(fields: [salonId], references: [id])
+  clientId   String
+  client     User     @relation("ClientMessages", fields: [clientId], references: [id])
+  sender     Sender
+  body       String
+  createdAt  DateTime @default(now())
+  aiAssisted Boolean  @default(false) // 分身の下書きから送った返事。先生が自分で書いた・話した返事は false
+  ideaId     String? // 先生が返事に添えた考え方
+  idea       Idea?    @relation(fields: [ideaId], references: [id], onDelete: SetNull)
 
-  holdItem HoldItem?  @relation("HoldSource")
-  voice    VoiceClip?
+  holdItem   HoldItem?   @relation("HoldSource")
+  voice      VoiceClip?
+  replyDraft ReplyDraft?
 
   @@index([ideaId])
 }
@@ -478,4 +483,37 @@ model PushKey {
   id         String @id @default("default")
   publicKey  String
   privateKey String
+}
+
+// 先生が補助の画面で分身に頼んだ下書き。送った返事と結びつけて、どう直したかを残す
+model ReplyDraft {
+  id          String   @id @default(cuid())
+  salonId     String
+  salon       Salon    @relation(fields: [salonId], references: [id])
+  clientId    String
+  client      User     @relation(fields: [clientId], references: [id])
+  wish        String   @default("") // 先生が伝えたいこと
+  draft       String
+  level       Int
+  beliefsUsed String[]
+  aiMode      String // "claude" | "mock" | "error"
+  messageId   String?  @unique // この下書きから送った返事
+  message     Message? @relation(fields: [messageId], references: [id], onDelete: SetNull)
+  createdAt   DateTime @default(now())
+
+  @@index([clientId])
+}
+
+// 運営と先生の、短いことばのやりとり。相談者には見えない
+model OpsNote {
+  id        String    @id @default(cuid())
+  salonId   String
+  salon     Salon     @relation(fields: [salonId], references: [id], onDelete: Cascade)
+  fromOps   Boolean // true：運営から先生へ、false：先生から運営へ
+  authorId  String // 書いた人（User）
+  body      String
+  createdAt DateTime  @default(now())
+  readAt    DateTime? // 先生からの返事を、運営が読んだ日時
+
+  @@index([salonId, createdAt])
 }

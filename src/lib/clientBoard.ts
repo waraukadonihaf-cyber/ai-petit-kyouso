@@ -49,6 +49,7 @@ export type BoardPerson = {
   status: ClientStatus;
   waitingSince: Date | null; // いちばん長く待っている相談の日時
   lastWroteAt: Date | null; // 本人が最後に相談を送った日時
+  lastTalkAt: Date | null; // 本人の相談か、先生からの言葉の、新しいほう
   createdAt: Date;
 };
 
@@ -58,7 +59,7 @@ export function statusWords(p: BoardPerson, at = now()): string {
     const label = p.status === "返信待ち" ? "返事待ち" : p.status;
     return `${label}・${waitShort(at - p.waitingSince.getTime())}待ち`;
   }
-  if (p.status === "離れそう") return `${daysSince(p.lastWroteAt ?? p.createdAt, at)}日やりとりなし`;
+  if (p.status === "離れそう") return `${daysSince(p.lastTalkAt ?? p.createdAt, at)}日やりとりなし`;
   if (!p.lastWroteAt) return "まだ相談はありません";
   const ago = agoLabel(p.lastWroteAt, at);
   const talked = ago === "いま" ? "いま話しました" : ago === "きのう" ? "きのう話しました" : `${ago}に話しました`;
@@ -72,6 +73,17 @@ export function sortBoard<T extends BoardPerson>(people: T[]): T[] {
     if (tone) return tone;
     if (a.waitingSince && b.waitingSince) return a.waitingSince.getTime() - b.waitingSince.getTime();
     return (b.lastWroteAt?.getTime() ?? 0) - (a.lastWroteAt?.getTime() ?? 0);
+  });
+}
+
+/** 同じ人から続けて届いた相談を、1つにまとめる。急ぎの理由と、いちばん長い待ち時間を残し、文は新しいものを出す */
+export function byPerson<T extends { clientId: string; reason: HoldReason; createdAt: Date }>(items: T[]): (T & { latest: T; count: number })[] {
+  const people = new Map<string, T[]>();
+  for (const h of items) people.set(h.clientId, [...(people.get(h.clientId) ?? []), h]);
+  return [...people.values()].map((list) => {
+    const old = [...list].sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
+    const reason = (["CAUTION", "DIRECT"] as const).find((r) => old.some((h) => h.reason === r)) ?? old[0].reason;
+    return { ...old[0], reason, latest: old[old.length - 1], count: old.length };
   });
 }
 

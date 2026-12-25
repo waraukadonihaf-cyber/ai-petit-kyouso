@@ -6,17 +6,20 @@ import { clientStatus } from "@/lib/clientStatus";
 import { biggestLift, fmtEventDate, jstDay } from "@/lib/platform";
 import { replyOrder, waitShort } from "@/lib/clientBoard";
 import { newEntries } from "@/lib/news";
+import { noteForHome } from "@/lib/opsNotes";
+import { supportBySalon } from "@/lib/support";
 import { Icon } from "@/components/Icons";
 import { InitialFace } from "@/components/InitialFace";
 import { MoodLine } from "@/components/MoodLine";
 import { Row, RowList, RowMark } from "@/components/RowList";
+import { OpsNoteCard } from "./OpsNoteCard";
 
 const URGENT_MAX = 3;
 const DRIFT_MAX = 3;
 
 export default async function SupporterHome() {
   const me = await requireSalonUser("SUPPORTER");
-  const [holds, clients, lastMessages, works, weekEvents, weekMoods, entries] = await Promise.all([
+  const [holds, clients, lastMessages, works, weekEvents, weekMoods, entries, note, support] = await Promise.all([
     prisma.holdItem.findMany({
       where: { salonId: me.salonId, status: "PENDING" },
       include: { client: { select: { name: true } } },
@@ -24,7 +27,7 @@ export default async function SupporterHome() {
     prisma.user.findMany({ where: { salonId: me.salonId, role: "CLIENT" } }),
     prisma.message.groupBy({
       by: ["clientId"],
-      where: { salonId: me.salonId, sender: "CLIENT" },
+      where: { salonId: me.salonId, sender: { not: "SYSTEM" } },
       _max: { createdAt: true },
     }),
     prisma.workEntry.findMany({
@@ -44,6 +47,8 @@ export default async function SupporterHome() {
       orderBy: { createdAt: "asc" },
     }),
     newEntries(me.salonId, me.id),
+    noteForHome(me.salonId),
+    supportBySalon(me.salonId).then((of) => of(me.salonId)),
   ]);
 
   const { urgent: first, rest } = replyOrder(holds);
@@ -125,6 +130,21 @@ export default async function SupporterHome() {
         )}
       </section>
 
+      {note && <OpsNoteCard body={note.body} when={agoLabel(note.createdAt)} replied={note.replied} />}
+
+      {support.people > 0 && (
+        <section className="flex items-end justify-between gap-3 px-1">
+          <p>
+            <span className="block text-sm font-bold text-gray-600">この7日に返事を届けた人</span>
+            <span className="text-4xl font-bold tabular-nums">
+              {support.people}
+              <span className="ml-0.5 text-lg">人</span>
+            </span>
+          </p>
+          {support.before > 0 && support.people > support.before && <p className="pb-1 text-sm text-gray-700">前の7日より{support.people - support.before}人多い</p>}
+        </section>
+      )}
+
       <div className="grid gap-5 lg:grid-cols-[1.3fr_1fr] lg:items-start">
         <section className="min-w-0">
           <h2 className="mb-2 font-bold">今日やること</h2>
@@ -150,7 +170,7 @@ export default async function SupporterHome() {
                 <Row
                   href="/s/queue"
                   mark={<RowMark icon="chat" />}
-                  title={`相談に返す　${others.length}件`}
+                  title={`相談に返す　${new Set(others.map((h) => h.clientId)).size}人`}
                   note={`いちばん長い人で、${waitShort(longest)}待っています`}
                 />
               )}

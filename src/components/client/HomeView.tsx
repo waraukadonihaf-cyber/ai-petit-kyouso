@@ -16,6 +16,7 @@ export function HomeView({
   me,
   salon,
   pending,
+  usual,
   unread,
   events,
   cancelled,
@@ -24,7 +25,10 @@ export function HomeView({
   base: string;
   me: { name: string; diagnosis: unknown };
   salon: Salon & { photo: { updatedAt: Date } | null };
-  pending: number;
+  /** 返事を待っている相談がある */
+  pending: boolean;
+  /** 先生のいつもの返事の早さ（例：半日）。目安を出せないときは null */
+  usual: string | null;
   /** まだ「相談」の画面で見ていない、先生からの返事 */
   unread: WordMessage[];
   events: ClientEvents;
@@ -32,6 +36,8 @@ export function HomeView({
   cancelled: Event[];
   idea: ShownIdea | null;
 }) {
+  const replied = unread.length > 0;
+  const dailyWord = salon.dailyWord || DEFAULT_WORD;
   const next = events.mine[0];
   const askDiagnosis = !me.diagnosis && base === CLIENT_BASE;
 
@@ -43,32 +49,35 @@ export function HomeView({
         <span>{me.name}さん、おかえりなさい</span>
         <SalonFace salon={salon} className="h-11 w-11 rounded-full ring-2 ring-white/80" />
       </h1>
-      <section className="pb-5 pt-8">
-        <p className="text-[13px] font-medium">{salon.supporterName}の、今日のことば</p>
-        <p className="phrase headline mt-3 text-[2.35rem] leading-[1.32]">{salon.dailyWord || DEFAULT_WORD}</p>
-      </section>
+      {replied ? (
+        <section className="pb-5 pt-8">
+          <p className="text-[13px] font-medium">{salon.supporterName}から、返事が届きました</p>
+          <p className="phrase headline mt-3 break-words text-[1.7rem] leading-[1.45]">{pickQuote(unread)}</p>
+        </section>
+      ) : (
+        <section className="pb-5 pt-8">
+          <p className="text-[13px] font-medium">{salon.supporterName}の、今日のことば</p>
+          <p className="phrase headline mt-3 text-[2.35rem] leading-[1.32]">{dailyWord}</p>
+        </section>
+      )}
       {cancelled.map((e) => (
         <CancelledNotice key={e.id} event={e} supporterName={salon.supporterName} />
       ))}
-      <TalkLink href={`${base}/chat`} />
-      {pending > 0 && (
-        <p className="flex items-center justify-center gap-2 py-1 text-[13px] text-gray-800">
-          <span aria-hidden className="h-2 w-2 shrink-0 rounded-full bg-brand-500" />
-          {salon.supporterName}が、あなたの相談を確認中です
-        </p>
+      <TalkLink href={`${base}/chat`} label={replied ? "返事を読む" : undefined} />
+      {pending && (
+        <div className="card flex items-center gap-4 px-5 py-4">
+          <SalonFace salon={salon} className="h-12 w-12 shrink-0 rounded-full" />
+          <p>
+            <span className="block text-[15px] font-medium">相談が届いています</span>
+            <span className="phrase mt-0.5 block text-[13px] leading-relaxed text-gray-700">
+              {usual ? `いつもは、${usual}くらいで返しています` : `${salon.supporterName}が確認しています`}
+            </span>
+          </p>
+        </div>
       )}
 
-      {(unread.length > 0 || next || askDiagnosis || idea) && (
+      {(replied || next || askDiagnosis || idea) && (
         <div className="card divide-y divide-gray-100 px-5 py-1.5">
-          {unread.length > 0 && (
-            <HomeRow
-              href={`${base}/chat`}
-              mark={<Icon name="chat" />}
-              markClass="bg-fill text-on-fill"
-              label={`${salon.supporterName}から返事です`}
-              title={pickQuote(unread)}
-            />
-          )}
           {next && (
             <HomeRow
               href={`${base}/events/${next.id}`}
@@ -83,7 +92,8 @@ export function HomeView({
             />
           )}
           {askDiagnosis && <HomeRow href="/c/start" mark={<Icon name="check" />} label="あなたのことを知るために" title="かんたん悩み診断に答える" />}
-          {idea && <IdeaHomeRow idea={idea} by={salon.supporterName} waiting={pending > 0} base={base} />}
+          {idea && <IdeaHomeRow idea={idea} by={salon.supporterName} waiting={pending} base={base} />}
+          {replied && <HomeRow mark={<Icon name="file" />} label="今日のことば" title={dailyWord} arrow={false} />}
         </div>
       )}
     </div>
