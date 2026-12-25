@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ideaProblem, isNew, isPdf, kindNote, numbered, pickForToday, readMinutes, readPending, sameContent, talkAbout, youtubeId } from "@/lib/ideas";
+import { ideaProblem, isNew, isPdf, kindNote, numbered, ideaMatches, pickForToday, readMinutes, readPending, sameContent, talkAbout, youtubeId } from "@/lib/ideas";
 import { countTopics } from "@/lib/ideaHintData";
 import { WAYS, seasonTopics } from "@/lib/ideaHints";
 
@@ -78,6 +78,12 @@ describe("相談者に見せる考え方", () => {
       { id: "a", order: 2 },
     ];
     expect(numbered(rows).map((r) => [r.id, r.no])).toEqual([["a", 1], ["b", 2], ["c", 3]]);
+  });
+
+  it("言葉でさがせる", () => {
+    const idea = { title: "義実家とのつきあい方", point: "", body: "帰る時間を決める", thumbWords: "", files: [{ id: "f", name: "講座PDF.pdf", mimeType: "", pages: 1, hasCover: false }] };
+    expect(["", "義実家", "義実家　時間", "ｐｄｆ"].map((q) => ideaMatches(idea, q))).toEqual([true, true, true, true]);
+    expect(ideaMatches(idea, "義実家 仕事")).toBe(false);
   });
 
   it("直しかけの内容を読む。形がこわれていても止まらない", () => {

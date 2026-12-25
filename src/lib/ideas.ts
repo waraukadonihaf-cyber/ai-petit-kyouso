@@ -82,6 +82,13 @@ export function numbered<T extends { id: string; order: number }>(items: T[]): (
   return [...items].sort((a, b) => a.order - b.order || (a.id < b.id ? -1 : 1)).map((i, n) => ({ ...i, no: n + 1 }));
 }
 
+/** さがす言葉に合うか。空白で区切った言葉を、すべて含むものだけ。全角・半角、大文字・小文字は区別しない */
+export function ideaMatches(idea: Pick<ShownIdea, "title" | "point" | "body" | "files" | "thumbWords">, query: string): boolean {
+  const plain = (t: string) => t.normalize("NFKC").toLowerCase();
+  const text = plain([idea.title, idea.point, idea.body, idea.thumbWords, ...idea.files.map((f) => f.name)].join("\n"));
+  return plain(query).split(/\s+/).every((w) => text.includes(w));
+}
+
 const YOUTUBE_HOSTS = ["youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.com", "www.youtube-nocookie.com"];
 
 /** YouTubeのリンクから動画IDを取り出す。YouTubeの動画でなければ null */
