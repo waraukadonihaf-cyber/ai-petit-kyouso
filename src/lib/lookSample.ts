@@ -1,6 +1,6 @@
 import type { Sender } from "@prisma/client";
 import { prisma } from "./db";
-import type { WordMessage } from "./dailyWords";
+import type { WordMessage } from "./talkText";
 import { jstDay } from "./platform";
 import { now } from "./time";
 
@@ -25,8 +25,6 @@ export function sampleMessages(): SampleMessage[] {
   ];
   return rows.map(([sender, d, h, body], i) => ({ id: `sample-${i}`, sender, body, createdAt: at(d, h), voice: null, card: null }));
 }
-
-export const isReply = (m: { sender: Sender }) => m.sender === "SUPPORTER" || m.sender === "AI";
 
 export function lookSalon(salonId: string) {
   return prisma.salon.findUniqueOrThrow({ where: { id: salonId }, include: { photo: { select: { updatedAt: true } } } });

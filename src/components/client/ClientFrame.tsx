@@ -25,7 +25,6 @@ export function ClientFrame({ base, salonName, children }: { base: string; salon
           { href: base, label: "ホーム", icon: "home" },
           { href: `${base}/chat`, label: "相談", icon: "chat" },
           { href: `${base}/ideas`, label: "考え方", icon: "file" },
-          { href: `${base}/records`, label: "記録", icon: "book" },
           { href: `${base}/events`, label: "会える", icon: "calendar" },
         ]}
         floating

@@ -105,10 +105,10 @@ model User {
   lastUsedAt   DateTime? // 最後に使った日時（1時間に1回まで書きかえる）
 
   // 相談者だけが使う項目
-  concern        String  @default("") // いまの悩み
-  goal           String  @default("") // 本人が決めた目標
-  caution        String  @default("") // 気をつけること
-  worsenedBefore Boolean @default(false) // 悪化した過去がある
+  concern        String    @default("") // いまの悩み
+  goal           String    @default("") // 本人が決めた目標
+  caution        String    @default("") // 気をつけること
+  worsenedBefore Boolean   @default(false) // 悪化した過去がある
   diagnosis      Json?
   chatSeenAt     DateTime? // 「相談」の画面で、ここまでの返事を見た。ホームの「返事です」の行に使う
 
@@ -121,6 +121,7 @@ model User {
   tokensMade    LoginToken[]    @relation("TokenCreator")
   workEntries   WorkEntry[]     @relation("WorkClient")
   dailyDigests  DailyDigest[]
+  talkSummaries TalkSummary[]
   eventEntries  EventEntry[]
   pushDevices   PushDevice[]
   notifySetting NotifySetting?
@@ -281,7 +282,21 @@ model Message {
   @@index([ideaId])
 }
 
-// 先生から届いた言葉の、一日ごとのまとめ（AIが作る）。もとのメッセージは Message にある
+// 相談者が話した日ごとの、見出しと要約（AIが作る）。もとのやりとりは Message にある
+model TalkSummary {
+  id        String   @id @default(cuid())
+  clientId  String
+  client    User     @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  day       String // 話した日。日本時間（例：2026-12-23）
+  title     String // 何の話だったか。AIが断ったときは空
+  summary   String // どうなったか
+  sourceKey String // どのやりとりから作ったか。あとから返事が届いたら作り直す
+  updatedAt DateTime @updatedAt
+
+  @@unique([clientId, day])
+}
+
+// 前の「記録帳」で使っていた、先生の言葉のまとめ。いまは使っていない（データは残してある）
 model DailyDigest {
   id        String   @id @default(cuid())
   clientId  String

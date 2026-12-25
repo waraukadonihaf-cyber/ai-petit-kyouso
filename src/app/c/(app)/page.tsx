@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/db";
 import { requireSalonUser } from "@/lib/auth";
 import { CLIENT_BASE } from "@/lib/clientBase";
-import { unreadReplies } from "@/lib/digest";
+import { unreadReplies } from "@/lib/chatMessages";
 import { cancelledEvents, clientEvents } from "@/lib/eventData";
 import { ideaForToday } from "@/lib/ideaData";
 import { HomeView } from "@/components/client/HomeView";
