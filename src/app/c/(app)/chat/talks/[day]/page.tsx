@@ -12,7 +12,7 @@ export default async function TalkDayPage({ params }: PageProps<"/c/chat/talks/[
   const talk = (await clientTalks(me.id)).find((t) => t.day === day);
   if (!talk) notFound();
   const [salon, saved, messages] = await Promise.all([
-    prisma.salon.findUniqueOrThrow({ where: { id: me.salonId } }),
+    prisma.salon.findUniqueOrThrow({ where: { id: me.salonId }, include: { photo: { select: { updatedAt: true } } } }),
     prisma.talkSummary.findUnique({ where: { clientId_day: { clientId: me.id, day } } }),
     withCards(me.salonId, talk.messages),
   ]);

@@ -8,7 +8,11 @@ import { now } from "./time";
  * 先生が「相談者の画面を見る」ときの、見本の人。
  * 本当の相談者の記録は、ここでは一切読まない。サロンの設定・教材・予定だけが本物。
  */
-export const SAMPLE_CLIENT = { id: "sample", name: "見本", diagnosis: null };
+export const SAMPLE_CLIENT = {
+  id: "sample",
+  name: "見本",
+  diagnosis: { いちばんの悩み: "夫と話し合えない", いつごろから: "半年以内", 相手との会話: "必要なことだけ", いまの気持ち: "不安", どうなりたいか: "自分の気持ちを整理したい" },
+};
 
 const HOUR = 60 * 60 * 1000;
 const at = (daysBefore: number, jstHour: number) => new Date(Date.parse(`${jstDay(now() - daysBefore * 24 * HOUR)}T00:00:00+09:00`) + jstHour * HOUR);

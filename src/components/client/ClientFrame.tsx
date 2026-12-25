@@ -1,31 +1,17 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
 import { BottomNav } from "@/components/BottomNav";
-import { CLIENT_BASE } from "@/lib/clientBase";
 
-/** 相談者の画面の枠（上のサロン名と、下のメニュー） */
-export function ClientFrame({ base, salonName, children }: { base: string; salonName: string; children: ReactNode }) {
+/** 相談者の画面の枠（下のメニュー）。unread は、まだ読んでいない返事の数 */
+export function ClientFrame({ base, unread = 0, children }: { base: string; unread?: number; children: ReactNode }) {
   return (
     <div className="mx-auto flex w-full max-w-lg flex-1 flex-col">
-      <header className="flex items-center justify-between px-5 py-4">
-        <Link href={base} className="font-medium">
-          {salonName}
-        </Link>
-        {base === CLIENT_BASE ? (
-          <Link href="/c/account" className="text-sm">
-            設定
-          </Link>
-        ) : (
-          <span className="text-sm">設定</span>
-        )}
-      </header>
-      <div className="flex flex-1 flex-col px-5 pb-32">{children}</div>
+      <div className="flex flex-1 flex-col px-5 pb-32 pt-5">{children}</div>
       <BottomNav
         items={[
-          { href: base, label: "ホーム", icon: "home" },
-          { href: `${base}/chat`, label: "相談", icon: "chat" },
-          { href: `${base}/ideas`, label: "教材", icon: "file" },
+          { href: `${base}/chat`, label: "相談", icon: "chat", also: [`${base}/chat/`], badge: unread, urgent: true },
           { href: `${base}/events`, label: "セッション", icon: "calendar" },
+          { href: `${base}/ideas`, label: "教材", icon: "file" },
+          { href: `${base}/account`, label: "自分", icon: "person" },
         ]}
         floating
       />

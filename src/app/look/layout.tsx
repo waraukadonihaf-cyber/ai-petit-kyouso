@@ -1,13 +1,11 @@
 import Link from "next/link";
-import { prisma } from "@/lib/db";
 import { requireSalonUser } from "@/lib/auth";
 import { LOOK_BASE } from "@/lib/clientBase";
 import { ClientFrame } from "@/components/client/ClientFrame";
 
 /** 先生が、見本の人として相談者の画面を見る。相談者の画面と同じ部品を使う */
 export default async function LookLayout({ children }: LayoutProps<"/look">) {
-  const me = await requireSalonUser("SUPPORTER");
-  const salon = await prisma.salon.findUniqueOrThrow({ where: { id: me.salonId } });
+  await requireSalonUser("SUPPORTER");
   return (
     <>
       <div className="sticky top-0 z-20 flex items-center justify-between gap-3 bg-[#0c1626] px-4 py-2 text-white">
@@ -20,9 +18,7 @@ export default async function LookLayout({ children }: LayoutProps<"/look">) {
         </Link>
       </div>
       <div className="relative isolate flex flex-1 flex-col">
-        <ClientFrame base={LOOK_BASE} salonName={salon.name}>
-          {children}
-        </ClientFrame>
+        <ClientFrame base={LOOK_BASE}>{children}</ClientFrame>
       </div>
     </>
   );

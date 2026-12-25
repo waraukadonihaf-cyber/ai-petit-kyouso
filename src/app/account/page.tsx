@@ -44,7 +44,7 @@ function Skip({ href, children }: { href: string; children: React.ReactNode }) {
 function Finished({ me, loginId, title }: { me: User; loginId: string; title: string }) {
   const url = `${baseUrl()}${loginPathFor(me.role)}`;
   const go = {
-    CLIENT: { href: me.diagnosis ? "/c" : "/c/start", label: me.diagnosis ? "ホームへ進む" : "はじめる" },
+    CLIENT: { href: me.diagnosis ? "/c" : "/c/start", label: me.diagnosis ? "相談へ進む" : "はじめる" },
     SUPPORTER: { href: "/s", label: "先生の画面へ進む" },
     OPS: { href: "/admin", label: "管理画面へ進む" },
   }[me.role];

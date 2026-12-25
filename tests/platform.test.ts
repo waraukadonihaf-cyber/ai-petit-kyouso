@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hintLines, jstDay, matchSalon, parseJstLocal, seatsLeft, fmtEventDate } from "@/lib/platform";
+import { greeting, hintLines, jstDay, matchSalon, parseJstLocal, seatsLeft, fmtEventDate } from "@/lib/platform";
 
 describe("最終プラットフォーム（かんたん版）の小さな関数", () => {
   it("日本時間の日付にする（UTCの15時以降は翌日）", () => {
@@ -21,6 +21,11 @@ describe("最終プラットフォーム（かんたん版）の小さな関数"
 
   it("日時の表示", () => {
     expect(fmtEventDate(new Date("2026-12-20T11:00:00Z"))).toBe("12/20（日）20:00");
+  });
+
+  it("あいさつは、日本の時間に合わせる", () => {
+    const at = (t: string) => greeting(new Date(`2026-12-25T${t}:00+09:00`));
+    expect(["04:59", "05:00", "10:59", "11:00", "17:59", "18:00"].map(at)).toEqual(["こんばんは", "おはようございます", "おはようございます", "こんにちは", "こんにちは", "こんばんは"]);
   });
 
   it("悩みの言葉で先生を探す", () => {
