@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { beliefFull, joinWords, roughBelief, splitBelief, splitWords } from "@/lib/beliefText";
+import { beliefFull, roughBelief, splitBelief, splitWords } from "@/lib/beliefText";
 
 describe("分身に教える", () => {
   it("AIがなくても、先生の言葉だけで仮の形にする", () => {
@@ -13,8 +13,7 @@ describe("分身に教える", () => {
     expect(splitWords("「大丈夫、大丈夫」「一緒に」")).toEqual(["大丈夫、大丈夫", "一緒に"]);
     expect(splitWords("ありがとう、大丈夫\n大丈夫")).toEqual(["ありがとう", "大丈夫"]);
     expect(splitWords("")).toEqual([]);
-    expect(joinWords(["大丈夫、大丈夫", "「一緒に」", " "])).toBe("「大丈夫、大丈夫」「一緒に」");
-    expect(splitWords(joinWords(["大丈夫、大丈夫"]))).toEqual(["大丈夫、大丈夫"]);
+    expect(splitWords("「大丈夫、大丈夫」")).toEqual(["大丈夫、大丈夫"]);
   });
 
   it("一言と詳しい説明を1つの文章にして、またもとに分けられる", () => {

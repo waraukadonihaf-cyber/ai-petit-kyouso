@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { splitBelief, type BeliefText } from "./beliefText";
 import { prisma } from "./db";
-import { OWN_SCENE_MAX, sceneOf } from "./replyStyle";
+import { PERSONA_MAX } from "./persona";
 
 const ExampleText = z.object({ ask: z.string().trim().max(500), reply: z.string().trim().min(1).max(2000), model: z.boolean() });
 
@@ -61,29 +61,14 @@ export async function teachPicked(salonId: string, picked: BeliefText[], ideaId 
   await prisma.belief.createMany({ data: rows.map((r) => ({ ...r, salonId, sourceIdeaId: idea?.id, categoryId: idea?.categoryId })) });
 }
 
-/** 話し方や返し方が変わったら、作ってある例は古くなるので消す（先生のお手本は残す） */
+/** 人格が変わったら、作ってある例は古くなるので消す（先生のお手本は残す） */
 export async function dropOldExamples(salonId: string) {
   await prisma.belief.updateMany({ where: { salonId, exampleModel: false, exampleReply: { not: "" } }, data: { exampleAsk: "", exampleReply: "" } });
 }
 
-export type SceneInput = { key: string; title: string; choice: string; note: string };
-
-/** 場面ごとの返し方を保存する。何も決めていなければ「指定しない」（行を消す）。多すぎるときは false */
-export async function storeScene(salonId: string, input: SceneInput): Promise<boolean> {
-  const scene = sceneOf(input.key);
-  const own = !scene && /^own-[\w-]{1,40}$/.test(input.key);
-  if (!scene && !own) return false;
-  const title = own ? input.title.trim().slice(0, 60) : "";
-  const choice = scene?.options.some((o) => o.value === input.choice) ? input.choice : "";
-  const note = input.note.trim().slice(0, 1000);
-  const where = { salonId_key: { salonId, key: input.key } };
-  if (own ? !title || !note : !choice && !note) {
-    await prisma.replyScene.deleteMany({ where: { salonId, key: input.key } });
-  } else {
-    const exists = await prisma.replyScene.findUnique({ where });
-    if (own && !exists && (await prisma.replyScene.count({ where: { salonId, key: { startsWith: "own-" } } })) >= OWN_SCENE_MAX) return false;
-    await prisma.replyScene.upsert({ where, create: { salonId, key: input.key, title, choice, note }, update: { title, choice, note } });
-  }
+/** 分身の人格を保存する。空でもよい（先生が直した返事に合わせる） */
+export async function storePersona(salonId: string, text: string) {
+  const persona = text.replace(/\r\n?/g, "\n").trim().slice(0, PERSONA_MAX);
+  await prisma.salon.update({ where: { id: salonId }, data: { persona } });
   await dropOldExamples(salonId);
-  return true;
 }
