@@ -8,7 +8,8 @@ const enabled = Boolean(url && /test/.test(url));
 describe.skipIf(!enabled)("相談から承認までの流れ", () => {
   let prisma: typeof import("@/lib/db").prisma;
   let handleClientMessage: typeof import("@/lib/consult").handleClientMessage;
-  let resolveHold: typeof import("@/lib/approval").resolveHold;
+  let sendReply: typeof import("@/lib/approval").sendReply;
+  let helpDraft: typeof import("@/lib/consult").helpDraft;
   let salonId = "";
   let supporterId = "";
   let clientId = "";
@@ -17,8 +18,8 @@ describe.skipIf(!enabled)("相談から承認までの流れ", () => {
     process.env.DATABASE_URL = url;
     delete process.env.ANTHROPIC_API_KEY; // 仮のAIで試す
     ({ prisma } = await import("@/lib/db"));
-    ({ handleClientMessage } = await import("@/lib/consult"));
-    ({ resolveHold } = await import("@/lib/approval"));
+    ({ handleClientMessage, helpDraft } = await import("@/lib/consult"));
+    ({ sendReply } = await import("@/lib/approval"));
 
     await prisma.$executeRawUnsafe(
       'TRUNCATE "ApprovalLog","HoldItem","Message","Notification","SupporterNote","LoginToken","Belief","User","Salon","SafetySetting" CASCADE',
@@ -32,12 +33,15 @@ describe.skipIf(!enabled)("相談から承認までの流れ", () => {
     clientId = (await prisma.user.create({ data: { name: "B", role: "CLIENT", salonId } })).id;
   });
 
+  const reply = (holdIds: string[], rest: Pick<import("@/lib/approval").ReplyInput, "from" | "text"> & Partial<import("@/lib/approval").ReplyInput>) =>
+    sendReply({ salonId, actorId: supporterId, clientId, holdIds, ...rest });
+
   it("フェーズ1では保留理由なしでも確認待ちになり、承認すると返信と承認ログが残る", async () => {
     const hold = await handleClientMessage(clientId, "気持ちを整えたいです。自分の立ち位置ってどう決めればいい？");
     expect(hold?.status).toBe("PENDING");
     expect(hold?.aiMode).toBe("mock");
 
-    await resolveHold({ holdItemId: hold!.id, actorId: supporterId, salonId, choice: "SEND_AS_IS", openedAt: Date.now() - 5000 });
+    await reply([hold!.id], { from: "draft", text: hold!.draft, openedAt: Date.now() - 5000 });
     const msgs = await prisma.message.findMany({ where: { clientId }, orderBy: { createdAt: "asc" } });
     expect(msgs.map((m) => m.sender)).toEqual(["CLIENT", "SUPPORTER"]);
     const log = await prisma.approvalLog.findUniqueOrThrow({ where: { holdItemId: hold!.id } });
@@ -47,9 +51,9 @@ describe.skipIf(!enabled)("相談から承認までの流れ", () => {
 
   it("同じ相談を二重に承認できない", async () => {
     const hold = await handleClientMessage(clientId, "今日もモヤモヤします");
-    await resolveHold({ holdItemId: hold!.id, actorId: supporterId, salonId, choice: "OWN", text: "自分で書いた返信" });
+    await reply([hold!.id], { from: "own", text: "自分で書いた返信" });
     await expect(
-      resolveHold({ holdItemId: hold!.id, actorId: supporterId, salonId, choice: "SEND_AS_IS" }),
+      reply([hold!.id], { from: "draft", text: hold!.draft }),
     ).rejects.toThrow("対応済み");
   });
 
@@ -79,14 +83,14 @@ describe.skipIf(!enabled)("相談から承認までの流れ", () => {
   it("下書きより先に先生が返したら、あとから書きかえない", async () => {
     const { receiveMessage, draftReply } = await import("@/lib/consult");
     const hold = await receiveMessage(clientId, "少し疲れました");
-    await resolveHold({ holdItemId: hold!.id, actorId: supporterId, salonId, choice: "OWN", text: "ゆっくり休んでくださいね" });
+    await reply([hold!.id], { from: "own", text: "ゆっくり休んでくださいね" });
     expect(await draftReply(hold!.id)).toMatchObject({ status: "DONE", draft: "" });
   });
 
   it("「直して送る」は次の下書きのお手本として使われる（承認ログに残る）", async () => {
     const hold = await handleClientMessage(clientId, "話し合いを切り出したいです");
     expect(hold?.reason).toBe("REVIEW");
-    await resolveHold({ holdItemId: hold!.id, actorId: supporterId, salonId, choice: "EDIT_SEND", text: "直した文", note: "かたかった" });
+    await reply([hold!.id], { from: "draft", text: "直した文", note: "かたかった" });
     const ex = await prisma.approvalLog.findMany({ where: { salonId, choice: "EDIT_SEND" } });
     expect(ex[0].sentText).toBe("直した文");
     expect(ex[0].note).toBe("かたかった");
@@ -95,13 +99,55 @@ describe.skipIf(!enabled)("相談から承認までの流れ", () => {
   it("声で返信すると、音声と文字起こしが届き、承認ログに残る", async () => {
     const hold = await handleClientMessage(clientId, "声が聞きたいです");
     const voice = { mimeType: "audio/webm", durationSec: 7, data: new Uint8Array([1, 2, 3]) };
-    await resolveHold({ holdItemId: hold!.id, actorId: supporterId, salonId, choice: "OWN", text: "大丈夫ですよ", voice });
+    await reply([hold!.id], { from: "own", text: "大丈夫ですよ", voice });
     const msg = await prisma.message.findFirstOrThrow({ where: { clientId, voice: { isNot: null } }, include: { voice: true } });
     expect(msg.body).toBe("大丈夫ですよ");
     expect(msg.voice?.durationSec).toBe(7);
     expect(Array.from(msg.voice!.data)).toEqual([1, 2, 3]);
     const log = await prisma.approvalLog.findUniqueOrThrow({ where: { holdItemId: hold!.id } });
     expect(log.sentText).toBe("大丈夫ですよ");
+  });
+
+  it("続けて届いた相談は1回の返事でまとめて閉じ、成績には1件だけ数える", async () => {
+    const holds = [];
+    for (const m of ["夫とけんかしました", "私が悪いのかな", "気持ちがつらいです"]) holds.push((await handleClientMessage(clientId, m))!);
+    const late = (await handleClientMessage(clientId, "画面を開いたあとに届いた相談"))!;
+    await reply(holds.map((h) => h.id), { from: "draft", text: holds[2].draft });
+    expect(await prisma.message.count({ where: { clientId, sender: "SUPPORTER", body: holds[2].draft, createdAt: { gt: late.createdAt } } })).toBe(1);
+    const logs = await prisma.approvalLog.findMany({ where: { holdItemId: { in: holds.map((h) => h.id) } } });
+    expect(logs).toHaveLength(3);
+    expect(logs.filter((l) => l.originalDraft !== "").map((l) => [l.holdItemId, l.choice])).toEqual([[holds[2].id, "SEND_AS_IS"]]);
+    // 先生がまだ見ていない相談は、閉じない
+    expect((await prisma.holdItem.findUniqueOrThrow({ where: { id: late.id } })).status).toBe("PENDING");
+    await reply([late.id], { from: "own", text: "読みました" });
+  });
+
+  it("返したあとも分身に下書きを頼めて、追加の1通として送れる", async () => {
+    const before = await prisma.message.count({ where: { clientId } });
+    const { saved } = await helpDraft(salonId, clientId, { wish: "昨日は眠れたか聞きたい", current: "" });
+    expect(saved.draft).toContain("昨日は眠れたか聞きたい");
+    const short = (await helpDraft(salonId, clientId, { wish: "", change: "short", current: "一文目。二文目。三文目。" })).saved;
+    expect(short.draft).toBe("一文目。二文目。");
+    // 頼んだだけでは、相談者に届かない
+    expect(await prisma.message.count({ where: { clientId } })).toBe(before);
+    const logs = await prisma.approvalLog.count();
+    await reply([], { from: "draft", replyDraftId: short.id, text: "直した追加の1通" });
+    const used = await prisma.replyDraft.findUniqueOrThrow({ where: { id: short.id }, include: { message: true } });
+    expect(used.message).toMatchObject({ sender: "SUPPORTER", body: "直した追加の1通" });
+    expect(await prisma.approvalLog.count()).toBe(logs);
+  });
+
+  it("補助で作り直した下書きから返すと、その下書きと比べて記録する", async () => {
+    const hold = (await handleClientMessage(clientId, "今日も少し疲れています"))!;
+    const { saved } = await helpDraft(salonId, clientId, { wish: "", change: "other", current: hold.draft });
+    await reply([hold.id], { from: "draft", replyDraftId: saved.id, text: saved.draft });
+    expect(await prisma.approvalLog.findUniqueOrThrow({ where: { holdItemId: hold.id } })).toMatchObject({ choice: "SEND_AS_IS", originalDraft: saved.draft });
+  });
+
+  it("別のサロンの先生は、送ることも下書きを頼むこともできない", async () => {
+    const other = await prisma.salon.create({ data: { name: "別", supporterName: "別の先生" } });
+    await expect(sendReply({ salonId: other.id, actorId: supporterId, clientId, holdIds: [], from: "own", text: "x" })).rejects.toThrow("見つかりません");
+    await expect(helpDraft(other.id, clientId, { wish: "", current: "" })).rejects.toThrow();
   });
 
   it("全件確認をオフにし、自律レベル3なら自動で送る", async () => {

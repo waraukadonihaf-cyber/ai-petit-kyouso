@@ -1,7 +1,8 @@
+import type { Prisma, User } from "@prisma/client";
 import { prisma } from "./db";
 import { generateDraft } from "./ai";
 import { draftBase } from "./draftBase";
-import type { DraftContext } from "./ai/types";
+import type { DraftContext, HelpAsk } from "./ai/types";
 import { decideHold } from "./holdRules";
 import { findDangerKeyword, getSafety } from "./safety";
 import { notifyOperators } from "./notify";
@@ -71,47 +72,13 @@ export async function draftReply(holdId: string) {
   const safety = await getSafety();
   const keyword = findDangerKeyword(body, safety.keywords);
 
-  const [base, history, examples] = await Promise.all([
-    draftBase(salon.id),
-    prisma.message.findMany({
-      where: { clientId, createdAt: { lt: message.createdAt } },
-      orderBy: { createdAt: "desc" },
-      take: 12,
-    }),
-    // お手本は、この相談者への返事だけ。ほかの相談者の相談や返事は、AIに渡さない
-    prisma.approvalLog.findMany({
-      where: { salonId: salon.id, choice: "EDIT_SEND", holdItem: { clientId } },
-      orderBy: { createdAt: "desc" },
-      take: 5,
-      include: { holdItem: { include: { message: true } } },
-    }),
-  ]);
-
-  const ctx: DraftContext = {
-    ...base,
-    client: {
-      name: client.name,
-      concern: client.concern,
-      goal: client.goal,
-      caution: client.caution,
-      worsenedBefore: client.worsenedBefore,
-    },
-    history: history
-      .reverse()
-      .map((m) => ({ sender: m.sender === "CLIENT" ? "相談者" : m.sender === "SYSTEM" ? "案内" : "先生", body: m.body })),
-    examples: examples.map((e) => ({
-      client: e.holdItem.message.body,
-      original: e.originalDraft,
-      corrected: e.sentText,
-    })),
-    message: body,
-  };
+  const ctx: DraftContext = { ...(await replyContext(client, salon.id, { createdAt: { lt: message.createdAt } })), message: body };
 
   const { result, mode } = await generateDraft(ctx);
   const decision = decideHold({
     ai: result,
     keywordHit: received.danger,
-    knownBeliefs: base.beliefs,
+    knownBeliefs: ctx.beliefs,
     worsenedBefore: client.worsenedBefore,
     phase1HoldAll: salon.phase1HoldAll,
   });
@@ -145,6 +112,68 @@ export async function draftReply(holdId: string) {
   }
 
   return prisma.holdItem.findUniqueOrThrow({ where: { id: holdId } });
+}
+
+/** 返事を書くときにAIへ渡す、この相談者のこと。history は、やりとりのうち渡すもの */
+async function replyContext(client: User, salonId: string, history: Prisma.MessageWhereInput): Promise<Omit<DraftContext, "message">> {
+  const [base, messages, examples] = await Promise.all([
+    draftBase(salonId),
+    prisma.message.findMany({ where: { ...history, clientId: client.id }, orderBy: { createdAt: "desc" }, take: 12 }),
+    // お手本は、この相談者への返事だけ。ほかの相談者の相談や返事は、AIに渡さない
+    prisma.approvalLog.findMany({
+      where: { salonId, choice: "EDIT_SEND", holdItem: { clientId: client.id } },
+      orderBy: { createdAt: "desc" },
+      take: 5,
+      include: { holdItem: { include: { message: true } } },
+    }),
+  ]);
+  return {
+    ...base,
+    client: {
+      name: client.name,
+      concern: client.concern,
+      goal: client.goal,
+      caution: client.caution,
+      worsenedBefore: client.worsenedBefore,
+    },
+    history: messages
+      .reverse()
+      .map((m) => ({ sender: m.sender === "CLIENT" ? "相談者" : m.sender === "SYSTEM" ? "案内" : "先生", body: m.body })),
+    examples: examples.map((e) => ({
+      client: e.holdItem.message.body,
+      original: e.originalDraft,
+      corrected: e.sentText,
+    })),
+  };
+}
+
+/** 先生が補助の画面から頼んだ下書きを作る。相談者には送らない。返していない相談が無ければ、追加で送る1通になる */
+export async function helpDraft(salonId: string, clientId: string, ask: Omit<HelpAsk, "extra">) {
+  const client = await prisma.user.findFirstOrThrow({ where: { id: clientId, salonId, role: "CLIENT" } });
+  const waiting = await prisma.holdItem.findMany({
+    where: { clientId, status: "PENDING" },
+    include: { message: true },
+    orderBy: { createdAt: "asc" },
+  });
+  const ctx = await replyContext(client, salonId, { id: { notIn: waiting.map((h) => h.messageId) } });
+  const { result, mode } = await generateDraft({
+    ...ctx,
+    message: waiting.map((h) => h.message.body).join("\n"),
+    help: { ...ask, extra: waiting.length === 0 },
+  });
+  const known = new Set(ctx.beliefs.map((b) => b.title));
+  const saved = await prisma.replyDraft.create({
+    data: {
+      salonId,
+      clientId,
+      wish: ask.wish,
+      draft: result.draft,
+      level: Math.max(0, Math.min(4, Math.round(result.level))),
+      beliefsUsed: result.beliefs_used.filter((t) => known.has(t)),
+      aiMode: mode,
+    },
+  });
+  return { saved, rationale: result.rationale, heavy: result.danger || result.medical_or_legal || saved.level >= 3 };
 }
 
 const keywordNote = (keyword: string) => `要注意キーワード「${keyword}」を検出しました。`;

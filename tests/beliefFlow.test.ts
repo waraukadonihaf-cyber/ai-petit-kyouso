@@ -64,11 +64,11 @@ describe.skipIf(!enabled)("分身が使う考え方", () => {
 
   it("AIには、決めたことと、この相談者への直しだけを渡す。名前を変えても使った回数が続く", async () => {
     const { handleClientMessage } = await import("@/lib/consult");
-    const { resolveHold } = await import("@/lib/approval");
+    const { sendReply } = await import("@/lib/approval");
     const actor = await prisma.user.create({ data: { name: "先生", role: "SUPPORTER", salonId } });
     const [x, y] = await Promise.all(["X", "Y"].map((name) => prisma.user.create({ data: { name, role: "CLIENT", salonId } })));
     const hold = await handleClientMessage(x.id, "Xだけの秘密の相談です");
-    await resolveHold({ holdItemId: hold!.id, actorId: actor.id, salonId, choice: "EDIT_SEND", text: "Xへの返事" });
+    await sendReply({ clientId: x.id, holdIds: [hold!.id], actorId: actor.id, salonId, from: "draft", text: "Xへの返事" });
     await handleClientMessage(y.id, "こんにちは");
     expect(seen.at(-1)!.examples).toEqual([]);
     expect(JSON.stringify(seen.at(-1))).not.toContain("Xだけの秘密");
