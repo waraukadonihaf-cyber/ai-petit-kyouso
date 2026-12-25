@@ -24,8 +24,7 @@ export async function supporterNav(salonId: string) {
     menu: MENU,
     items: [
       { href: "/s", label: "ホーム", icon: "home" as const },
-      { href: "/s/queue", label: "返す", icon: "chat" as const, badge: pending },
-      { href: "/s/clients", label: "相談者", icon: "people" as const },
+      { href: "/s/clients", label: "相談者", icon: "chat" as const, badge: pending },
       { href: "/s/events", label: "予定", icon: "calendar" as const },
       ...MENU,
     ],

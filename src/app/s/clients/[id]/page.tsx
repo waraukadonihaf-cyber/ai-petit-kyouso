@@ -14,14 +14,13 @@ import { Icon } from "@/components/Icons";
 import { LinkForm } from "@/components/LinkForm";
 import { ToneFace } from "@/components/ToneFace";
 import { reissueClientLink } from "../../invites/actions";
-import { WaitingList, filterOf } from "../../queue/WaitingList";
 import { addNote, saveProfile } from "../actions";
 import { ClientList } from "../ClientList";
 import { ChatRoom } from "./ChatRoom";
 
 /** チャットのほかに開ける、相談者の記録 */
 const TABS = [
-  { key: "about", label: "本人のこと" },
+  { key: "about", label: "メモ・本人のこと" },
   { key: "plans", label: "予定" },
 ];
 /** PCで、左に出しておく一覧 */
@@ -33,24 +32,21 @@ export default async function ClientCard({ params, searchParams }: PageProps<"/s
   const sp = await searchParams;
   const tab = TABS.find((t) => t.key === sp.tab)?.key ?? "talk";
   const base = `/s/clients/${id}`;
-  const fromQueue = sp.from === "queue";
-  const filter = filterOf(sp.reason);
 
   if (tab === "talk") {
     const stamp = await chatStamp(me); // 中身より先に取る。あとから届いた分は、次の確認で出る
-    const query = fromQueue ? `?from=queue${filter !== "ALL" ? `&reason=${filter}` : ""}` : "";
     return (
-      <div className={`grid grid-cols-[minmax(0,1fr)] gap-8 ${fromQueue ? "lg:grid-cols-[360px_minmax(0,1fr)]" : "lg:grid-cols-[380px_minmax(0,1fr)]"}`}>
-        <div className={SIDE}>{fromQueue ? <WaitingList salonId={me.salonId} filter={filter} selectedId={id} /> : <ClientList salonId={me.salonId} selectedId={id} />}</div>
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[380px_minmax(0,1fr)]">
+        <div className={SIDE}>
+          <ClientList salonId={me.salonId} selectedId={id} />
+        </div>
         <div className="min-w-0 max-w-2xl">
           <ChatWatch stamp={stamp} />
           <ChatRoom
             key={sp.voice === "1" ? "voice" : "text"}
             salonId={me.salonId}
             clientId={id}
-            base={`${base}${query}`}
-            fromQueue={fromQueue}
-            backHref={fromQueue ? `/s/queue${filter !== "ALL" ? `?reason=${filter}` : ""}` : "/s/clients"}
+            base={base}
             showAll={sp.all === "1"}
             startWithVoice={sp.voice === "1"}
           />
@@ -154,6 +150,28 @@ function About({ client, editing, base, recent }: { client: AboutClient; editing
   return (
     <>
       <section className="card space-y-3">
+        <h2 className="flex items-center justify-between gap-2 font-bold">
+          メモ
+          <span className="badge bg-gray-200 text-gray-700">先生だけのメモ</span>
+        </h2>
+        {client.notesAbout.map((n) => (
+          <div key={n.id} className="text-[15px]">
+            <p className="whitespace-pre-wrap break-words">{n.body}</p>
+            <p className="text-xs text-gray-600">{fmtDate(n.createdAt)}</p>
+          </div>
+        ))}
+        {/* 残したら入力欄を閉じて空にする（key が変わると作り直される） */}
+        <details key={client.notesAbout.length}>
+          <summary className="cursor-pointer list-none text-sm font-bold text-brand-700">＋ メモを足す</summary>
+          <form action={addNote} className="mt-2 space-y-2">
+            <input type="hidden" name="clientId" value={client.id} />
+            <textarea name="body" rows={3} required aria-label="メモ" className="input" placeholder="気づいたことを書く（分身も、下書きの参考に読みます）" />
+            <button className="btn-primary">残す</button>
+          </form>
+        </details>
+      </section>
+
+      <section className="card space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="font-bold">悩みと目標</h2>
           <Link href={editing ? `${base}?tab=about` : `${base}?tab=about&edit=1`} scroll={false} className="p-1 text-sm font-bold text-brand-700 underline">
@@ -197,28 +215,6 @@ function About({ client, editing, base, recent }: { client: AboutClient; editing
             </div>
           </details>
         )}
-      </section>
-
-      <section className="card space-y-3">
-        <h2 className="flex items-center justify-between gap-2 font-bold">
-          メモ
-          <span className="badge bg-gray-200 text-gray-700">先生だけのメモ</span>
-        </h2>
-        {client.notesAbout.map((n) => (
-          <div key={n.id} className="text-[15px]">
-            <p className="whitespace-pre-wrap break-words">{n.body}</p>
-            <p className="text-xs text-gray-600">{fmtDate(n.createdAt)}</p>
-          </div>
-        ))}
-        {/* 残したら入力欄を閉じて空にする（key が変わると作り直される） */}
-        <details key={client.notesAbout.length}>
-          <summary className="cursor-pointer list-none text-sm font-bold text-brand-700">＋ メモを足す</summary>
-          <form action={addNote} className="mt-2 space-y-2">
-            <input type="hidden" name="clientId" value={client.id} />
-            <textarea name="body" rows={3} required aria-label="メモ" className="input" placeholder="気づいたことを書く（分身も、下書きの参考に読みます）" />
-            <button className="btn-primary">残す</button>
-          </form>
-        </details>
       </section>
 
       <details className="card text-sm">

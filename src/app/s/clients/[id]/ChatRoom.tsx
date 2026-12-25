@@ -24,8 +24,6 @@ export async function ChatRoom({
   salonId,
   clientId,
   base,
-  fromQueue = false,
-  backHref,
   showAll = false,
   startWithVoice = false,
 }: {
@@ -33,14 +31,10 @@ export async function ChatRoom({
   clientId: string;
   /** この画面のアドレス */
   base: string;
-  /** 「返す」から開いた */
-  fromQueue?: boolean;
-  /** スマホの「もどる」の行き先 */
-  backHref: string;
   showAll?: boolean;
   startWithVoice?: boolean;
 }) {
-  const [client, salon, lastWrote, lastTalk] = await Promise.all([
+  const [client, salon, lastWrote, lastTalk, others] = await Promise.all([
     prisma.user.findFirst({
       where: { id: clientId, salonId, role: "CLIENT" },
       include: {
@@ -55,6 +49,7 @@ export async function ChatRoom({
     prisma.salon.findUniqueOrThrow({ where: { id: salonId } }),
     prisma.message.findFirst({ where: { clientId, sender: "CLIENT" }, orderBy: { createdAt: "desc" }, select: { createdAt: true } }),
     prisma.message.findFirst({ where: { clientId, sender: { not: "SYSTEM" } }, orderBy: { createdAt: "desc" }, select: { createdAt: true } }),
+    prisma.holdItem.count({ where: { salonId, status: "PENDING", clientId: { not: clientId } } }),
   ]);
   if (!client) notFound();
 
@@ -70,7 +65,7 @@ export async function ChatRoom({
   return (
     <section className="space-y-3.5">
       <div className="flex items-center gap-3 border-b border-gray-200 pb-3.5">
-        <Link href={backHref} aria-label="一覧にもどる" className="-m-2 p-2 lg:hidden">
+        <Link href="/s/clients" aria-label="一覧にもどる" className="-m-2 p-2 lg:hidden">
           <Icon name="back" />
         </Link>
         <ToneFace name={client.name} tone={lookOf(status).tone} size="sm" />
@@ -83,7 +78,7 @@ export async function ChatRoom({
           </p>
         </div>
         <Link href={`/s/clients/${client.id}?tab=about`} className="shrink-0 p-1 text-sm font-bold text-brand-700">
-          本人のこと
+          メモ・本人のこと
         </Link>
       </div>
 
@@ -95,7 +90,7 @@ export async function ChatRoom({
       <CareNote caution={client.caution} worsenedBefore={client.worsenedBefore} />
 
       {more && (
-        <Link href={`${base}${base.includes("?") ? "&" : "?"}all=1`} scroll={false} className="block py-1 text-center text-xs text-gray-600 underline">
+        <Link href={`${base}?all=1`} scroll={false} className="block py-1 text-center text-xs text-gray-600 underline">
           前のやりとりを見る
         </Link>
       )}
@@ -128,7 +123,7 @@ export async function ChatRoom({
         ideas={ideas}
         startWithVoice={startWithVoice}
         serverTranscription={serverTranscription()}
-        listHref={fromQueue ? "/s/queue" : ""}
+        listHref={others > 0 ? "/s/clients?g=wait" : ""}
       />
       {!showAll && <ScrollToEnd lastId={talk.at(-1)?.id ?? ""} />}
     </section>
