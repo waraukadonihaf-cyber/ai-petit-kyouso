@@ -24,7 +24,7 @@ export default async function CategoriesPage({ searchParams }: PageProps<"/s/ide
   const message = typeof saved === "string" ? SAVED[saved] : undefined;
   return (
     <div className="max-w-xl space-y-5">
-      <BackHead href={beliefs ? "/s/beliefs" : "/s/ideas"} title={beliefs ? "分類を整える" : "カテゴリーを整える"} />
+      <BackHead href={beliefs ? "/s/beliefs/list" : "/s/ideas"} title={beliefs ? "分類を整える" : "カテゴリーを整える"} />
       <p className="text-sm leading-relaxed text-gray-700">「先生の考え方」と「分身が使う考え方」で、同じ分類を使います。相談者には、載せたものがある分類だけが、この名前と順番で見えます。</p>
       {message && (
         <p role="status" className="rounded-lg bg-brand-50 p-3 text-sm text-brand-900">

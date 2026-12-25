@@ -40,7 +40,7 @@ export async function saveBelief(input: BeliefSave): Promise<{ error?: string }>
   const v = BeliefInputSchema.safeParse(input);
   if (!v.success) return { error: "考え方を、短く書いてください。" };
   if (!(await storeBelief(me.salonId, v.data))) return { error: GONE };
-  revalidatePath("/s/beliefs");
+  revalidatePath("/s/beliefs", "layout");
   return {};
 }
 
@@ -56,20 +56,20 @@ export async function addBelief(fd: FormData) {
     autonomy: Number(fd.get("autonomy")) || 2,
     topic: s(fd, "topic", 100),
   });
-  redirect("/s/beliefs?saved=taught");
+  redirect("/s/beliefs/list?saved=taught");
 }
 
 /** 使うのを止める・また使う */
 export async function setBeliefActive(id: string, active: boolean) {
   const me = await requireSalonUser("SUPPORTER");
   await prisma.belief.updateMany({ where: { id: String(id), salonId: me.salonId }, data: { active: active === true } });
-  revalidatePath("/s/beliefs");
+  revalidatePath("/s/beliefs", "layout");
 }
 
 export async function removeBelief(id: string) {
   const me = await requireSalonUser("SUPPORTER");
   await prisma.belief.deleteMany({ where: { id: String(id), salonId: me.salonId } });
-  revalidatePath("/s/beliefs");
+  revalidatePath("/s/beliefs", "layout");
 }
 
 export type ExampleResult = { example: Example; byAi: boolean; error?: undefined } | { example?: undefined; error: string };
@@ -120,7 +120,7 @@ export async function saveModel(id: string, example: Example): Promise<{ error?:
   const reply = String(example.reply).trim().slice(0, 2000);
   if (!reply) return { error: "先生なら何と返すかを、書いてください。" };
   const { count } = await prisma.belief.updateMany({ where: { id: String(id), salonId: me.salonId }, data: { exampleAsk: ask, exampleReply: reply, exampleModel: true } });
-  revalidatePath("/s/beliefs");
+  revalidatePath("/s/beliefs", "layout");
   return count ? {} : { error: GONE };
 }
 
@@ -134,13 +134,13 @@ export async function findInIdea(id: string): Promise<FoundInIdea> {
 export async function addBeliefs(picked: BeliefText[], ideaId = "") {
   const me = await requireSalonUser("SUPPORTER");
   await teachPicked(me.salonId, picked, String(ideaId));
-  redirect("/s/beliefs?saved=taught");
+  redirect("/s/beliefs/list?saved=taught");
 }
 
 export async function savePersona(text: string) {
   const me = await requireSalonUser("SUPPORTER");
   await storePersona(me.salonId, String(text));
-  redirect("/s/beliefs?saved=persona");
+  redirect("/s/beliefs/inside?saved=persona");
 }
 
 /** 書いているとちゅうの人格で、見本の相談に返してみる。保存はしない。本物のAIが使えないときは null */

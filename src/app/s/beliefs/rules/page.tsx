@@ -12,7 +12,7 @@ export default async function RulesPage() {
   await requireSalonUser("SUPPORTER");
   return (
     <div className="max-w-xl space-y-5">
-      <BackHead href="/s/beliefs" title="分身が答えないこと" />
+      <BackHead href="/s/beliefs/inside" title="分身が答えないこと" />
       <p className="phrase text-sm leading-relaxed text-gray-700">安全のための決まりです。運営が決めているので、ここでは変えられません。</p>
       <RowList>
         {RULES.map(([title, note]) => (
