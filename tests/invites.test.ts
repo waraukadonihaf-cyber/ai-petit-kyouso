@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { inviteDaysLeft, inviteExpiry, inviteGroup, inviteMessage, inviteStatus, selectInvites, sortsFor, type Invite } from "@/lib/invites";
+import { inviteDaysLeft, inviteExpiry, inviteGroup, inviteMessage, inviteStatus, searchInvites, selectInvites, sortsFor, type Invite } from "@/lib/invites";
 
 const make = (id: string, over: Partial<Invite> = {}): Invite => ({
   id, label: id, memo: "", group: "waiting", daysLeft: 5, createdAt: 0, expiresAt: 0, createdLabel: "", untilLabel: "", client: null, ...over,
@@ -38,6 +38,17 @@ describe("招待リンクの一覧", () => {
     expect(ids("old")).toEqual(["い", "", "あ"]);
     expect(ids("name")).toEqual(["あ", "い", ""]);
     expect(sortsFor("done")).not.toContain("due");
+  });
+
+  it("名前・メモ・登録した人で探す", () => {
+    const list = [make("タナカさん", { memo: "LINEで送った" }), make("山本さん", { memo: "お茶会" }), make("Aさん", { client: { id: "c", name: "さくら" } })];
+    const ids = (q: string) => searchInvites(list, q).map((i) => i.id);
+    expect(ids("たなか")).toEqual(["タナカさん"]);
+    expect(ids("ｌｉｎｅ")).toEqual(["タナカさん"]);
+    expect(ids("さくら")).toEqual(["Aさん"]);
+    expect(ids("山本　お茶会")).toEqual(["山本さん"]);
+    expect(ids("山本 LINE")).toEqual([]);
+    expect(ids(" ")).toHaveLength(3);
   });
 
   it("送る文", () => {

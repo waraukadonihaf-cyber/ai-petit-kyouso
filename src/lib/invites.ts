@@ -59,6 +59,23 @@ const COMPARE: Record<InviteSort, (a: Invite, b: Invite) => number> = {
   name: (a, b) => Number(!a.label) - Number(!b.label) || a.label.localeCompare(b.label, "ja"), // 名前なしは最後
 };
 
+/** 全角・半角、大文字・小文字、ひらがな・カタカナのちがいをそろえる */
+function plain(text: string): string {
+  return text
+    .normalize("NFKC")
+    .toLowerCase()
+    .replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
+}
+
+/** 送る相手・メモ・登録した人の名前で探す。空白で区切ると、全部を含むものだけ */
+export function searchInvites(invites: Invite[], query: string): Invite[] {
+  const words = plain(query).split(/\s+/).filter(Boolean);
+  return invites.filter((i) => {
+    const text = plain([i.label, i.memo, i.client?.name ?? ""].join("\n"));
+    return words.every((w) => text.includes(w));
+  });
+}
+
 export function selectInvites(invites: Invite[], group: InviteGroup, sort: InviteSort): Invite[] {
   return invites.filter((i) => i.group === group).sort((a, b) => COMPARE[sort](a, b) || b.createdAt - a.createdAt);
 }
