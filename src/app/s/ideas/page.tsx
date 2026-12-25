@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { requireSalonUser } from "@/lib/auth";
-import { LOOK_BASE } from "@/lib/clientBase";
 import { toShown } from "@/lib/ideaData";
 import { KIND_LABEL, ideaMatches, numbered } from "@/lib/ideas";
 import { dayLabel } from "@/lib/time";
@@ -21,7 +20,7 @@ const SAVED: Record<string, string> = {
 /** スマホでは見出しの下、パソコンでは右上に出す */
 function LookLink({ className }: { className: string }) {
   return (
-    <Link href={LOOK_BASE} className={className}>
+    <Link href="/look" className={className}>
       <Icon name="eye" />
       相談者からの見え方
     </Link>

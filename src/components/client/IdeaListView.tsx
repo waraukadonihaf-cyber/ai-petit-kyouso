@@ -1,11 +1,17 @@
 import Link from "next/link";
+import type { ComponentProps } from "react";
 import type { PublishedIdea } from "@/lib/ideaData";
 import { isNew } from "@/lib/ideas";
 import { Icon } from "@/components/Icons";
 import { IdeaNo, IdeaThumb } from "@/components/IdeaThumb";
 import { IdeaRow } from "./IdeaRow";
 
-/** 相談者の「教材」の一覧。先生が決めた順番に並べ、まだ見ていないものから続けられる */
+/** 行き先がなければ、押せない形で同じ見た目を出す */
+function MaybeLink({ href, scroll, ...rest }: Omit<ComponentProps<typeof Link>, "href"> & { href?: string }) {
+  return href ? <Link href={href} scroll={scroll} {...rest} /> : <span className={rest.className}>{rest.children}</span>;
+}
+
+/** 相談者の「教材」の一覧。先生が決めた順番に並べ、まだ見ていないものから続けられる。base がなければ、先生の確認用（押せない） */
 export function IdeaListView({
   base,
   by,
@@ -13,7 +19,7 @@ export function IdeaListView({
   seen,
   sp,
 }: {
-  base: string;
+  base?: string;
   by: string;
   all: PublishedIdea[];
   /** この相談者が、もう見たもの */
@@ -46,7 +52,7 @@ export function IdeaListView({
           <div aria-hidden className="mx-2 mb-4 mt-3 h-1 overflow-hidden rounded-full bg-black/10">
             <div className="h-full rounded-full bg-fill" style={{ width: `${(seenCount / all.length) * 100}%` }} />
           </div>
-          <Link href={`${base}/ideas/${next.id}`} className="block">
+          <MaybeLink href={base && `${base}/ideas/${next.id}`} className="block">
             <span className="flex items-center gap-4">
               <IdeaThumb idea={next} />
               <span className="min-w-0 flex-1">
@@ -55,22 +61,22 @@ export function IdeaListView({
               </span>
             </span>
             <span className="btn-primary mt-3 h-12 w-full">{next.kind === "TEXT" ? "読む" : "見る"}</span>
-          </Link>
+          </MaybeLink>
         </section>
       )}
       {!cat && next && all.length > 1 && <h2 className="headline pt-3 text-xl">はじめから順番に</h2>}
       {categories.length > 0 && (
         <nav className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1 text-sm font-medium [scrollbar-width:none]" aria-label="カテゴリーでしぼりこむ">
           {[undefined, ...categories].map((c) => (
-            <Link
+            <MaybeLink
               key={c?.id ?? ""}
-              href={`${base}/ideas${c ? `?cat=${c.id}` : ""}`}
+              href={base && `${base}/ideas${c ? `?cat=${c.id}` : ""}`}
               scroll={false}
               aria-current={c === cat ? "page" : undefined}
               className={`whitespace-nowrap rounded-full px-4 py-2 ${c === cat ? "bg-fill text-on-fill" : "bg-white/80"}`}
             >
               {c?.name ?? "すべて"}
-            </Link>
+            </MaybeLink>
           ))}
         </nav>
       )}
@@ -80,7 +86,7 @@ export function IdeaListView({
       <ul className="space-y-3">
         {ideas.map((idea) => (
           <li key={idea.id}>
-            <Link href={`${base}/ideas/${idea.id}`} className="block">
+            <MaybeLink href={base && `${base}/ideas/${idea.id}`} className="block">
               <IdeaRow idea={idea} no={idea.no}>
                 {seen.has(idea.id) ? (
                   <span className="flex items-center gap-0.5">
@@ -91,7 +97,7 @@ export function IdeaListView({
                   idea.publishedAt && isNew(idea.publishedAt) && <span className="badge bg-brand-100 text-brand-800">新しい</span>
                 )}
               </IdeaRow>
-            </Link>
+            </MaybeLink>
           </li>
         ))}
       </ul>
