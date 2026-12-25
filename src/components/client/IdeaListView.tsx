@@ -5,7 +5,7 @@ import { Icon } from "@/components/Icons";
 import { IdeaNo, IdeaThumb } from "@/components/IdeaThumb";
 import { IdeaRow } from "./IdeaRow";
 
-/** 相談者の「考え方」の一覧。先生が決めた順番に並べ、まだ見ていないものから続けられる */
+/** 相談者の「教材」の一覧。先生が決めた順番に並べ、まだ見ていないものから続けられる */
 export function IdeaListView({
   base,
   by,
@@ -29,7 +29,7 @@ export function IdeaListView({
   return (
     <div className="space-y-3">
       <div aria-hidden className="bg-mesh absolute inset-x-0 top-0 -z-10 h-[25rem] [mask-image:linear-gradient(#000_60%,transparent)]" />
-      <p className="pt-2 text-[13px] font-medium">{by}の考え方</p>
+      <p className="pt-2 text-[13px] font-medium">{by}の教材</p>
       <h1 className="headline pb-3 text-[2.1rem] leading-[1.32]">
         迷ったとき、
         <br />

@@ -20,7 +20,7 @@ export type ReplyInput = {
   replyDraftId?: string; // 補助の画面で頼んだ下書き。空なら、届いたときに作った下書き
   note?: string; // 直した理由を一言
   openedAt?: number; // 画面を開いた時刻（ミリ秒）
-  ideaId?: string; // 返事に添える考え方
+  ideaId?: string; // 返事に添える教材
   voice?: VoiceInput; // 声で送るとき。text は文字起こし
 };
 

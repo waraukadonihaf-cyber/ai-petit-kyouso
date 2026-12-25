@@ -3,7 +3,7 @@ import type { IdeaCard } from "@/lib/ideaData";
 import { Icon } from "@/components/Icons";
 import { IdeaNo, IdeaThumb } from "@/components/IdeaThumb";
 
-/** 返事に添えられた考え方。押すとその投稿が開く */
+/** 返事に添えられた教材。押すとその投稿が開く */
 export function IdeaCardLink({ card, base }: { card: IdeaCard; base: string }) {
   return (
     <Link href={`${base}/ideas/${card.id}`} className="block w-64 rounded-card bg-white p-3 shadow-xs">

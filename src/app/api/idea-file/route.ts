@@ -5,7 +5,7 @@ import { PDF, type ShownFile } from "@/lib/ideas";
 
 const MAX_STORED = 20; // 1つの投稿に置いておけるファイル（外したものをふくむ）
 
-/** 先生が、考え方に付けるPDF・写真を登録する */
+/** 先生が、教材に付けるPDF・写真を登録する */
 export async function POST(req: Request) {
   const me = await currentUser();
   if (me?.role !== "SUPPORTER" || !me.salonId) return Response.json({ error: "ログインしてください" }, { status: 401 });

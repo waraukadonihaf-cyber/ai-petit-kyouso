@@ -3,13 +3,13 @@ import { prisma } from "./db";
 
 export type MenuEntry = { href: string; label: string; icon: IconName; heading?: string; note?: string };
 
-/** 下のメニュー（スマホ）に入らない画面。使い道ごとに分ける */
+/** 下のメニュー（スマホ）に入らない画面。毎日使うものは見出しなしで先に、たまに直すものは「設定」に置く */
 const MENU: MenuEntry[] = [
-  { href: "/s/ideas", label: "先生の考え方", icon: "book", heading: "相談者に見せるもの", note: "動画・文章・資料。相談者の「考え方」に出ます" },
-  { href: "/s/profile", label: "紹介ページ・写真", icon: "people" },
+  { href: "/s/ideas", label: "教材", icon: "book", note: "相談者に見せる動画・文章・資料" },
+  { href: "/s/profile", label: "プロフィール", icon: "people", heading: "設定", note: "紹介文と写真" },
   { href: "/s/invites", label: "招待リンク", icon: "link" },
-  { href: "/s/beliefs", label: "分身", icon: "chat", heading: "返事のAI", note: "返事の下書きを書いて、支える人をふやす" },
-  { href: "/s/notify", label: "スマホへの通知", icon: "bell", heading: "設定" },
+  { href: "/s/beliefs", label: "分身", icon: "chat", note: "返事の下書きを書いて、支える人をふやす" },
+  { href: "/s/notify", label: "スマホへの通知", icon: "bell" },
   { href: "/s/account", label: "自分のID・パスワード", icon: "shield" },
 ];
 

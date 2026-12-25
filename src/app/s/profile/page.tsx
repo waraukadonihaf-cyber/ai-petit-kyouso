@@ -14,15 +14,22 @@ export default async function ProfilePage({ searchParams }: PageProps<"/s/profil
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="text-2xl font-bold">紹介ページ</h1>
-        <p className="text-sm text-gray-600">トップページの「悩みから探す」に載せる内容です。載せるかどうかは下のチェックで決められます。</p>
+        <h1 className="text-2xl font-bold">プロフィール</h1>
+        <div className="mt-2 flex max-w-2xl items-center justify-between gap-4 rounded-xl bg-brand-50 py-2 pl-4 pr-2">
+          <p className="phrase text-sm leading-relaxed">
+            {salon.isPublic ? "いま、アプリのトップページから、だれでも見られます。" : "いまは、先生だけに見えています。アプリのトップページに載せると、だれでも見られます。"}
+          </p>
+          <Link href={`/t/${salon.id}`} className="btn-soft h-11 shrink-0" target="_blank">
+            見え方を開く
+          </Link>
+        </div>
       </div>
       {sp.saved === "1" && <p className="rounded-lg bg-brand-50 p-3 text-sm text-brand-900">保存しました。</p>}
       <section className="card flex max-w-2xl items-center gap-4">
         <SalonFace salon={salon} className="h-24 w-24 rounded-2xl" textClass="text-4xl" />
         <div className="space-y-2">
           <p className="font-bold">先生の写真</p>
-          <p className="text-xs text-gray-600">トップページ、紹介ページ、相談者の画面に出ます。選ぶとすぐ保存されます。</p>
+          <p className="text-xs text-gray-600">このプロフィールと、相談者のホーム・相談の画面に出ます。選ぶとすぐ保存されます。</p>
           <PhotoForm hasPhoto={Boolean(salon.photo)} />
         </div>
       </section>
@@ -50,12 +57,7 @@ export default async function ProfilePage({ searchParams }: PageProps<"/s/profil
           <input type="checkbox" name="isPublic" defaultChecked={salon.isPublic} />
           トップページに載せる
         </label>
-        <div className="flex items-center gap-3">
-          <button className="btn-primary">保存</button>
-          <Link href={`/t/${salon.id}`} className="text-sm text-brand-700 underline" target="_blank">
-            紹介ページを見る
-          </Link>
-        </div>
+        <button className="btn-primary">保存</button>
       </form>
     </div>
   );

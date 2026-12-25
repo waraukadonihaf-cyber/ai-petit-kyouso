@@ -6,7 +6,7 @@ import { sendConsult } from "../../actions";
 
 const NOT_SENT: { error?: string } = {};
 
-/** initial は「考え方」のページから来たときの書き出し。送ったあとは空に戻す */
+/** initial は「教材」のページから来たときの書き出し。送ったあとは空に戻す */
 export function ChatForm({ initial = "", aboutId }: { initial?: string; aboutId?: string }) {
   const [state, action, pending] = useActionState(sendConsult, NOT_SENT);
   const ref = useRef<HTMLTextAreaElement>(null);

@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/db";
 import { currentUser } from "@/lib/auth";
 
-/** 考え方に付けたPDF・写真。先生は自分のサロンのもの、相談者は見せてもらっているものだけ開ける */
+/** 教材に付けたPDF・写真。先生は自分のサロンのもの、相談者は見せてもらっているものだけ開ける */
 export async function GET(req: Request, ctx: RouteContext<"/api/idea-file/[id]">) {
   const { id } = await ctx.params;
   const me = await currentUser();

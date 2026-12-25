@@ -5,7 +5,7 @@ import { VideoThumb } from "./VideoThumb";
 
 const MINCHO = { fontFamily: '"Zen Old Mincho", "Hiragino Mincho ProN", "Yu Mincho", serif', fontWeight: 500 };
 
-/** 考え方1つのサムネイル。幅は className で決める。文字の大きさは、幅に合わせて変わる */
+/** 教材1つのサムネイル。幅は className で決める。文字の大きさは、幅に合わせて変わる */
 export function IdeaThumb({ idea, className = "w-30" }: { idea: ThumbSource; className?: string }) {
   const look = thumbLook(idea);
   return (

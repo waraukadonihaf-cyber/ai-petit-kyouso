@@ -31,7 +31,7 @@ export function IdeaPreview({ idea, no, by, dailyWord }: { idea: ShownIdea; no: 
         ) : at === "list" ? (
           <div className="pt-7">
             <div aria-hidden className="bg-mesh absolute inset-x-0 top-0 -z-10 h-80" />
-            <p className="mb-4 text-[13px] font-medium">{by}の考え方</p>
+            <p className="mb-4 text-[13px] font-medium">{by}の教材</p>
             <IdeaRow idea={idea} no={no} />
           </div>
         ) : (

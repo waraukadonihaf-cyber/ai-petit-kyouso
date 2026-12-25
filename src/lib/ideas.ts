@@ -1,4 +1,4 @@
-// 相談者に見せる「先生の考え方」で使う小さな関数。画面やDBに依存しないので試験しやすい。
+// 相談者に見せる「教材」で使う小さな関数。画面やDBに依存しないので試験しやすい。
 import { DAY_MS } from "./time";
 
 export type IdeaKind = "VIDEO" | "TEXT" | "FILE";

@@ -38,7 +38,7 @@ export function VoiceRecorder({
   openedAt?: number;
   /** 録音中に見せる、話すヒント */
   hints?: string[];
-  /** 声に添えられる考え方と、いまえらんでいるもの */
+  /** 声に添えられる教材と、いまえらんでいるもの */
   ideas: IdeaCard[];
   ideaId: string;
   onIdea: (id: string) => void;
@@ -282,7 +282,7 @@ export function VoiceRecorder({
             {ideas.length > 0 && (
               <button type="button" className="btn-soft" onClick={() => setChoosing(true)} disabled={phase !== "review"}>
                 <Icon name="book" />
-                考え方を添える
+                教材を添える
               </button>
             )}
           </div>
