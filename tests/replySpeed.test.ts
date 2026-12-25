@@ -33,8 +33,8 @@ describe("24時間以内に返せた割合", () => {
   });
 });
 
-it("ひとことの案は、減ったことには触れない", () => {
-  expect(noteIdea({ people: 0, before: 3 })).toBeNull();
+it("用意した文は、減ったことには触れない", () => {
+  expect(noteIdea({ people: 0, before: 3 })).not.toMatch(/0人|前の7日/);
   expect(noteIdea({ people: 5, before: 3 })).toContain("2人多い");
   expect(noteIdea({ people: 3, before: 5 })).not.toMatch(/前の7日/);
 });

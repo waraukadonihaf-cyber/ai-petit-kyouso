@@ -3,15 +3,16 @@
 import { useState } from "react";
 import { NOTE_MAX, noteIdea } from "@/lib/opsNoteText";
 import type { SalonStatus } from "@/lib/salonStatus";
-import { agoLabel } from "@/lib/time";
+import { agoLabel, daysSince } from "@/lib/time";
 import { markOpsNotesRead, sendOpsNote } from "../actions";
 import type { SalonCare } from "./SalonPanel";
 
 /** 先生へのひとことと、先生からの返事 */
 export function OpsNotes({ salon, care }: { salon: Pick<SalonStatus, "id" | "supporterName">; care: SalonCare }) {
-  const [body, setBody] = useState("");
-  const [sent, setSent] = useState(false);
   const idea = noteIdea(care.support);
+  // この7日にもう送っていれば、同じような文を続けて送らないように空にしておく
+  const [body, setBody] = useState(() => (care.notes.some((n) => n.fromOps && daysSince(n.createdAt) < 7) ? "" : idea));
+  const [sent, setSent] = useState(false);
   const unread = care.notes.some((n) => !n.fromOps && !n.readAt);
 
   return (
@@ -48,7 +49,7 @@ export function OpsNotes({ salon, care }: { salon: Pick<SalonStatus, "id" | "sup
         <textarea
           name="body"
           required
-          rows={3}
+          rows={5}
           maxLength={NOTE_MAX}
           value={body}
           onChange={(e) => {
@@ -58,12 +59,12 @@ export function OpsNotes({ salon, care }: { salon: Pick<SalonStatus, "id" | "sup
           aria-label={`${salon.supporterName}へのひとこと`}
           className="input"
         />
-        {!body && idea && !sent && (
+        {!body && !sent && (
           <button type="button" className="min-h-11 text-sm font-bold text-brand-700 underline" onClick={() => setBody(idea)}>
-            数字から文の案を入れる
+            用意した文を入れる
           </button>
         )}
-        <p className="text-xs leading-relaxed text-gray-600">先生のホームの上のほうに、7日間出ます。</p>
+        <p className="text-xs leading-relaxed text-gray-600">{body === idea && "記録の数字から用意した文です。このまま送れます。"}先生のホームの上のほうに、7日間出ます。</p>
         <button className="btn-primary w-full">送る</button>
         {sent && (
           <p role="status" className="text-center text-sm font-bold text-brand-700">
