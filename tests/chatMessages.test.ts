@@ -27,7 +27,7 @@ describe.skipIf(!enabled)("相談の画面に出すやりとり", () => {
         createdAt: new Date(start + i * 1000),
       })),
     });
-    const bodies = (await chatMessages(client.id)).map((m) => m.body);
+    const bodies = (await chatMessages({ id: client.id, salonId: salon.id })).map((m) => m.body);
     expect(bodies).toEqual(Array.from({ length: 200 }, (_, i) => String(i + 5)));
   });
 });

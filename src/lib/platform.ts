@@ -1,5 +1,4 @@
 // 最終プラットフォーム（かんたん版）で使う小さな関数。画面やDBに依存しないので試験しやすい。
-import { DAY_MS } from "./time";
 
 /** 悩みのカテゴリー（トップページの「悩みから探す」） */
 export const CATEGORIES: { name: string; hint: string }[] = [
@@ -14,7 +13,6 @@ export const CATEGORIES: { name: string; hint: string }[] = [
 ];
 
 export const DEFAULT_WORD = "ひとりで抱えなくて大丈夫。";
-export const DEFAULT_WORK = "いま感じていることを、三行だけ書き出してみましょう。";
 
 export const POPULAR_WORDS = ["夫の不倫", "モラハラ", "イヤイヤ期", "産後の夫婦関係"];
 
@@ -37,23 +35,6 @@ const JST_OFFSET_MS = 9 * 60 * 60 * 1000;
 export function jstDay(d: Date | number): string {
   const t = typeof d === "number" ? d : d.getTime();
   return new Date(t + JST_OFFSET_MS).toISOString().slice(0, 10);
-}
-
-/**
- * ワークの継続日数。今日（まだ書いていなければ昨日）から、さかのぼって毎日書いている日数。
- * days は日本時間の日付の一覧（順不同・重複可）。
- */
-export function workStreak(days: string[], today: string): number {
-  const set = new Set(days);
-  const toTime = (day: string) => Date.parse(`${day}T00:00:00Z`);
-  let cursor = toTime(today);
-  if (!set.has(today)) cursor -= DAY_MS;
-  let n = 0;
-  while (set.has(new Date(cursor).toISOString().slice(0, 10))) {
-    n++;
-    cursor -= DAY_MS;
-  }
-  return n;
 }
 
 /** <input type="datetime-local"> の値（日本時間として入力されたもの）を Date にする。不正なら null */

@@ -1,7 +1,7 @@
 import type { Sender } from "@prisma/client";
 import { prisma } from "./db";
 import type { WordMessage } from "./dailyWords";
-import { DEFAULT_WORK, jstDay } from "./platform";
+import { jstDay } from "./platform";
 import { now } from "./time";
 
 /**
@@ -13,7 +13,7 @@ export const SAMPLE_CLIENT = { id: "sample", name: "見本", diagnosis: null };
 const HOUR = 60 * 60 * 1000;
 const at = (daysBefore: number, jstHour: number) => new Date(Date.parse(`${jstDay(now() - daysBefore * 24 * HOUR)}T00:00:00+09:00`) + jstHour * HOUR);
 
-type SampleMessage = WordMessage & { sender: Sender };
+type SampleMessage = WordMessage & { sender: Sender; card: null };
 
 export function sampleMessages(): SampleMessage[] {
   const rows: [Sender, number, number, string][] = [
@@ -23,19 +23,10 @@ export function sampleMessages(): SampleMessage[] {
     ["SUPPORTER", 1, 10, "書いてみたんですね。モヤモヤは、すぐに消さなくて大丈夫。まずは、今日できたことを一つだけ数えてみませんか。"],
     ["CLIENT", 0, 0, "今日は、お昼をゆっくり食べられました。"],
   ];
-  return rows.map(([sender, d, h, body], i) => ({ id: `sample-${i}`, sender, body, createdAt: at(d, h), voice: null }));
+  return rows.map(([sender, d, h, body], i) => ({ id: `sample-${i}`, sender, body, createdAt: at(d, h), voice: null, card: null }));
 }
 
 export const isReply = (m: { sender: Sender }) => m.sender === "SUPPORTER" || m.sender === "AI";
-
-export function sampleWorks(prompt: string) {
-  const rows: [number, number, string, string][] = [
-    [1, 4, "お昼に、好きなパンを食べた。", "自分のための時間、とれましたね。"],
-    [2, 3, "いつもより早く布団に入った。", ""],
-    [3, 2, "何もできなかったけれど、顔は洗えた。", "それで十分です。"],
-  ];
-  return rows.map(([d, mood, body, reply]) => ({ day: jstDay(at(d, 12)), prompt: prompt || DEFAULT_WORK, body, mood, reply, createdAt: at(d, 12) }));
-}
 
 export function lookSalon(salonId: string) {
   return prisma.salon.findUniqueOrThrow({ where: { id: salonId }, include: { photo: { select: { updatedAt: true } } } });

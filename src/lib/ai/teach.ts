@@ -24,7 +24,7 @@ const ORGANIZE = `悩み相談の先生が、「こう相談されたら何と�
 
 ${RULES}`;
 
-const FIND = `悩み相談の先生が作った資料から、相談への返信に使える「先生の考え方」を見つけて整理します。先生があとで、使うものだけを選びます。
+const FIND = `悩み相談の先生が作った資料や文章から、相談への返信に使える「先生の考え方」を見つけて整理します。先生があとで、使うものだけを選びます。
 
 ${RULES}
 - 目次、事務連絡、料金、宣伝、他人の文章の引用は、考え方として取り出さない。`;
@@ -35,6 +35,8 @@ const base = () => ({
   fallbacks: "default" as const,
   max_tokens: 16000,
 });
+
+export type FoundBelief = BeliefText & { page: number };
 
 /** 先生の答えを、名前・一言・よく話す例に分ける。AIが断ったときは null */
 export async function claudeOrganize(answer: string, topic: string): Promise<BeliefText | null> {
@@ -49,9 +51,17 @@ export async function claudeOrganize(answer: string, topic: string): Promise<Bel
   return response.parsed_output;
 }
 
-/** 資料（PDFか写真）から、考え方の候補を見つける。AIが断ったときは null */
-export async function claudeFindBeliefs(file: { mimeType: string; data: Uint8Array }): Promise<(BeliefText & { page: number })[] | null> {
+type SourceFile = { mimeType: string; data: Uint8Array };
+
+function fileBlock(file: SourceFile) {
   const data = Buffer.from(file.data).toString("base64");
+  return file.mimeType === "application/pdf"
+    ? { type: "document" as const, source: { type: "base64" as const, media_type: "application/pdf" as const, data } }
+    : { type: "image" as const, source: { type: "base64" as const, media_type: "image/jpeg" as const, data } };
+}
+
+/** 資料（PDFか写真）や、先生が書いた文章から、考え方の候補を見つける。AIが断ったときは null */
+export async function claudeFindBeliefs(files: SourceFile[], text = ""): Promise<FoundBelief[] | null> {
   const response = await new Anthropic().beta.messages.parse({
     ...base(),
     system: FIND,
@@ -59,9 +69,8 @@ export async function claudeFindBeliefs(file: { mimeType: string; data: Uint8Arr
       {
         role: "user",
         content: [
-          file.mimeType === "application/pdf"
-            ? { type: "document", source: { type: "base64", media_type: "application/pdf", data } }
-            : { type: "image", source: { type: "base64", media_type: "image/jpeg", data } },
+          ...files.map(fileBlock),
+          ...(text ? [{ type: "text" as const, text: `<text>\n${JSON.stringify(text)}\n</text>` }] : []),
           { type: "text", text: "この資料から、先生の考え方を見つけてください。" },
         ],
       },

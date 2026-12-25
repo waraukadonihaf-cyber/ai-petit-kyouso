@@ -3,6 +3,7 @@ import type { HoldReason } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { requireSalonUser } from "@/lib/auth";
 import { replyOrder, toneOf, waitWords } from "@/lib/clientBoard";
+import { attachableIdeas, withCards } from "@/lib/ideaData";
 import { levelLabel, reasonColor, reasonLabel } from "@/lib/labels";
 import { serverTranscription } from "@/lib/transcribe";
 import { MOODS } from "@/lib/platform";
@@ -57,6 +58,7 @@ export default async function QueuePage({ searchParams }: PageProps<"/s/queue">)
         }),
       ])
     : [[], null];
+  const [talk, ideas] = selected ? await Promise.all([withCards(me.salonId, before.reverse()), attachableIdeas(me.salonId)]) : [[], []];
   const mood = MOODS.find((m) => m.value === lastMood?.mood)?.label;
   const listHref = filter === "ALL" ? "/s/queue" : `/s/queue?reason=${filter}`;
   const care = selected && [selected.client.caution, selected.client.worsenedBefore && "悪化した過去があります"].filter(Boolean).join("・");
@@ -148,7 +150,7 @@ export default async function QueuePage({ searchParams }: PageProps<"/s/queue">)
               前のやりとりを見る
             </Link>
           )}
-          {[...before].reverse().map((m) => (
+          {talk.map((m) => (
             <TalkBubble key={m.id} message={m} />
           ))}
           <TalkBubble message={selected.message} big={selected.message.body.length <= 120} />
@@ -160,6 +162,7 @@ export default async function QueuePage({ searchParams }: PageProps<"/s/queue">)
               draft={selected.draft}
               inviteText={salon.sessionInviteText}
               clientId={selected.clientId}
+              ideas={ideas}
               mockAi={selected.aiMode !== "claude"}
               serverTranscription={serverTranscription()}
             >
@@ -170,7 +173,7 @@ export default async function QueuePage({ searchParams }: PageProps<"/s/queue">)
                 </summary>
                 <div className="mt-2 space-y-1 rounded-lg bg-gray-50 p-3">
                   <p>使った考え方：{selected.beliefsUsed.length ? selected.beliefsUsed.join("、") : "なし（登録がない話題）"}</p>
-                  <p>話題：{selected.topic}</p>
+                  {selected.topic && <p>話題：{selected.topic}</p>}
                   <p>行動の重さ：{levelLabel[selected.level]}</p>
                   <p>根拠：{selected.rationale}</p>
                   {salon.phase1HoldAll && selected.aiReason === "NONE" && (

@@ -1,11 +1,27 @@
 import Link from "next/link";
 import { CLIENT_BASE } from "@/lib/clientBase";
+import type { PublishedIdea } from "@/lib/ideaData";
 import { PDF, fileSrc, kindNote, youtubeEmbed, type ShownFile, type ShownIdea } from "@/lib/ideas";
 import { Icon } from "@/components/Icons";
+import { IdeaNo } from "@/components/IdeaThumb";
 import { TalkLink } from "@/components/TalkLink";
+import { IdeaRow } from "./IdeaRow";
 
 /** 相談者が、考え方を1つ開いたところ。base がなければ、先生の確認用（ほかのページへは行けない） */
-export function IdeaView({ idea, by, base }: { idea: ShownIdea; by: string; base?: string }) {
+export function IdeaView({
+  idea,
+  by,
+  base,
+  no,
+  next,
+}: {
+  idea: ShownIdea;
+  by: string;
+  base?: string;
+  no?: number;
+  /** 順番で、この次のもの */
+  next?: PublishedIdea | null;
+}) {
   const video = idea.kind === "VIDEO";
   const text = idea.kind === "TEXT";
   return (
@@ -36,7 +52,8 @@ export function IdeaView({ idea, by, base }: { idea: ShownIdea; by: string; base
           ))}
         </div>
       )}
-      <p className="pt-6 text-xs text-gray-700">
+      <p className="flex items-baseline gap-2 pt-6 text-xs text-gray-700">
+        {no && <IdeaNo no={no} className="text-xl text-gray-900" />}
         {by}の{kindNote(idea)}
       </p>
       <h1 className={`phrase headline mt-2 break-words ${text ? "text-[2.1rem] leading-[1.32]" : "text-[1.75rem] leading-snug"}`}>{idea.title}</h1>
@@ -63,6 +80,14 @@ export function IdeaView({ idea, by, base }: { idea: ShownIdea; by: string; base
         label={text ? "読んで思ったことを話す" : "見て思ったことを話す"}
         className="mt-7"
       />
+      {base && next && (
+        <section className="mt-10">
+          <h2 className="headline mb-3 text-lg">つぎは、これ</h2>
+          <Link href={`${base}/ideas/${next.id}`} className="block">
+            <IdeaRow idea={next} no={next.no} />
+          </Link>
+        </section>
+      )}
     </article>
   );
 }

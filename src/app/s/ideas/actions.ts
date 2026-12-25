@@ -1,9 +1,10 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { requireSalonUser } from "@/lib/auth";
-import { CATEGORY_NAME_MAX, addCategory, discardPending, moveCategoryUp, publishIdeaContent, saveIdeaContent, unpublishIdea, type IdeaInput, type StoreResult } from "@/lib/ideaStore";
+import { CATEGORY_NAME_MAX, addCategory, discardPending, moveCategoryUp, publishIdeaContent, saveIdeaContent, saveIdeaOrder, unpublishIdea, type IdeaInput, type StoreResult } from "@/lib/ideaStore";
 
 const s = (fd: FormData, k: string, max = 40) => String(fd.get(k) ?? "").trim().slice(0, max);
 
@@ -40,17 +41,15 @@ export async function deleteIdea(fd: FormData) {
   redirect("/s/ideas?saved=deleted");
 }
 
-export async function pinIdea(fd: FormData) {
+export async function saveOrder(ids: string[]) {
   const me = await requireSalonUser("SUPPORTER");
-  const id = s(fd, "id");
-  const pinnedAt = fd.get("pin") === "1" ? new Date() : null;
-  await prisma.idea.updateMany({ where: { id, salonId: me.salonId, publishedAt: { not: null } }, data: { pinnedAt } });
-  redirect(`/s/ideas/${encodeURIComponent(id)}?saved=${pinnedAt ? "pinned" : "unpinned"}`);
+  await saveIdeaOrder(me.salonId, ids.map(String));
+  revalidatePath("/s/ideas", "layout");
 }
 
 export async function saveToday(fd: FormData) {
   const me = await requireSalonUser("SUPPORTER");
-  await prisma.salon.update({ where: { id: me.salonId }, data: { dailyWord: s(fd, "dailyWord", 300), dailyWork: s(fd, "dailyWork", 500) } });
+  await prisma.salon.update({ where: { id: me.salonId }, data: { dailyWord: s(fd, "dailyWord", 300) } });
   redirect("/s/ideas?saved=today");
 }
 

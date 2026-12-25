@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { FILE_MAX_COUNT, KIND_LABEL, PDF, ideaProblem, youtubeId, type IdeaKind, type ShownFile, type ShownIdea } from "@/lib/ideas";
+import { FILE_MAX_COUNT, KIND_LABEL, PDF, ideaProblem, youtubeId, type IdeaKind, type ShownFile, type ShownIdea, type ThumbChoice } from "@/lib/ideas";
 import type { Way } from "@/lib/ideaHints";
 import type { IdeaInput } from "@/lib/ideaStore";
 import { uploadForm } from "@/lib/browserFile";
@@ -14,6 +14,7 @@ import { VideoThumb } from "@/components/VideoThumb";
 import { autosaveIdea, deleteIdea, discardEdit, publishIdea } from "./actions";
 import { CategoryPicker } from "./CategoryPicker";
 import { IdeaPreview } from "./IdeaPreview";
+import { ThumbPicker } from "./ThumbPicker";
 
 export type EditorInitial = {
   id: string;
@@ -26,7 +27,7 @@ export type EditorInitial = {
   files: ShownFile[];
   topic: string;
   beliefId: string;
-};
+} & ThumbChoice;
 
 const NEW_TITLE: Record<IdeaKind, string> = { TEXT: "文章を書く", VIDEO: "動画を載せる", FILE: "資料を載せる" };
 const joinAnswers = (a: string[]) => a.map((x) => x.trim()).filter(Boolean).join("\n\n");
@@ -42,6 +43,7 @@ export function IdeaEditor({
   dailyWord,
   categories,
   clients,
+  nextNo,
   serverTranscription,
 }: {
   initial: EditorInitial;
@@ -54,6 +56,8 @@ export function IdeaEditor({
   dailyWord: string;
   categories: { id: string; name: string }[];
   clients: number;
+  /** 見せたときの番号（No.） */
+  nextNo: number;
   serverTranscription: boolean;
 }) {
   const router = useRouter();
@@ -80,6 +84,9 @@ export function IdeaEditor({
     body: v.body,
     categoryId: v.categoryId,
     fileIds: v.files.map((f) => f.id),
+    thumbStyle: v.thumbStyle,
+    thumbWords: v.thumbWords,
+    thumbFileId: v.thumbFileId,
     topic: v.topic,
     beliefId: v.beliefId,
   };
@@ -170,19 +177,12 @@ export function IdeaEditor({
           setError(`ファイルは${FILE_MAX_COUNT}つまでです。`);
           break;
         }
-        const made = await uploadForm(file);
-        if ("error" in made) {
-          setError(made.error);
+        const sent = await sendFile(id, file);
+        if ("error" in sent) {
+          setError(sent.error);
           continue;
         }
-        made.fd.append("ideaId", id);
-        const res = await fetch("/api/idea-file", { method: "POST", body: made.fd });
-        const json = (await res.json()) as { file?: ShownFile; error?: string };
-        const added = json.file;
-        if (!added) {
-          setError(json.error ?? "保存できませんでした。");
-          continue;
-        }
+        const added = sent.file;
         count++;
         setV((p) => ({ ...p, files: [...p.files, added] }));
       }
@@ -190,6 +190,15 @@ export function IdeaEditor({
       setError("ファイルを送れませんでした。通信を確かめて、もう一度お試しください。");
     }
     setBusy("");
+  }
+
+  async function addThumb(file: File): Promise<{ id: string } | { error: string }> {
+    try {
+      const sent = await sendFile(await save(true), file);
+      return "error" in sent ? sent : { id: sent.file.id };
+    } catch {
+      return { error: "画像を送れませんでした。通信を確かめて、もう一度お試しください。" };
+    }
   }
 
   // ---- 見え方を確かめて、見せる
@@ -222,7 +231,7 @@ export function IdeaEditor({
     }
   }
 
-  const shown: ShownIdea = { id: v.id, kind, title: v.title.trim(), videoId, point: v.point.trim(), body: v.body.trim(), files: v.files };
+  const shown: ShownIdea = { id: v.id, kind, title: v.title.trim(), videoId, point: v.point.trim(), body: v.body.trim(), files: v.files, thumbStyle: v.thumbStyle, thumbWords: v.thumbWords, thumbFileId: v.thumbFileId };
   const alert = error && (
     <p role="alert" className="phrase text-sm leading-relaxed text-red-700">
       {error}
@@ -233,7 +242,7 @@ export function IdeaEditor({
     return (
       <div className="max-w-xl space-y-4">
         <Head title="相談者にはこう見えます" onBack={() => setStep("edit")} />
-        <IdeaPreview idea={shown} by={by} dailyWord={dailyWord} />
+        <IdeaPreview idea={shown} no={nextNo} by={by} dailyWord={dailyWord} />
         <BottomBar tall>
           {alert}
           <button type="button" className="btn-primary h-13 w-full text-base" onClick={publish} disabled={busy !== ""}>
@@ -421,6 +430,8 @@ export function IdeaEditor({
         </div>
       )}
 
+      <ThumbPicker idea={shown} onChange={(t) => setV((p) => ({ ...p, ...t }))} onUpload={addThumb} />
+
       <CategoryPicker categories={categories} value={v.categoryId} onChange={(categoryId) => setV((p) => ({ ...p, categoryId }))} />
 
       <div className="flex flex-wrap justify-center gap-x-6">
@@ -488,8 +499,17 @@ function Head({ title, onBack, disabled, children }: { title: string; onBack: ()
   );
 }
 
+async function sendFile(ideaId: string, file: File): Promise<{ file: ShownFile } | { error: string }> {
+  const made = await uploadForm(file);
+  if ("error" in made) return made;
+  made.fd.append("ideaId", ideaId);
+  const res = await fetch("/api/idea-file", { method: "POST", body: made.fd });
+  const json = (await res.json()) as { file?: ShownFile; error?: string };
+  return json.file ? { file: json.file } : { error: json.error ?? "保存できませんでした。" };
+}
+
 function contentKey(i: IdeaInput): string {
-  return JSON.stringify([i.title, i.link, i.point, i.body, i.categoryId, i.fileIds]);
+  return JSON.stringify([i.title, i.link, i.point, i.body, i.categoryId, i.fileIds, i.thumbStyle, i.thumbWords, i.thumbFileId]);
 }
 
 function isRedirect(err: unknown): boolean {

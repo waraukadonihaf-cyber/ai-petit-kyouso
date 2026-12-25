@@ -10,7 +10,7 @@ export async function POST(req: Request) {
   if (!aiEnabled()) return Response.json({ error: "資料を読むには、本物のAIをつなぐ必要があります。" }, { status: 503 });
   try {
     const { file } = await readUpload(req);
-    const found = await claudeFindBeliefs(file);
+    const found = await claudeFindBeliefs([file]);
     return Response.json({ found: found ?? [] });
   } catch (err) {
     if (err instanceof UploadError) return Response.json({ error: err.message }, { status: 400 });

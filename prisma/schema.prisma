@@ -108,6 +108,7 @@ model User {
   caution        String  @default("") // 気をつけること
   worsenedBefore Boolean @default(false) // 悪化した過去がある
   diagnosis      Json?
+  chatSeenAt     DateTime? // 「相談」の画面で、ここまでの返事を見た。ホームの「返事です」の行に使う
 
   messages      Message[]       @relation("ClientMessages")
   holdItems     HoldItem[]      @relation("ClientHolds")
@@ -162,7 +163,10 @@ model Belief {
   exampleModel Boolean       @default(false) // 先生が直した・認めた例。分身がお手本にする
   createdAt    DateTime      @default(now())
 
-  ideas Idea[]
+  sourceIdeaId String? // 倉庫（先生の考え方）のどの資料から教えたか
+  sourceIdea   Idea?   @relation("TaughtFrom", fields: [sourceIdeaId], references: [id], onDelete: SetNull)
+
+  ideas Idea[] @relation("WrittenFrom")
 }
 
 // 場面ごとの返し方（つらい気持ちを話されたとき、あいさつなど）。行がない場面は、分身にまかせる
@@ -192,17 +196,23 @@ model Idea {
   fileIds     String[]      @default([]) // 見せるファイル（FILEのとき。並び順）
   pending     Json? // 見せているものを直している途中の内容。「直したものを見せる」まで相談者には見えない
   publishedAt DateTime? // 相談者に見せた日時。null なら下書き
-  pinnedAt    DateTime? // 一覧のいちばん上に出す
+  pinnedAt    DateTime? // 使っていない（読む順番 order に置きかえた）
+  order       Int           @default(0) // 見せているものの読む順番。小さいほうが先。番号（No.）は、この順に1から付ける
+  thumbStyle  String        @default("") // サムネイルのデザイン。空なら自動（lib/thumb.ts）
+  thumbWords  String        @default("") // サムネイルに入れる言葉。空ならタイトルから作る
+  thumbFileId String        @default("") // サムネイルに使う画像（IdeaFile）
   topic       String        @default("") // どのヒントから書いたか
   beliefId    String? // もとにした分身用の考え方
-  belief      Belief?       @relation(fields: [beliefId], references: [id], onDelete: SetNull)
+  belief      Belief?       @relation("WrittenFrom", fields: [beliefId], references: [id], onDelete: SetNull)
   categoryId  String?
   category    IdeaCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @default(now()) @updatedAt
 
-  files IdeaFile[]
-  views IdeaView[]
+  files    IdeaFile[]
+  views    IdeaView[]
+  messages Message[]
+  taught   Belief[]   @relation("TaughtFrom")
 
   @@index([salonId, publishedAt])
 }
@@ -259,9 +269,13 @@ model Message {
   sender    Sender
   body      String
   createdAt DateTime @default(now())
+  ideaId    String? // 先生が返事に添えた考え方
+  idea      Idea?    @relation(fields: [ideaId], references: [id], onDelete: SetNull)
 
   holdItem HoldItem?  @relation("HoldSource")
   voice    VoiceClip?
+
+  @@index([ideaId])
 }
 
 // 先生から届いた言葉の、一日ごとのまとめ（AIが作る）。もとのメッセージは Message にある

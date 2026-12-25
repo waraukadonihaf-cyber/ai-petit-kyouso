@@ -2,14 +2,14 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { requireSalonUser } from "@/lib/auth";
 import { aiEnabled, generateDraft } from "@/lib/ai";
 import { claudeOrganize } from "@/lib/ai/teach";
 import { makeExample, type Example } from "@/lib/ai/example";
-import { BeliefInputSchema, dropOldExamples, ownCategoryId, storeBelief, storeScene, type BeliefSave, type SceneInput } from "@/lib/beliefStore";
+import { BeliefInputSchema, dropOldExamples, ownCategoryId, storeBelief, storeScene, teachPicked, type BeliefSave, type SceneInput } from "@/lib/beliefStore";
 import { beliefFull, joinWords, roughBelief, splitBelief, type BeliefText } from "@/lib/beliefText";
+import { findBeliefsInIdea, type FoundInIdea } from "@/lib/teachIdea";
 import { SAMPLE_CLIENT, draftBase } from "@/lib/draftBase";
 import { EMOJIS, LENGTHS, TONES, known, type StyleChoice } from "@/lib/replyStyle";
 import { findDangerKeyword, getSafety } from "@/lib/safety";
@@ -124,13 +124,16 @@ export async function saveModel(id: string, example: Example): Promise<{ error?:
   return count ? {} : { error: GONE };
 }
 
-const Picked = z.array(z.object({ title: z.string().trim().min(1).max(100), summary: z.string().trim().max(300), body: z.string().trim().max(2000) })).min(1).max(8);
-
-/** 資料から見つけたもののうち、先生が選んだものだけを教える */
-export async function addBeliefs(picked: BeliefText[]) {
+/** 倉庫の資料から、考え方の候補を見つける。保存はしない */
+export async function findInIdea(id: string): Promise<FoundInIdea> {
   const me = await requireSalonUser("SUPPORTER");
-  const rows = Picked.parse(picked.map((b) => ({ title: b.title.slice(0, 100), summary: b.summary.slice(0, 300), body: b.body.slice(0, 2000) })));
-  await prisma.belief.createMany({ data: rows.map((r) => ({ ...r, salonId: me.salonId })) });
+  return findBeliefsInIdea(me.salonId, String(id));
+}
+
+/** 資料から見つけたもののうち、先生が選んだものだけを教える。倉庫の資料なら、教えた印と分類を付ける */
+export async function addBeliefs(picked: BeliefText[], ideaId = "") {
+  const me = await requireSalonUser("SUPPORTER");
+  await teachPicked(me.salonId, picked, String(ideaId));
   redirect("/s/beliefs?saved=taught");
 }
 

@@ -1,4 +1,5 @@
 import { requireSalonUser } from "@/lib/auth";
+import { LOOK_BASE } from "@/lib/clientBase";
 import { lookSalon, sampleMessages } from "@/lib/lookSample";
 import { Icon } from "@/components/Icons";
 import { ChatView } from "@/components/client/ChatView";
@@ -8,7 +9,7 @@ export default async function LookChat() {
   const salon = await lookSalon(me.salonId);
   return (
     <div className="flex flex-1 flex-col gap-3">
-      <ChatView salon={salon} messages={sampleMessages()} pending={1} />
+      <ChatView base={LOOK_BASE} salon={salon} messages={sampleMessages()} pending={1} />
       <div className="sticky bottom-20 bg-canvas py-3">
         <div className="glass flex items-center gap-2 rounded-[2rem] p-2 pl-5 text-gray-500">
           <span className="flex-1">いま、どんなことがありましたか？</span>

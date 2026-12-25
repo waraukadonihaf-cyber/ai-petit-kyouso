@@ -5,6 +5,9 @@ export const SCORE_LEVELS = ["気持ちを受け止める", "自分を見つめ�
 
 export type DraftScore = { total: number; asIs: number; edited: number; own: number; levels: { label: string; total: number; asIs: number }[] };
 
+/** 直さずに送れた割合。返事が少ないうちは、たまたまの数字になるので null */
+export const asIsRate = (s: Pick<DraftScore, "total" | "asIs">): number | null => (s.total >= 10 ? Math.round((s.asIs / s.total) * 100) : null);
+
 /** 分身の下書きを、先生がどう使ったか */
 export function draftScore(logs: { choice: Choice; level: number }[]): DraftScore {
   const count = (list: typeof logs, ...choices: Choice[]) => list.filter((l) => choices.includes(l.choice)).length;

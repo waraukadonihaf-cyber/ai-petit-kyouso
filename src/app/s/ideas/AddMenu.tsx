@@ -6,24 +6,24 @@ import { Icon, type IconName } from "@/components/Icons";
 import { SidePanel } from "@/components/SidePanel";
 
 const WAYS: { href: string; icon: IconName; title: string; note: string }[] = [
-  { href: "/s/ideas/new?voice=1", icon: "mic", title: "話して、文章にする", note: "話した言葉が、そのまま文章になります" },
+  { href: "/s/ideas/new?kind=video", icon: "play", title: "動画", note: "YouTubeのリンクを貼るだけ" },
+  { href: "/s/ideas/new?kind=file", icon: "up", title: "PDFや写真", note: "講座の資料、ワークシート、手書きのメモ" },
   { href: "/s/ideas/new", icon: "file", title: "文章を書く", note: "短い文章ひとつからで大丈夫です" },
-  { href: "/s/ideas/new?kind=file", icon: "up", title: "PDFや写真を載せる", note: "ワークシートや、手書きのメモも" },
-  { href: "/s/ideas/new?kind=video", icon: "play", title: "動画を載せる", note: "YouTubeのリンクを貼るだけ" },
+  { href: "/s/ideas/new?voice=1", icon: "mic", title: "話して、文章にする", note: "話した言葉が、そのまま文章になります" },
 ];
 
-/** 「＋ 載せる」。押すと、何を載せるかを選ぶ画面が出る */
+/** 「＋ 入れる」。押すと、何を入れるかを選ぶ画面が出る */
 export function AddMenu({ className }: { className: string }) {
   const [open, setOpen] = useState(false);
   return (
     <>
       <button type="button" className={className} onClick={() => setOpen(true)}>
         <Icon name="plus" className="h-4 w-4" />
-        載せる
+        入れる
       </button>
       {open && (
-        <SidePanel label="何を載せますか？" onClose={() => setOpen(false)}>
-          <h2 className="pr-10 text-xl font-bold">何を載せますか？</h2>
+        <SidePanel label="何を入れますか？" onClose={() => setOpen(false)}>
+          <h2 className="pr-10 text-xl font-bold">何を入れますか？</h2>
           <ul className="divide-y divide-gray-200">
             {WAYS.map((w) => (
               <li key={w.href}>
@@ -40,6 +40,9 @@ export function AddMenu({ className }: { className: string }) {
               </li>
             ))}
           </ul>
+          <Link href="/s/ideas/hints" className="inline-flex min-h-11 items-center text-sm font-bold text-brand-700">
+            何を書くか迷ったら、ヒントを見る
+          </Link>
         </SidePanel>
       )}
     </>

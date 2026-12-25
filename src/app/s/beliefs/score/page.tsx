@@ -70,7 +70,7 @@ export default async function ScorePage({ searchParams }: PageProps<"/s/beliefs/
         </>
       )}
       {fixes.length > 0 && (
-        <section>
+        <section id="fixes" className="scroll-mt-4">
           <div className="mb-1 flex min-h-11 items-center justify-between">
             <h2 className="text-lg font-bold">先生が直した返事</h2>
             {!all && fixCount > FEW && (

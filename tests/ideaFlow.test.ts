@@ -73,6 +73,53 @@ describe.skipIf(!enabled)("先生の考え方を載せる", () => {
     expect(await prisma.idea.findUniqueOrThrow({ where: { id } })).toMatchObject({ title: "直した題", publishedAt: null, pending: null });
   });
 
+  it("はじめて見せたものは最後に入り、順番を変えられる", async () => {
+    const [a, b, c] = [await publish({ title: "A" }), await publish({ title: "B" }), await publish({ title: "C" })];
+    expect(await seen()).toEqual(["A", "B", "C"]);
+    await store.saveIdeaOrder(otherId, [c, b, a]);
+    expect(await seen()).toEqual(["A", "B", "C"]);
+    // 知らないIDは無視し、送られてこなかったものはうしろに残す
+    await store.saveIdeaOrder(salonId, [c, "x", c, a]);
+    expect(await seen()).toEqual(["C", "A", "B"]);
+    await store.publishIdeaContent(salonId, text({ id: c, title: "C2" }));
+    expect(await seen()).toEqual(["C2", "A", "B"]);
+    await store.unpublishIdea(salonId, c);
+    await store.publishIdeaContent(salonId, text({ id: c, title: "C" }));
+    expect((await data.publishedIdeas(salonId)).map((i) => [i.title, i.no])).toEqual([["A", 1], ["B", 2], ["C", 3]]);
+  });
+
+  it("サムネイルには、その投稿に付けた画像だけを使える。使わなくなった画像は消す", async () => {
+    const id = await publish();
+    const old = new Date(Date.now() - 60 * 60 * 1000);
+    const file = (ideaId: string, mimeType = "image/jpeg") =>
+      prisma.ideaFile.create({ data: { salonId, ideaId, name: "a", mimeType, size: 1, data: new Uint8Array([1]), createdAt: old } });
+    const other = await publish({ title: "べつ" });
+    const theirs = await file(other);
+    const mine = await file(id);
+    const pdf = await file(id, "application/pdf");
+    const thumb = async (thumbFileId: string) => {
+      await store.publishIdeaContent(salonId, text({ id, thumbStyle: "image", thumbFileId }));
+      return (await prisma.idea.findUniqueOrThrow({ where: { id } })).thumbFileId;
+    };
+    expect(await thumb(theirs.id)).toBe("");
+    expect(await prisma.ideaFile.count({ where: { ideaId: id } })).toBe(0);
+    const again = await file(id);
+    expect(await thumb(again.id)).toBe(again.id);
+    expect(await prisma.ideaFile.findMany({ where: { ideaId: id }, select: { id: true } })).toEqual([{ id: again.id }]);
+    expect([mine.id, pdf.id]).not.toContain(again.id);
+  });
+
+  it("返事に添えられるのは、見せているものだけ。見せるのをやめたらカードも消える", async () => {
+    const id = await publish();
+    const draft = await store.saveIdeaContent(salonId, text());
+    expect(await data.attachId(salonId, id)).toBe(id);
+    expect(await data.attachId(salonId, draft.id)).toBeNull();
+    expect(await data.attachId(otherId, id)).toBeNull();
+    expect((await data.withCards(salonId, [{ ideaId: id }, { ideaId: null }])).map((m) => m.card?.no)).toEqual([1, undefined]);
+    await store.unpublishIdea(salonId, id);
+    expect((await data.withCards(salonId, [{ ideaId: id }]))[0].card).toBeNull();
+  });
+
   it("ほかのサロンの投稿・カテゴリー・ファイルには触れない", async () => {
     const id = await publish();
     expect(await store.saveIdeaContent(otherId, text({ id, title: "乗っ取り" }))).toHaveProperty("error");

@@ -1,61 +1,39 @@
-import Link from "next/link";
-import type { DailyDigest, Event, Message, Salon, WorkEntry } from "@prisma/client";
-import { DEFAULT_WORD, DEFAULT_WORK, MOODS, jstDay, workStreak } from "@/lib/platform";
+import type { Event, Salon } from "@prisma/client";
+import { DEFAULT_WORD } from "@/lib/platform";
 import { CLIENT_BASE } from "@/lib/clientBase";
-import type { WordMessage } from "@/lib/dailyWords";
-import { dayWords } from "@/lib/digest";
+import { pickQuote, type WordMessage } from "@/lib/dailyWords";
+import { eventTime, untilLabel, type ClientEvents } from "@/lib/events";
 import type { ShownIdea } from "@/lib/ideas";
 import { Icon } from "@/components/Icons";
-import { MoodLine } from "@/components/MoodLine";
-import { MoodSlider } from "@/components/MoodSlider";
 import { SalonFace } from "@/components/SalonFace";
 import { TalkLink } from "@/components/TalkLink";
-import { submitWork } from "@/app/c/actions";
-import type { ClientEvents } from "@/lib/events";
-import { CancelledNotice, EventRow, NextMeeting } from "./EventParts";
-import { IdeaHomeCard } from "./IdeaHomeCard";
+import { CancelledNotice, dateParts } from "./EventParts";
+import { HomeRow, IdeaHomeRow } from "./HomeRow";
 
-/** 相談者のホーム。base が /c でないときは、先生が見る見本（送れない） */
+/** 相談者のホーム。スマホの1画面におさめる。base が /c でないときは、先生が見る見本（送れない） */
 export function HomeView({
   base,
   me,
   salon,
   pending,
-  lastReply,
-  works,
+  unread,
   events,
   cancelled,
-  todayMessages,
-  todayDigest,
   idea,
-  sp = {},
 }: {
   base: string;
-  me: { id: string; name: string; diagnosis: unknown };
+  me: { name: string; diagnosis: unknown };
   salon: Salon & { photo: { updatedAt: Date } | null };
   pending: number;
-  lastReply: Pick<Message, "id"> | null;
-  /** 新しい日が先 */
-  works: Pick<WorkEntry, "day" | "body" | "mood" | "reply">[];
+  /** まだ「相談」の画面で見ていない、先生からの返事 */
+  unread: WordMessage[];
   events: ClientEvents;
   /** 申し込んだあと、先生が取りやめた予定 */
   cancelled: Event[];
-  todayMessages: WordMessage[];
-  todayDigest: DailyDigest | null;
   idea: ShownIdea | null;
-  sp?: Record<string, string | string[] | undefined>;
 }) {
-  const today = jstDay(new Date());
-  const todayEntry = works.find((w) => w.day === today);
-  const streak = workStreak(
-    works.map((w) => w.day),
-    today,
-  );
-  const recentMoods = works.filter((w) => w.mood).slice(0, 7);
-  const moodTrend = moodSummary(recentMoods.map((w) => w.mood!));
-  const lastWithReply = works.find((w) => w.reply);
-  const editing = sp.edit === "1";
-  const preview = base !== CLIENT_BASE;
+  const next = events.mine[0];
+  const askDiagnosis = !me.diagnosis && base === CLIENT_BASE;
 
   return (
     <div className="space-y-3">
@@ -65,134 +43,49 @@ export function HomeView({
         <span>{me.name}さん、おかえりなさい</span>
         <SalonFace salon={salon} className="h-11 w-11 rounded-full ring-2 ring-white/80" />
       </h1>
-      <section className="pb-4 pt-8">
+      <section className="pb-5 pt-8">
         <p className="text-[13px] font-medium">{salon.supporterName}の、今日のことば</p>
         <p className="phrase headline mt-3 text-[2.35rem] leading-[1.32]">{salon.dailyWord || DEFAULT_WORD}</p>
       </section>
       {cancelled.map((e) => (
         <CancelledNotice key={e.id} event={e} supporterName={salon.supporterName} />
       ))}
-      {events.mine[0] && <NextMeeting event={events.mine[0]} base={base} label="次に会う予定" />}
       <TalkLink href={`${base}/chat`} />
-
       {pending > 0 && (
-        <p className="rounded-card bg-white px-6 py-4 text-sm text-brand-950">{salon.supporterName}が、あなたの相談を確認中です。</p>
-      )}
-      {todayMessages.length > 0 ? (
-        <Link href={`${base}/records/${today}`} className="card block p-6">
-          <span className="block text-[13px] text-gray-600">今日、あなたに届いた言葉</span>
-          <span className="phrase headline mb-4 mt-2 block text-[1.6rem] leading-snug">{dayWords(todayMessages, todayDigest).quote}</span>
-          <span className="flex items-center justify-between border-t border-gray-200 pt-3.5 text-sm font-medium">
-            今日のメッセージを見返す
-            <Icon name="next" />
-          </span>
-        </Link>
-      ) : (
-        pending === 0 &&
-        lastReply && (
-          <Link href={`${base}/chat`} className="flex items-center justify-between rounded-card bg-white px-6 py-4 text-sm font-medium">
-            {salon.supporterName}から返信が届いています<Icon name="next" />
-          </Link>
-        )
+        <p className="flex items-center justify-center gap-2 py-1 text-[13px] text-gray-800">
+          <span aria-hidden className="h-2 w-2 shrink-0 rounded-full bg-brand-500" />
+          {salon.supporterName}が、あなたの相談を確認中です
+        </p>
       )}
 
-      {idea && <IdeaHomeCard idea={idea} by={salon.supporterName} waiting={pending > 0} base={base} />}
-
-      <section className="card space-y-4 p-6" id="work">
-        <div>
-          <h2 className="headline text-xl">今日のワーク（3分）</h2>
-          <p className="phrase mt-1 text-sm leading-relaxed">{salon.dailyWork || DEFAULT_WORK}</p>
+      {(unread.length > 0 || next || askDiagnosis || idea) && (
+        <div className="card divide-y divide-gray-100 px-5 py-1.5">
+          {unread.length > 0 && (
+            <HomeRow
+              href={`${base}/chat`}
+              mark={<Icon name="chat" />}
+              markClass="bg-fill text-on-fill"
+              label={`${salon.supporterName}から返事です`}
+              title={pickQuote(unread)}
+            />
+          )}
+          {next && (
+            <HomeRow
+              href={`${base}/events/${next.id}`}
+              mark={
+                <>
+                  <span className="headline text-xl leading-none">{dateParts(next.startsAt).day}</span>
+                  <span className="mt-1 text-[11px] leading-none">{dateParts(next.startsAt).weekday}</span>
+                </>
+              }
+              label={`次に会う予定・${untilLabel(next.startsAt, new Date())}`}
+              title={`${eventTime(next.startsAt)}から　${next.title}`}
+            />
+          )}
+          {askDiagnosis && <HomeRow href="/c/start" mark={<Icon name="check" />} label="あなたのことを知るために" title="かんたん悩み診断に答える" />}
+          {idea && <IdeaHomeRow idea={idea} by={salon.supporterName} waiting={pending > 0} base={base} />}
         </div>
-        {sp.work === "saved" && <p className="rounded-lg bg-brand-50 p-2 text-xs text-brand-900">書けました。記録帳に残しています。</p>}
-        {sp.work === "empty" && <p className="rounded-lg bg-amber-50 p-2 text-xs text-amber-900">ひとことでも書いてから送ってください。</p>}
-        {todayEntry && !editing ? (
-          <div className="space-y-2">
-            <p className="whitespace-pre-wrap rounded-lg bg-gray-50 p-3 text-sm">{todayEntry.body}</p>
-            {todayEntry.reply ? (
-              <p className="whitespace-pre-wrap rounded-lg bg-brand-50 p-3 text-sm text-brand-950">
-                <span className="mb-1 block text-xs font-medium text-brand-800">{salon.supporterName}から</span>
-                {todayEntry.reply}
-              </p>
-            ) : (
-              <p className="text-xs text-gray-500">{salon.supporterName}が読んで、ひとこと返してくれます。</p>
-            )}
-            <Link href={`${base}?edit=1#work`} className="text-xs text-brand-700 underline">
-              書き直す
-            </Link>
-          </div>
-        ) : (
-          <form action={preview ? undefined : submitWork}>
-            <fieldset disabled={preview} className="space-y-5">
-              <textarea name="body" rows={3} className="input" defaultValue={todayEntry?.body ?? ""} placeholder="思ったことを、そのまま書いてみてください" />
-              <MoodSlider initial={todayEntry?.mood} />
-              <button className="btn-primary h-12 w-full">書いた</button>
-            </fieldset>
-          </form>
-        )}
-      </section>
-
-      <section className="card space-y-3 p-6">
-        <h2 className="headline text-xl">わたしの変化</h2>
-        <div className="grid grid-cols-2 gap-3">
-          <div className="rounded-2xl bg-canvas p-4">
-            <p className="text-xs text-gray-500">ワーク継続</p>
-            <p className="headline text-4xl">
-              {streak}
-              <span className="text-sm font-normal">日</span>
-            </p>
-          </div>
-          <div className="rounded-2xl bg-canvas p-4">
-            <p className="text-xs text-gray-500">気持ちの波</p>
-            <p className="text-lg font-bold">{moodTrend}</p>
-            <MoodLine moods={recentMoods.map((w) => w.mood!).reverse()} className="mt-1 h-9 w-24" />
-          </div>
-        </div>
-        {lastWithReply && lastWithReply.day !== today && (
-          <p className="text-xs text-gray-600">
-            {lastWithReply.day.slice(5).replace("-", "/")} に「{lastWithReply.body.slice(0, 30)}
-            {lastWithReply.body.length > 30 ? "…" : ""}」と書いていました。
-          </p>
-        )}
-        <Link href={`${base}/records?tab=all`} className="text-xs text-brand-700 underline">
-          記録帳を見る →
-        </Link>
-      </section>
-
-      <section className="space-y-3 pt-3">
-        <div className="flex items-center justify-between px-2">
-          <h2 className="headline text-xl">{salon.supporterName}に会える</h2>
-          <Link href={`${base}/events`} className="text-xs text-brand-700 underline">
-            すべて見る →
-          </Link>
-        </div>
-        {events.others.length === 0 ? (
-          <p className="card px-6 py-5 text-sm text-gray-500">{events.mine.length > 0 ? "ほかの予定は、いまはありません。" : "いまは予定がありません。"}</p>
-        ) : (
-          <ul className="space-y-3">
-            {events.others.slice(0, 2).map((e) => (
-              <EventRow key={e.id} event={e} base={base} />
-            ))}
-          </ul>
-        )}
-      </section>
-
-      {!me.diagnosis && !preview && (
-        <Link href="/c/start" className="block text-center text-sm text-brand-700 underline">
-          かんたん悩み診断に答える
-        </Link>
       )}
     </div>
   );
-}
-
-function moodSummary(moods: number[]): string {
-  if (moods.length === 0) return "まだ記録なし";
-  if (moods.length < 3) return MOODS.find((m) => m.value === moods[0])?.label ?? "—";
-  const half = Math.floor(moods.length / 2);
-  const avg = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
-  const recent = avg(moods.slice(0, half)); // 新しい順
-  const older = avg(moods.slice(half));
-  if (recent - older >= 0.5) return "落ち着いてきた";
-  if (older - recent >= 0.5) return "ゆれている";
-  return "安定している";
 }

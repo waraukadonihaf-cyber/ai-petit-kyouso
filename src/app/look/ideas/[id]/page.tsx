@@ -7,7 +7,7 @@ import { IdeaView } from "@/components/client/IdeaView";
 export default async function LookIdea({ params }: PageProps<"/look/ideas/[id]">) {
   const me = await requireSalonUser("SUPPORTER");
   const { id } = await params;
-  const idea = await publishedIdea(me.salonId, id);
-  if (!idea) notFound();
-  return <IdeaView idea={idea} by={idea.salon.supporterName} base={LOOK_BASE} />;
+  const found = await publishedIdea(me.salonId, id);
+  if (!found) notFound();
+  return <IdeaView idea={found.idea} no={found.idea.no} next={found.next} by={found.by} base={LOOK_BASE} />;
 }
