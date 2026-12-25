@@ -169,7 +169,7 @@ model Belief {
   exampleModel Boolean       @default(false) // 先生が直した・認めた例。分身がお手本にする
   createdAt    DateTime      @default(now())
 
-  sourceIdeaId String? // 倉庫（先生の考え方）のどの資料から教えたか
+  sourceIdeaId String? // どの教材から教えたか
   sourceIdea   Idea?   @relation("TaughtFrom", fields: [sourceIdeaId], references: [id], onDelete: SetNull)
 
   ideas Idea[] @relation("WrittenFrom")
@@ -190,7 +190,7 @@ model ReplyScene {
   @@unique([salonId, key])
 }
 
-// 相談者に見せる「先生の考え方」（動画・文章・資料）。分身用の Belief とは別で、先生が載せたものだけが見える
+// 相談者に見せる「教材」（動画・文章・資料）。分身用の Belief とは別で、先生が載せたものだけが見える
 model Idea {
   id          String        @id @default(cuid())
   salonId     String

@@ -140,7 +140,7 @@ export function Composer({
           className="field-sizing-content max-h-48 min-h-11 min-w-0 flex-1 resize-none rounded-3xl border border-gray-300 px-4 py-2.5 text-base focus:border-brand-600 focus:outline-none"
         />
         {ideas.length > 0 && (
-          <button type="button" aria-label="考え方を添える" className="btn-soft h-11 w-11 px-0" onClick={() => setChoosing(true)}>
+          <button type="button" aria-label="教材を添える" className="btn-soft h-11 w-11 px-0" onClick={() => setChoosing(true)}>
             <Icon name="book" />
           </button>
         )}
@@ -177,7 +177,7 @@ export function Composer({
         <SidePanel label="送る前の確認" onClose={() => setConfirming(null)}>
           <h2 className="pr-10 text-xl font-bold">{name}さんに送りますか？</h2>
           <p className="whitespace-pre-wrap break-words rounded-2xl bg-brand-100 px-4 py-3 text-[15px] leading-loose">{text.trim()}</p>
-          {ideaId && <p className="text-sm text-gray-600">考え方「{ideas.find((i) => i.id === ideaId)?.title}」を添えて送ります。</p>}
+          {ideaId && <p className="text-sm text-gray-600">教材「{ideas.find((i) => i.id === ideaId)?.title}」を添えて送ります。</p>}
           {source.from === "draft" && edited && holdIds.length > 0 && (
             <input value={note} onChange={(e) => setNote(e.target.value)} aria-label="直した理由をひとこと（相談者には見えません）" className="input" placeholder="直した理由をひとこと（書かなくてもOK）" />
           )}

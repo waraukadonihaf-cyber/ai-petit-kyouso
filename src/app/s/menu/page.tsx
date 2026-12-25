@@ -8,17 +8,17 @@ import { logout } from "@/app/login/actions";
 export default async function MenuPage() {
   const me = await requireSalonUser("SUPPORTER");
   const { menu } = await supporterNav(me.salonId);
-  const groups: { heading: string; items: MenuEntry[] }[] = [];
+  const groups: { heading?: string; items: MenuEntry[] }[] = [];
   for (const m of menu) {
-    if (m.heading) groups.push({ heading: m.heading, items: [] });
+    if (m.heading || !groups.length) groups.push({ heading: m.heading, items: [] });
     groups[groups.length - 1].items.push(m);
   }
   return (
     <div className="max-w-xl space-y-5">
       <h1 className="text-2xl font-bold">メニュー</h1>
       {groups.map((g) => (
-        <section key={g.heading}>
-          <h2 className="mb-1.5 text-xs font-bold text-gray-600">{g.heading}</h2>
+        <section key={g.items[0].href}>
+          {g.heading && <h2 className="mb-1.5 text-xs font-bold text-gray-600">{g.heading}</h2>}
           <RowList>
             {g.items.map((m) => (
               <Row key={m.href} href={m.href} mark={<Icon name={m.icon} className="h-5 w-5 text-brand-700" />} title={m.label} note={m.note} />

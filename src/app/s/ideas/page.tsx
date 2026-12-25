@@ -11,7 +11,7 @@ import { IdeaNo, IdeaThumb } from "@/components/IdeaThumb";
 import { AddMenu } from "./AddMenu";
 
 const SAVED: Record<string, string> = {
-  public: "入れました。相談者の「考え方」のページで見られます。",
+  public: "入れました。相談者の「教材」のページで見られます。",
   replaced: "直したものに入れかえました。",
   draft: "下書きに保存しました。先生だけに見えています。",
   hidden: "下書きに戻しました。相談者には見えません。",
@@ -57,7 +57,7 @@ export default async function SupporterIdeas({ searchParams }: PageProps<"/s/ide
     <div className="space-y-5">
       <header className="space-y-1">
         <div className="flex items-center justify-between gap-3">
-          <h1 className="text-2xl font-bold md:text-3xl">先生の考え方</h1>
+          <h1 className="text-2xl font-bold md:text-3xl">教材</h1>
           <div className="flex gap-2">
             <LookLink className="btn-secondary hidden h-11 md:inline-flex" />
             <AddMenu className="btn-primary h-11" />

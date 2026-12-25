@@ -26,13 +26,13 @@ export function HomeRow({ href, mark, markClass = "bg-canvas", label, title, arr
   );
 }
 
-/** ホームに出す、先生の考え方1つ */
+/** ホームに出す、先生の教材1つ */
 export function IdeaHomeRow({ idea, by, waiting, base }: { idea: ShownIdea; by: string; waiting: boolean; base?: string }) {
   return (
     <HomeRow
       href={base && `${base}/ideas/${idea.id}`}
       mark={<IdeaThumb idea={idea} className="w-full" />}
-      label={waiting ? "返事を待つ間に" : `${by}の考え方`}
+      label={waiting ? "返事を待つ間に" : `${by}の教材`}
       title={idea.title}
     />
   );

@@ -4,7 +4,7 @@ import { useState, useTransition, type FormEvent } from "react";
 import { Icon } from "@/components/Icons";
 import { sendConsult } from "../../actions";
 
-/** initial は「考え方」のページから来たときの書き出し。送れたときだけ空に戻す */
+/** initial は「教材」のページから来たときの書き出し。送れたときだけ空に戻す */
 export function ChatForm({ initial = "", aboutId }: { initial?: string; aboutId?: string }) {
   const [text, setText] = useState(initial);
   const [error, setError] = useState("");

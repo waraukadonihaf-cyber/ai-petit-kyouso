@@ -6,7 +6,7 @@ import { now } from "./time";
 
 /**
  * 先生が「相談者の画面を見る」ときの、見本の人。
- * 本当の相談者の記録は、ここでは一切読まない。サロンの設定・考え方・予定だけが本物。
+ * 本当の相談者の記録は、ここでは一切読まない。サロンの設定・教材・予定だけが本物。
  */
 export const SAMPLE_CLIENT = { id: "sample", name: "見本", diagnosis: null };
 

@@ -29,7 +29,7 @@ export default async function BeliefListPage({ searchParams }: PageProps<"/s/bel
   const ways: { href: string; icon: IconName; title: string; note: string; n: string }[] = [
     ...(asked ? [{ href: "#topics", icon: "chat" as const, title: "答えられなかった相談に答える", note: topics.slice(0, 2).map((t) => `${t.topic} ${t.count}件`).join("、"), n: `${asked}件` }] : []),
     ...(edited ? [{ href: "/s/beliefs/score#fixes", icon: "check" as const, title: "直した返事を、考え方に足す", note: "この30日に、先生が直して送った返事", n: `${edited}件` }] : []),
-    ...(untaught ? [{ href: "/s/beliefs/store", icon: "book" as const, title: "倉庫の資料から教える", note: "「先生の考え方」の資料や文章を使う", n: `${untaught}つ` }] : []),
+    ...(untaught ? [{ href: "/s/beliefs/store", icon: "book" as const, title: "教材から教える", note: "「教材」に入れた資料や文章を使う", n: `${untaught}つ` }] : []),
   ];
 
   return (

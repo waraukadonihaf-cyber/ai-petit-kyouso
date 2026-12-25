@@ -8,7 +8,7 @@ import { FoundPicker } from "../FoundPicker";
 
 type Item = { id: string; title: string; taught: boolean; draft: boolean; mini: ReactNode };
 
-/** 倉庫の資料を1つえらぶ → 見つけた考え方から選ぶ → 選んだものだけ教える */
+/** 教材を1つえらぶ → 見つけた考え方から選ぶ → 選んだものだけ教える */
 export function StoreTeach({ ideas }: { ideas: Item[] }) {
   const [id, setId] = useState("");
   const [busy, setBusy] = useState(false);
