@@ -2,7 +2,6 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { currentUser } from "@/lib/auth";
 import { resolveHold } from "@/lib/approval";
-import { refreshDigestLater } from "@/lib/digest";
 import { attachId } from "@/lib/ideaData";
 import { VOICE_ONLY_TEXT } from "@/lib/voice";
 import { VoiceError, readVoiceForm } from "@/lib/voiceForm";
@@ -21,7 +20,7 @@ export async function POST(req: Request) {
     const ideaId = String(fd.get("ideaId") ?? "");
 
     if (holdItemId) {
-      const sentTo = await resolveHold({
+      await resolveHold({
         holdItemId,
         actorId: me.id,
         salonId: me.salonId,
@@ -31,7 +30,6 @@ export async function POST(req: Request) {
         openedAt: Number(fd.get("openedAt") ?? 0),
         voice,
       });
-      refreshDigestLater(sentTo);
     } else {
       const client = await prisma.user.findFirst({ where: { id: clientId, salonId: me.salonId, role: "CLIENT" } });
       if (!client) return Response.json({ error: "見つかりません" }, { status: 404 });
@@ -45,7 +43,6 @@ export async function POST(req: Request) {
           voice: { create: voice },
         },
       });
-      refreshDigestLater(client.id);
     }
     revalidatePath("/s", "layout");
     return Response.json({ ok: true });

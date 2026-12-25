@@ -6,7 +6,7 @@ import { prisma } from "@/lib/db";
 import { hashToken, requireSalonUser, startSession } from "@/lib/auth";
 import { handleClientMessage } from "@/lib/consult";
 import { recordView } from "@/lib/ideaStore";
-import { markSeenUpTo, refreshDigestLater } from "@/lib/digest";
+import { markSeenUpTo } from "@/lib/chatMessages";
 import { notifySupportersLater } from "@/lib/push";
 import { kindOf } from "@/lib/notifyRules";
 import { hashPassword } from "@/lib/password";
@@ -74,7 +74,6 @@ export async function sendConsult(_prev: { error?: string }, fd: FormData): Prom
     const about = String(fd.get("about") ?? "").slice(0, 40);
     // 考え方を読んで話した人として数える。数えられなくても、相談は届いている
     if (about) await recordView(me, about, true).catch((err) => console.error("[ideaView]", err));
-    if (hold?.status === "DONE") refreshDigestLater(me.id); // 自動で返信が届いたとき
     if (hold?.status === "PENDING") notifySupportersLater(me.salonId, kindOf(hold.reason));
   } catch (err) {
     console.error("[consult]", err);
