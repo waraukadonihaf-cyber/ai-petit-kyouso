@@ -37,7 +37,7 @@ export function ChatView({
         <SalonFace salon={salon} className="h-12 w-12 rounded-full" />
         <div className="min-w-0 flex-1">
           <h1 className="font-bold">{salon.supporterName}</h1>
-          {salon.phase1HoldAll && <p className="phrase text-xs text-gray-600">返事は、{salon.supporterName}が確認してから届きます</p>}
+          {salon.phase1HoldAll && <p className="phrase text-xs text-gray-600">先生が読んで、お返事します</p>}
         </div>
         {messages.length > 0 && (
           <Link href={`${base}/chat/talks`} className="btn-secondary h-10 px-4 text-[13px]">
@@ -48,13 +48,13 @@ export function ChatView({
       <div className="flex-1 space-y-4">
         {messages.length === 0 && (
           <p className="phrase rounded-card bg-white p-6 headline text-lg leading-relaxed">
-            どんなことでも、あなたの言葉で書いてください。{salon.supporterName}の考え方で返信します。
+            どんなことでも、あなたの言葉で書いてください。{salon.supporterName}{salon.phase1HoldAll ? "が読んで、お返事します。" : "の考え方でお返事します。"}
           </p>
         )}
         {older}
         <ChatLog base={base} salon={salon} messages={messages} />
         {pending > 0 && (
-          <p className="text-center text-xs text-gray-500">{salon.supporterName}が確認中です。返信までしばらくお待ちください。</p>
+          <p className="text-center text-xs text-gray-500">{salon.supporterName}に届きました。お返事をお待ちください。</p>
         )}
       </div>
     </>
