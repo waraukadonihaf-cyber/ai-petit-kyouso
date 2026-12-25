@@ -12,7 +12,7 @@ export default async function OldWorksPage() {
   ]);
   return (
     <div className="space-y-4">
-      <BackHead href="/c/chat/talks" title="前に書いたワーク" />
+      <BackHead href="/c/chat/talks" title="前に書いたこと" />
       {works.map((w) => (
         <article key={w.id} className="card space-y-2 px-5">
           <p className="text-xs text-gray-600">
