@@ -136,7 +136,7 @@ export function AllRecordsView({
     <div className="space-y-4">
       <p className="text-sm text-gray-600">相談、ワークの答え、{salon.supporterName}と会った日が残ります。あなたと{salon.supporterName}だけが見られます。</p>
       {items.length === 0 ? (
-        <p className="card text-sm text-gray-500">まだ記録はありません。ホームの「今日のワーク」から始めてみましょう。</p>
+        <p className="card text-sm text-gray-500">まだ記録はありません。ホームの「今日の気持ちを話す」から始めてみましょう。</p>
       ) : (
         <ul className="space-y-3">
           {items.map((it, i) => (
