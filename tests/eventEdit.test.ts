@@ -45,4 +45,18 @@ describe.skipIf(!enabled)("予定をあとから直す", () => {
     await prisma.event.update({ where: { id }, data: { startsAt: new Date(Date.now() - 1000) } });
     expect(await editEvent(salonId, id, base)).toBe("gone");
   });
+
+  it("個別セッションは、選んだ相談者だけのものになる", async () => {
+    const { addSession, clientEvent, clientEvents, lastSessionPlace } = await import("@/lib/eventData");
+    const [a, b] = await prisma.user.findMany({ where: { salonId }, orderBy: { name: "asc" } });
+    const place = "https://meet.google.com/abc";
+    const data = { startsAt: first, durationMin: 60, place, note: "", bring: "" };
+    expect(await addSession(salonId, a.id, data)).toBe(true);
+    expect(await addSession("other", a.id, data)).toBe(false);
+    const [session] = (await clientEvents(salonId, a.id)).mine.filter((e) => e.kind === "SESSION");
+    expect((await clientEvents(salonId, b.id)).others).toEqual([]);
+    expect(await clientEvent(salonId, b.id, session.id)).toBeNull();
+    expect((await clientEvent(salonId, a.id, session.id))?.joined).toBe(true);
+    expect(await lastSessionPlace(salonId)).toBe(place);
+  });
 });

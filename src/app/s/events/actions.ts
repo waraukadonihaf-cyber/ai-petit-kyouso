@@ -4,8 +4,8 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { requireSalonUser } from "@/lib/auth";
-import { editEvent } from "@/lib/eventData";
-import { EVENT_KINDS, parseJstLocal } from "@/lib/platform";
+import { addSession, editEvent } from "@/lib/eventData";
+import { parseJstLocal } from "@/lib/platform";
 
 const s = (fd: FormData, k: string, max: number) => String(fd.get(k) ?? "").trim().slice(0, max);
 const int = (fd: FormData, k: string, min: number, max: number, def: number) => {
@@ -13,7 +13,7 @@ const int = (fd: FormData, k: string, min: number, max: number, def: number) => 
   return Number.isInteger(n) && n >= min && n <= max ? n : def;
 };
 
-export type EventFormState = { error?: string; typed?: Record<string, string> };
+export type EventFormState = { error?: string; typed?: Record<string, string>; done?: boolean };
 
 const DATE_ERROR = "日時を、これから先の日時で入れてください。";
 const FIELDS = ["kind", "title", "startsAt", "durationMin", "capacity", "place", "note", "bring", "memo"];
@@ -35,9 +35,29 @@ function readEvent(fd: FormData, kind: string) {
   };
 }
 
+/** 個別セッションを入れる。選んだ相談者だけに見える */
+export async function createSession(_prev: EventFormState, fd: FormData): Promise<EventFormState> {
+  const me = await requireSalonUser("SUPPORTER");
+  const data = readEvent(fd, "SESSION");
+  if (!data) return retry(fd, DATE_ERROR);
+  const { startsAt, durationMin, place, note, bring } = data;
+  let added: boolean;
+  try {
+    added = await addSession(me.salonId, s(fd, "clientId", 40), { startsAt, durationMin, place, note, bring });
+  } catch (err) {
+    console.error("[createSession]", err);
+    return retry(fd, "入れられませんでした。もう一度お試しください。");
+  }
+  if (!added) return retry(fd, "だれと会うかを選んでください。");
+  revalidatePath("/s", "layout");
+  if (fd.get("stay") === "1") return { done: true };
+  redirect("/s/events?saved=1");
+}
+
+/** 座談会を出す。いまは画面に入口を出していない */
 export async function createEvent(_prev: EventFormState, fd: FormData): Promise<EventFormState> {
   const me = await requireSalonUser("SUPPORTER");
-  const kind = s(fd, "kind", 20) in EVENT_KINDS ? s(fd, "kind", 20) : "ROUNDTABLE";
+  const kind = "ROUNDTABLE";
   const data = readEvent(fd, kind);
   if (!data) return retry(fd, DATE_ERROR);
   await prisma.event.create({ data: { salonId: me.salonId, kind, ...data } });
@@ -85,4 +105,5 @@ export async function cancelEvent(fd: FormData) {
     data: { cancelledAt: new Date() },
   });
   revalidatePath("/s/events");
+  redirect("/s/events");
 }
