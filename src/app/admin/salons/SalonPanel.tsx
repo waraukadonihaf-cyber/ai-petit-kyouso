@@ -6,11 +6,16 @@ import { CopyMessage } from "@/components/CopyMessage";
 import { Icon } from "@/components/Icons";
 import { InitialFace } from "@/components/InitialFace";
 import { messageToSupporter, type SalonStatus } from "@/lib/salonStatus";
+import type { Note } from "@/lib/opsNotes";
+import type { Support } from "@/lib/support";
 import { updateSalonFlags } from "../actions";
 import { Field } from "./Field";
+import { OpsNotes } from "./OpsNotes";
+
+export type SalonCare = { support: Support; notes: Note[] };
 
 /** サロンを押したときに出る中身。名前と日時だけで、相談の本文は出さない */
-export function SalonPanel({ salon, queueUrl, onSaved }: { salon: SalonStatus; queueUrl: string; onSaved: () => void }) {
+export function SalonPanel({ salon, care, queueUrl, onSaved }: { salon: SalonStatus; care: SalonCare; queueUrl: string; onSaved: () => void }) {
   const [settings, setSettings] = useState(false);
   return (
     <>
@@ -26,13 +31,13 @@ export function SalonPanel({ salon, queueUrl, onSaved }: { salon: SalonStatus; q
       {settings ? (
         <Settings salon={salon} onBack={() => setSettings(false)} onSaved={onSaved} />
       ) : (
-        <Status salon={salon} queueUrl={queueUrl} onSettings={() => setSettings(true)} />
+        <Status salon={salon} care={care} queueUrl={queueUrl} onSettings={() => setSettings(true)} />
       )}
     </>
   );
 }
 
-function Status({ salon, queueUrl, onSettings }: { salon: SalonStatus; queueUrl: string; onSettings: () => void }) {
+function Status({ salon, care, queueUrl, onSettings }: { salon: SalonStatus; care: SalonCare; queueUrl: string; onSettings: () => void }) {
   const message = messageToSupporter(salon, queueUrl);
 
   return (
@@ -44,6 +49,13 @@ function Status({ salon, queueUrl, onSettings }: { salon: SalonStatus; queueUrl:
           <span className="underline">通知を見る</span>
         </Link>
       )}
+      <dl className="grid grid-cols-2 gap-2.5">
+        <Num label="この7日に返事を届けた人" value={`${care.support.people}人`} />
+        <Num label="24時間以内に返せた" value={care.support.withinDay === null ? null : `${care.support.withinDay}%`} />
+        <Num label="返事を待っている人" value={`${salon.waiting.length}人`} />
+        <Num label="1通にかかった時間" value={care.support.each} />
+      </dl>
+      <OpsNotes salon={salon} care={care} />
       <People title="返事を待っている人" empty="いま、待っている人はいません。" people={salon.waiting.map((w) => ({ ...w, name: w.count > 1 ? `${w.name} さん（${w.count}件）` : `${w.name} さん` }))} />
       <People title="しばらく書き込みがない人" empty="いません。" people={salon.quiet.map((p) => ({ ...p, name: `${p.name} さん` }))} />
       <p className="flex gap-2 text-sm text-gray-700">
@@ -57,6 +69,16 @@ function Status({ salon, queueUrl, onSettings }: { salon: SalonStatus; queueUrl:
         </button>
       </div>
     </>
+  );
+}
+
+/** 件数が少なくて数字にできないときは「まだ」 */
+function Num({ label, value }: { label: string; value: string | null }) {
+  return (
+    <div className="rounded-xl border border-gray-200 p-3.5">
+      <dt className="text-xs text-gray-600">{label}</dt>
+      <dd className={`mt-1 text-xl font-bold tabular-nums ${value ? "" : "text-gray-500"}`}>{value ?? "まだ"}</dd>
+    </div>
   );
 }
 
