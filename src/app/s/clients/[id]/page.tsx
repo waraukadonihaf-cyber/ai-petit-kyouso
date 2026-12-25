@@ -3,48 +3,64 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { requireSalonUser } from "@/lib/auth";
 import { choiceLabel, fmtDate, reasonColor, reasonLabel } from "@/lib/labels";
-import { attachableIdeas, withCards } from "@/lib/ideaData";
-import { DAY_MS, daysAgo, daysSince, now } from "@/lib/time";
-import { TONE, lookOf, replyOrder, toneOf, waitShort } from "@/lib/clientBoard";
+import { DAY_MS, daysAgo, now } from "@/lib/time";
+import { lookOf } from "@/lib/clientBoard";
 import { clientStatus } from "@/lib/clientStatus";
-import { serverTranscription } from "@/lib/transcribe";
 import { MOODS, fmtEventDate } from "@/lib/platform";
+import { CareNote } from "@/components/CareNote";
 import { Icon } from "@/components/Icons";
 import { LinkForm } from "@/components/LinkForm";
 import { MoodLine } from "@/components/MoodLine";
-import { TalkBubble } from "@/components/TalkBubble";
 import { ToneFace } from "@/components/ToneFace";
 import { reissueClientLink } from "../../invites/actions";
+import { WaitingList, filterOf } from "../../queue/WaitingList";
 import { addNote, saveProfile } from "../actions";
 import { ClientList } from "../ClientList";
-import { Composer } from "./Composer";
+import { ChatRoom } from "./ChatRoom";
 
+/** チャットのほかに開ける、相談者の記録 */
 const TABS = [
-  { key: "talk", label: "やりとり" },
-  { key: "work", label: "ワークと予定" },
   { key: "about", label: "本人のこと" },
+  { key: "work", label: "ワークと予定" },
 ];
-/** やりとりは、まずこの数だけ出す */
-const RECENT = 6;
+/** PCで、左に出しておく一覧 */
+const SIDE = "hidden lg:sticky lg:top-0 lg:-m-2 lg:block lg:max-h-dvh lg:self-start lg:overflow-y-auto lg:p-2";
 
 export default async function ClientCard({ params, searchParams }: PageProps<"/s/clients/[id]">) {
   const me = await requireSalonUser("SUPPORTER");
   const { id } = await params;
   const sp = await searchParams;
   const tab = TABS.find((t) => t.key === sp.tab)?.key ?? "talk";
-  const showAll = sp.all === "1";
   const base = `/s/clients/${id}`;
+  const fromQueue = sp.from === "queue";
+  const filter = filterOf(sp.reason);
+
+  if (tab === "talk") {
+    const query = fromQueue ? `?from=queue${filter !== "ALL" ? `&reason=${filter}` : ""}` : "";
+    return (
+      <div className={`grid grid-cols-[minmax(0,1fr)] gap-8 ${fromQueue ? "lg:grid-cols-[360px_minmax(0,1fr)]" : "lg:grid-cols-[380px_minmax(0,1fr)]"}`}>
+        <div className={SIDE}>{fromQueue ? <WaitingList salonId={me.salonId} filter={filter} selectedId={id} /> : <ClientList salonId={me.salonId} selectedId={id} />}</div>
+        <div className="min-w-0 max-w-2xl">
+          <ChatRoom
+            key={sp.voice === "1" ? "voice" : "text"}
+            salonId={me.salonId}
+            clientId={id}
+            base={`${base}${query}`}
+            fromQueue={fromQueue}
+            backHref={fromQueue ? `/s/queue${filter !== "ALL" ? `?reason=${filter}` : ""}` : "/s/clients"}
+            showAll={sp.all === "1"}
+            startWithVoice={sp.voice === "1"}
+          />
+        </div>
+      </div>
+    );
+  }
 
   const client = await prisma.user.findFirst({
     where: { id, salonId: me.salonId, role: "CLIENT" },
     include: {
-      messages: {
-        orderBy: { createdAt: "desc" },
-        include: { voice: { select: { durationSec: true } } },
-        ...(showAll ? {} : { take: RECENT + 1 }),
-      },
       notesAbout: { orderBy: { createdAt: "desc" } },
-      holdItems: { orderBy: { createdAt: "desc" }, where: { OR: [{ status: "PENDING" }, { createdAt: { gt: daysAgo(14) } }] }, include: { approvalLog: true, message: { select: { body: true } } } },
+      holdItems: { orderBy: { createdAt: "desc" }, where: { OR: [{ status: "PENDING" }, { createdAt: { gt: daysAgo(14) } }] }, include: { approvalLog: true } },
       workEntries: { orderBy: { createdAt: "desc" }, take: 30 },
       eventEntries: { where: { event: { cancelledAt: null } }, include: { event: true }, orderBy: { event: { startsAt: "desc" } }, take: 20 },
     },
@@ -52,26 +68,26 @@ export default async function ClientCard({ params, searchParams }: PageProps<"/s
   if (!client) notFound();
   const lastTalk = await prisma.message.findFirst({ where: { clientId: id, sender: { not: "SYSTEM" } }, orderBy: { createdAt: "desc" }, select: { createdAt: true } });
 
-  const { urgent, rest } = replyOrder(client.holdItems.filter((h) => h.status === "PENDING"));
-  const pending = [...urgent, ...rest];
-  const status = clientStatus(client, pending, lastTalk);
+  const status = clientStatus(
+    client,
+    client.holdItems.filter((h) => h.status === "PENDING"),
+    lastTalk,
+  );
   const { tone } = lookOf(status);
   const moods = client.workEntries.flatMap((w) => (w.mood ? [w.mood] : [])).slice(0, 7).reverse();
   const mood = moodLabel(moods[moods.length - 1]);
-  const more = !showAll && client.messages.length > RECENT;
-  const [talk, ideas] = await Promise.all([withCards(me.salonId, (more ? client.messages.slice(0, RECENT) : client.messages).slice().reverse()), attachableIdeas(me.salonId)]);
   const joinedDays = Math.floor((now() - client.createdAt.getTime()) / DAY_MS) + 1;
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[380px_minmax(0,1fr)]">
-      <div className="hidden lg:sticky lg:top-0 lg:-m-2 lg:block lg:max-h-dvh lg:self-start lg:overflow-y-auto lg:p-2">
+      <div className={SIDE}>
         <ClientList salonId={me.salonId} selectedId={client.id} />
       </div>
 
       <div className="min-w-0 max-w-2xl space-y-3.5">
-        <Link href="/s/clients" className="inline-flex items-center gap-1 text-sm font-bold lg:hidden">
+        <Link href={base} className="inline-flex items-center gap-1 text-sm font-bold">
           <Icon name="back" />
-          相談者
+          チャットにもどる
         </Link>
         <div className="flex items-center gap-3.5 pl-1">
           <ToneFace name={client.name} tone={tone} size="lg" />
@@ -80,26 +96,6 @@ export default async function ClientCard({ params, searchParams }: PageProps<"/s
             <p className="text-xs text-gray-600">はじめて{joinedDays}日目</p>
           </div>
         </div>
-
-        {pending.length > 0 ? (
-          <StatusPanel
-            tone={toneOf(pending[0].reason)}
-            title={`${pending[0].reason === "CAUTION" ? "要注意・" : pending[0].reason === "DIRECT" ? "直接話したい・" : ""}返事を${waitShort(now() - pending[0].createdAt.getTime())}待っています`}
-            note={pending[0].message.body}
-            href={`/s/queue?id=${pending[0].id}`}
-            action="返す"
-          />
-        ) : (
-          status === "離れそう" && (
-            <StatusPanel
-              tone="away"
-              title={`${daysSince(lastTalk?.createdAt ?? client.createdAt)}日、やりとりがありません`}
-              note="先生から声をかけてみませんか"
-              href={`${base}?voice=1`}
-              action="声を送る"
-            />
-          )
-        )}
 
         <div className="grid grid-cols-2 gap-2.5">
           <div className="rounded-xl border border-gray-200 p-3 shadow-xs">
@@ -116,11 +112,11 @@ export default async function ClientCard({ params, searchParams }: PageProps<"/s
         </div>
         <CareNote caution={client.caution} worsenedBefore={client.worsenedBefore} />
 
-        <nav className="grid grid-cols-3 border-b border-gray-200 text-center text-sm font-bold">
+        <nav className="grid grid-cols-2 border-b border-gray-200 text-center text-sm font-bold">
           {TABS.map((t) => (
             <Link
               key={t.key}
-              href={t.key === "talk" ? base : `${base}?tab=${t.key}`}
+              href={`${base}?tab=${t.key}`}
               scroll={false}
               aria-current={tab === t.key ? "page" : undefined}
               className={`-mb-px border-b-2 py-3 ${tab === t.key ? "border-fill text-brand-700" : "border-transparent text-gray-600"}`}
@@ -129,21 +125,6 @@ export default async function ClientCard({ params, searchParams }: PageProps<"/s
             </Link>
           ))}
         </nav>
-
-        {tab === "talk" && (
-          <>
-            {more && (
-              <Link href={`${base}?all=1`} scroll={false} className="block py-1 text-center text-xs text-gray-600 underline">
-                前のやりとりを見る
-              </Link>
-            )}
-            {talk.length === 0 && <p className="py-4 text-center text-sm text-gray-600">まだやりとりはありません。</p>}
-            {talk.map((m) => (
-              <TalkBubble key={m.id} message={m} />
-            ))}
-            <Composer ideas={ideas} key={sp.voice === "1" ? "voice" : "text"} clientId={client.id} name={client.name} startWithVoice={sp.voice === "1"} serverTranscription={serverTranscription()} />
-          </>
-        )}
 
         {tab === "work" && (
           <>
@@ -186,30 +167,6 @@ export default async function ClientCard({ params, searchParams }: PageProps<"/s
 }
 
 const moodLabel = (v: number | null | undefined) => MOODS.find((m) => m.value === v)?.label;
-
-function StatusPanel({ tone, title, note, href, action }: { tone: keyof typeof TONE; title: string; note: string; href: string; action: string }) {
-  return (
-    <div className={`flex items-center gap-3 rounded-xl p-3.5 ${TONE[tone].panel}`}>
-      <div className="min-w-0 flex-1">
-        <p className={`text-sm font-bold ${TONE[tone].text}`}>{title}</p>
-        <p className="truncate text-sm">{note}</p>
-      </div>
-      <Link href={href} className="btn-primary">
-        {action}
-      </Link>
-    </div>
-  );
-}
-
-function CareNote({ caution, worsenedBefore }: { caution: string; worsenedBefore: boolean }) {
-  if (!caution && !worsenedBefore) return null;
-  return (
-    <p className="whitespace-pre-wrap break-words rounded-xl bg-amber-50 px-3.5 py-2.5 text-sm text-amber-900">
-      <span className="mr-2 font-bold">気をつけること</span>
-      {[caution, worsenedBefore && "悪化した過去があります"].filter(Boolean).join("・")}
-    </p>
-  );
-}
 
 type AboutClient = {
   id: string;

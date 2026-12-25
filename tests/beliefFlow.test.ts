@@ -64,11 +64,11 @@ describe.skipIf(!enabled)("分身が使う考え方", () => {
 
   it("AIには、決めたことと、この相談者への直しだけを渡す。名前を変えても使った回数が続く", async () => {
     const { handleClientMessage } = await import("@/lib/consult");
-    const { resolveHold } = await import("@/lib/approval");
+    const { sendReply } = await import("@/lib/approval");
     const actor = await prisma.user.create({ data: { name: "先生", role: "SUPPORTER", salonId } });
     const [x, y] = await Promise.all(["X", "Y"].map((name) => prisma.user.create({ data: { name, role: "CLIENT", salonId } })));
     const hold = await handleClientMessage(x.id, "Xだけの秘密の相談です");
-    await resolveHold({ holdItemId: hold!.id, actorId: actor.id, salonId, choice: "EDIT_SEND", text: "Xへの返事" });
+    await sendReply({ clientId: x.id, holdIds: [hold!.id], actorId: actor.id, salonId, from: "draft", text: "Xへの返事" });
     await handleClientMessage(y.id, "こんにちは");
     expect(seen.at(-1)!.examples).toEqual([]);
     expect(JSON.stringify(seen.at(-1))).not.toContain("Xだけの秘密");
@@ -87,7 +87,7 @@ describe.skipIf(!enabled)("分身が使う考え方", () => {
 
   it("先生のメモは、必ず先生が確認する設定のときだけAIに渡す。ほかの相談者の記録は渡さない", async () => {
     const { handleClientMessage } = await import("@/lib/consult");
-    const { resolveHold } = await import("@/lib/approval");
+    const { sendReply } = await import("@/lib/approval");
     const actor = await prisma.user.create({ data: { name: "先生", role: "SUPPORTER", salonId } });
     const [p, q] = await Promise.all(["P", "Q"].map((name) => prisma.user.create({ data: { name, role: "CLIENT", salonId, diagnosis: { いつごろから: `${name}の答え` } } })));
     await prisma.supporterNote.create({ data: { clientId: p.id, authorId: actor.id, body: "Pのメモ" } });
@@ -97,11 +97,16 @@ describe.skipIf(!enabled)("分身が使う考え方", () => {
     expect(JSON.stringify(seen.at(-1))).not.toMatch(/Qの/);
 
     // 自分で書いた返事も、次のお手本になる
-    await resolveHold({ holdItemId: first!.id, actorId: actor.id, salonId, choice: "OWN", text: "自分の言葉の返事" });
+    await sendReply({ holdIds: [first!.id], clientId: p.id, actorId: actor.id, salonId, from: "own", text: "自分の言葉の返事" });
     await prisma.salon.update({ where: { id: salonId }, data: { phase1HoldAll: false } });
     await handleClientMessage(p.id, "またお願いします");
     expect(seen.at(-1)!.examples.map((e) => e.corrected)).toEqual(["自分の言葉の返事"]);
     expect(seen.at(-1)!.record).not.toContain("メモ");
+
+    // 補助の画面で頼む下書きは、いつも先生が確かめるので、メモも渡す
+    const { helpDraft } = await import("@/lib/consult");
+    await helpDraft(salonId, p.id, { wish: "", current: "" });
+    expect(seen.at(-1)!.record).toContain("Pのメモ");
     await prisma.salon.update({ where: { id: salonId }, data: { phase1HoldAll: true } });
   });
 

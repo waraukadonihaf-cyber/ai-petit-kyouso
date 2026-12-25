@@ -76,6 +76,17 @@ export function sortBoard<T extends BoardPerson>(people: T[]): T[] {
   });
 }
 
+/** 同じ人から続けて届いた相談を、1つにまとめる。急ぎの理由と、いちばん長い待ち時間を残し、文は新しいものを出す */
+export function byPerson<T extends { clientId: string; reason: HoldReason; createdAt: Date }>(items: T[]): (T & { latest: T; count: number })[] {
+  const people = new Map<string, T[]>();
+  for (const h of items) people.set(h.clientId, [...(people.get(h.clientId) ?? []), h]);
+  return [...people.values()].map((list) => {
+    const old = [...list].sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
+    const reason = (["CAUTION", "DIRECT"] as const).find((r) => old.some((h) => h.reason === r)) ?? old[0].reason;
+    return { ...old[0], reason, latest: old[old.length - 1], count: old.length };
+  });
+}
+
 /** 返す順。要注意・直接話したいを先に、ほかは長く待っている順 */
 export function replyOrder<T extends { reason: HoldReason; createdAt: Date }>(items: T[]): { urgent: T[]; rest: T[] } {
   const old = [...items].sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());

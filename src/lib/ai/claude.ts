@@ -80,8 +80,24 @@ ${history}
 # この相談者への返信を、先生が直した・自分で書いた例（言い回しのお手本）
 ${examples}
 
-# 今回の相談${ctx.today ? `（${ctx.today}）` : ""}
-${ctx.message}`;
+${ask(ctx)}`;
+}
+
+const CHANGE = {
+  short: "いまの下書きの意味を変えずに、半分くらいの長さに短くする",
+  soft: "いまの下書きの意味を変えずに、もっとやわらかい言い方にする",
+  other: "いまの下書きとはちがう切り口で、書き直す",
+};
+
+/** 今回、何への返信を書くか */
+function ask({ message, help, today }: DraftContext): string {
+  const on = today ? `（${today}）` : "";
+  const parts = help?.extra
+    ? [`# 今回${on}\n新しい相談は届いていません。先生から追加で送る1通を書いてください。前に送った返信のくりかえしにせず、短めにする。`]
+    : [`# 今回の相談${on}\n${message}`];
+  if (help?.wish) parts.push(`# 先生が伝えたいこと\n先生本人の言葉なので、登録された考え方に無くても、必ず入れる。\n${help.wish}`);
+  if (help?.change) parts.push(`# いまの下書き\n${help.current}\n\n# 直し方\n${CHANGE[help.change]}`);
+  return parts.join("\n\n");
 }
 
 export async function claudeDraft(ctx: DraftContext): Promise<DraftResult> {

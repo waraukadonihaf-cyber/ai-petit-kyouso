@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { lookOf, replyOrder, sortBoard, statusWords, waitShort, waitWords, type BoardPerson } from "@/lib/clientBoard";
+import { byPerson, lookOf, replyOrder, sortBoard, statusWords, waitShort, waitWords, type BoardPerson } from "@/lib/clientBoard";
 
 const at = Date.parse("2026-12-24T09:00:00Z"); // 日本時間 18:00
 const HOUR = 60 * 60 * 1000;
@@ -41,5 +41,12 @@ describe("相談者の状態の見せ方", () => {
     const h = (id: string, reason: "CAUTION" | "DIRECT" | "NEW_BELIEF" | "REVIEW" | "NONE", hours: number) => ({ id, reason, createdAt: ago(hours) });
     const { urgent, rest } = replyOrder([h("a", "NEW_BELIEF", 3), h("b", "NONE", 30), h("c", "DIRECT", 40), h("d", "CAUTION", 1), h("e", "REVIEW", 10)]);
     expect([urgent.map((x) => x.id), rest.map((x) => x.id)]).toEqual([["d", "c"], ["b", "e", "a"]]);
+  });
+
+  it("同じ人から続けて届いた相談は、急ぎの理由と、いちばん長い待ち時間でまとめる", () => {
+    const h = (id: string, clientId: string, reason: "CAUTION" | "REVIEW", hours: number) => ({ id, clientId, reason, createdAt: ago(hours) });
+    const [a, b] = byPerson([h("新", "ゆみ", "REVIEW", 1), h("危", "ゆみ", "CAUTION", 2), h("古", "ゆみ", "REVIEW", 3), h("他", "さとみ", "REVIEW", 5)]);
+    expect(a).toMatchObject({ reason: "CAUTION", createdAt: ago(3), count: 3, latest: { id: "新" } });
+    expect(b).toMatchObject({ clientId: "さとみ", count: 1 });
   });
 });
