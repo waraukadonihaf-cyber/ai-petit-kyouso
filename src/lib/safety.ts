@@ -18,7 +18,13 @@ export const DEFAULT_KEYWORDS = [
   "けがをさせ",
   "リストカット",
   "オーバードーズ",
+  "死ね",
+  "助けて",
 ];
+
+// 「助けてくれた」「助けてもらった」のように、助けを求めていない言い方。
+// 「誰も助けてくれない」「助けてもらえませんか」は、助けを求めているものとして残す
+const NOT_ASKING_HELP = /(?<!(?:誰|だれ)も)助けて(?:くれ(?:[たてなる]|まし|ます)|もら(?:った|って|う|いまし)|いただ(?:いた|いて|きまし)|あげ|き[たて])/g;
 
 export const DEFAULT_HELP_MESSAGE = [
   "あなたの安全がいちばん大切です。いますぐ話せる窓口があります。",
@@ -45,7 +51,7 @@ export function splitKeywords(text: string): string[] {
 
 /** 運営が設定したキーワードが含まれていれば、そのキーワードを返す（AIより先に判定する） */
 export function findDangerKeyword(text: string, keywords: string[]): string | null {
-  const normalized = text.normalize("NFKC");
+  const normalized = text.normalize("NFKC").replace(NOT_ASKING_HELP, "");
   for (const k of keywords) {
     if (k && normalized.includes(k.normalize("NFKC"))) return k;
   }
