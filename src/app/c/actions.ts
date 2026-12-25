@@ -74,7 +74,7 @@ export async function sendConsult(_prev: { error?: string }, fd: FormData): Prom
   try {
     const hold = await receiveMessage(me.id, body);
     const about = String(fd.get("about") ?? "").slice(0, 40);
-    // 考え方を読んで話した人として数える。数えられなくても、相談は届いている
+    // 教材を読んで話した人として数える。数えられなくても、相談は届いている
     if (about) await recordView(me, about, true).catch((err) => console.error("[ideaView]", err));
     if (hold) {
       if (hold.danger) notifySupportersLater(me.salonId, "caution"); // 急ぎは、下書きを待たずに知らせる
@@ -112,7 +112,7 @@ async function rememberTalks(clientId: string) {
   }
 }
 
-/** 考え方を開いた。先生には人数だけが見える */
+/** 教材を開いた。先生には人数だけが見える */
 export async function markIdeaSeen(ideaId: string) {
   const me = await requireSalonUser("CLIENT");
   await recordView(me, String(ideaId).slice(0, 40));

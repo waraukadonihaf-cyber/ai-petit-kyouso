@@ -63,13 +63,13 @@ export function toCard(i: PublishedIdea): IdeaCard {
 /** 先生が返事に添えられるもの */
 export const attachableIdeas = async (salonId: string) => (await publishedIdeas(salonId)).map(toCard);
 
-/** 返事に添える考え方のIDを確かめる。相談者に見えていないものなら null（添えずに送る） */
+/** 返事に添える教材のIDを確かめる。相談者に見えていないものなら null（添えずに送る） */
 export async function attachId(salonId: string, id: string | undefined): Promise<string | null> {
   if (!id) return null;
   return (await prisma.idea.findFirst({ where: { id, salonId, publishedAt: { not: null } }, select: { id: true } }))?.id ?? null;
 }
 
-/** やりとりに、添えた考え方のカードを付ける。いまは見せていないものは付けない */
+/** やりとりに、添えた教材のカードを付ける。いまは見せていないものは付けない */
 export async function withCards<T extends { ideaId: string | null }>(salonId: string, messages: T[]): Promise<(T & { card: IdeaCard | null })[]> {
   const cards = messages.some((m) => m.ideaId) ? new Map((await attachableIdeas(salonId)).map((c) => [c.id, c])) : new Map<string, IdeaCard>();
   return messages.map((m) => ({ ...m, card: (m.ideaId && cards.get(m.ideaId)) || null }));

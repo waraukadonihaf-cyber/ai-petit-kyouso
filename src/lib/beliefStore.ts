@@ -54,7 +54,7 @@ export async function storeBelief(salonId: string, input: BeliefSave): Promise<b
 
 const Picked = z.array(z.object({ title: z.string().trim().min(1).max(100), summary: z.string().trim().max(300), body: z.string().trim().max(2000) })).min(1).max(8);
 
-/** 資料から見つけて先生が選んだものを、まとめて足す。倉庫の資料（ideaId）なら、教えた印と分類も付ける */
+/** 資料から見つけて先生が選んだものを、まとめて足す。教材（ideaId）なら、教えた印と分類も付ける */
 export async function teachPicked(salonId: string, picked: BeliefText[], ideaId = "") {
   const rows = Picked.parse(picked.map((b) => ({ title: b.title.slice(0, 100), summary: b.summary.slice(0, 300), body: b.body.slice(0, 2000) })));
   const idea = ideaId ? await prisma.idea.findFirst({ where: { id: ideaId, salonId }, select: { id: true, categoryId: true } }) : null;
