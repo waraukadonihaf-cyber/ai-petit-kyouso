@@ -12,8 +12,6 @@ export const CATEGORIES: { name: string; hint: string }[] = [
   { name: "占い・暦", hint: "節目の過ごし方、自分を知る" },
 ];
 
-export const DEFAULT_WORD = "ひとりで抱えなくて大丈夫。";
-
 export const POPULAR_WORDS = ["夫の不倫", "モラハラ", "イヤイヤ期", "産後の夫婦関係"];
 
 export const EVENT_KINDS: Record<string, string> = {

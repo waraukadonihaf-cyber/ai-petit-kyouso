@@ -5,6 +5,7 @@ import { attachableIdeas, withCards } from "@/lib/ideaData";
 import { byPerson, lookOf, statusWords, waitWords } from "@/lib/clientBoard";
 import { clientStatus } from "@/lib/clientStatus";
 import { DRAFTING, DRAFT_MAX_MS } from "@/lib/consult";
+import { lastSessionPlace } from "@/lib/eventData";
 import { beliefLinks } from "@/lib/helperDraft";
 import { serverTranscription } from "@/lib/transcribe";
 import { now } from "@/lib/time";
@@ -58,7 +59,7 @@ export async function ChatRoom({
   const status = clientStatus(client, pending, lastTalk);
   const more = !showAll && client.messages.length > RECENT;
   const shown = (more ? client.messages.slice(0, RECENT) : client.messages).slice().reverse();
-  const [talk, ideas, beliefs] = await Promise.all([withCards(salonId, shown), attachableIdeas(salonId), beliefLinks(salonId, latest?.beliefsUsed ?? [])]);
+  const [talk, ideas, beliefs, sessionPlace] = await Promise.all([withCards(salonId, shown), attachableIdeas(salonId), beliefLinks(salonId, latest?.beliefsUsed ?? []), lastSessionPlace(salonId)]);
   const drafting = latest?.aiMode === DRAFTING && now() - latest.createdAt.getTime() < DRAFT_MAX_MS;
 
   return (
@@ -117,6 +118,7 @@ export async function ChatRoom({
             : null
         }
         drafting={drafting}
+        sessionPlace={sessionPlace}
         inviteText={salon.sessionInviteText}
         ideas={ideas}
         startWithVoice={startWithVoice}

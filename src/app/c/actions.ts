@@ -137,7 +137,7 @@ export async function joinEvent(fd: FormData) {
       async (tx) => {
         joined = false;
         const ev = await tx.event.findFirst({
-          where: { id: eventId, salonId: me.salonId, cancelledAt: null, startsAt: { gt: new Date() } },
+          where: { id: eventId, salonId: me.salonId, kind: { not: "SESSION" }, cancelledAt: null, startsAt: { gt: new Date() } },
           include: { _count: { select: { entries: true } } },
         });
         if (!ev) return "gone" as const;
@@ -162,10 +162,11 @@ export async function joinEvent(fd: FormData) {
   redirect(`/c/events/${eventId}?${result === "ok" ? "done=1" : "event=full"}`);
 }
 
+/** 座談会の予約を取り消す。個別セッションは、チャットで先生に伝えてもらう */
 export async function leaveEvent(fd: FormData) {
   const me = await requireSalonUser("CLIENT");
   const eventId = String(fd.get("eventId") ?? "");
-  await prisma.eventEntry.deleteMany({ where: { eventId, clientId: me.id, event: { startsAt: { gt: new Date() } } } });
+  await prisma.eventEntry.deleteMany({ where: { eventId, clientId: me.id, event: { kind: { not: "SESSION" }, startsAt: { gt: new Date() } } } });
   revalidatePath("/c");
   revalidatePath("/c/events");
   redirect("/c/events?event=left");

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { currentUser } from "@/lib/auth";
-import { DEFAULT_WORD, EVENT_KINDS, fmtEventDate } from "@/lib/platform";
+import { EVENT_KINDS, fmtEventDate } from "@/lib/platform";
 import { Icon } from "@/components/Icons";
 import { SalonFace } from "@/components/SalonFace";
 import { TalkLink } from "@/components/TalkLink";
@@ -58,10 +58,6 @@ export default async function SalonIntro({ params }: PageProps<"/t/[id]">) {
               <p>いまはテスト中のため招待制です。{salon.supporterName}から届いた招待リンクを開くと参加できます。</p>
             </div>
           )}
-          <div className="bg-mesh-cool mt-6 rounded-card p-6">
-            <p className="text-[13px] font-medium">今日のことば</p>
-            <p className="phrase mt-1 headline text-xl leading-relaxed">{salon.dailyWord || DEFAULT_WORD}</p>
-          </div>
         </div>
       </div>
 
