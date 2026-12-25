@@ -8,7 +8,7 @@ const MENU: MenuEntry[] = [
   { href: "/s/ideas", label: "先生の考え方", icon: "book", heading: "相談者に見せるもの", note: "動画・文章・資料。相談者の「考え方」に出ます" },
   { href: "/s/profile", label: "紹介ページ・写真", icon: "people" },
   { href: "/s/invites", label: "招待リンク", icon: "link" },
-  { href: "/s/beliefs", label: "分身", icon: "chat", heading: "返事のAI", note: "返事の下書きの精度を上げるところ" },
+  { href: "/s/beliefs", label: "分身", icon: "chat", heading: "返事のAI", note: "返事の下書きを書いて、支える人をふやす" },
   { href: "/s/notify", label: "スマホへの通知", icon: "bell", heading: "設定" },
   { href: "/s/account", label: "自分のID・パスワード", icon: "shield" },
 ];

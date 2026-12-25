@@ -14,7 +14,7 @@ export default async function PersonaPage() {
   ]);
   return (
     <div className="space-y-5">
-      <BackHead href="/s/beliefs" title="分身の人格" />
+      <BackHead href="/s/beliefs/inside" title="分身の人格" />
       <PersonaForm initial={personaOf(salon, scenes)} ai={aiEnabled()} serverTranscription={serverTranscription()} />
     </div>
   );

@@ -10,7 +10,7 @@ export default async function StoreTeachPage() {
   const ideas = await teachableIdeas(me.salonId);
   return (
     <div className="max-w-xl space-y-5">
-      <BackHead href="/s/beliefs" title="倉庫の資料から教える" />
+      <BackHead href="/s/beliefs/list" title="倉庫の資料から教える" />
       {ideas.length === 0 ? (
         <div className="space-y-4">
           <p className="phrase text-sm leading-relaxed text-gray-700">「先生の考え方」に資料や文章を入れると、ここから分身に教えられます。</p>
