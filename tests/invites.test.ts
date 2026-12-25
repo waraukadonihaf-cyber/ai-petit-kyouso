@@ -36,7 +36,9 @@ describe("招待リンクの一覧", () => {
     expect(ids("due")).toEqual(["", "あ", "い"]);
     expect(ids("new")).toEqual(["あ", "", "い"]);
     expect(ids("old")).toEqual(["い", "", "あ"]);
+    expect(ids("late")).toEqual(["い", "あ", ""]);
     expect(ids("name")).toEqual(["あ", "い", ""]);
+    expect(ids("nameBack")).toEqual(["い", "あ", ""]);
     expect(sortsFor("done")).not.toContain("due");
   });
 

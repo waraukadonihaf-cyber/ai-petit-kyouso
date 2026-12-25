@@ -10,7 +10,7 @@ export const MEMO_MAX = 500;
 export const INVITE_GROUPS = { waiting: "まだ登録していない", done: "登録ずみ", stopped: "止めた" } as const;
 export type InviteGroup = keyof typeof INVITE_GROUPS;
 
-export const INVITE_SORTS = { due: "期限が近い順", new: "作ったのが新しい順", old: "作ったのが古い順", name: "名前の順" } as const;
+export const INVITE_SORTS = { due: "期限が近い順", late: "期限が遠い順", new: "作ったのが新しい順", old: "作ったのが古い順", name: "名前の順", nameBack: "名前の逆順" } as const;
 export type InviteSort = keyof typeof INVITE_SORTS;
 
 export type Invite = {
@@ -49,14 +49,21 @@ export function inviteStatus(i: Pick<Invite, "group" | "daysLeft" | "client">): 
 
 /** 期限で並べられるのは、まだ登録していない人だけ */
 export function sortsFor(group: InviteGroup): InviteSort[] {
-  return group === "waiting" ? ["due", "new", "old", "name"] : ["new", "old", "name"];
+  return group === "waiting" ? ["due", "late", "new", "old", "name", "nameBack"] : ["new", "old", "name", "nameBack"];
+}
+
+/** 名前なしは、どちら向きでも最後 */
+function byName(a: Invite, b: Invite, direction: 1 | -1): number {
+  return Number(!a.label) - Number(!b.label) || a.label.localeCompare(b.label, "ja") * direction;
 }
 
 const COMPARE: Record<InviteSort, (a: Invite, b: Invite) => number> = {
   due: (a, b) => a.expiresAt - b.expiresAt,
+  late: (a, b) => b.expiresAt - a.expiresAt,
   new: () => 0,
   old: (a, b) => a.createdAt - b.createdAt,
-  name: (a, b) => Number(!a.label) - Number(!b.label) || a.label.localeCompare(b.label, "ja"), // 名前なしは最後
+  name: (a, b) => byName(a, b, 1),
+  nameBack: (a, b) => byName(a, b, -1),
 };
 
 /** 全角・半角、大文字・小文字、ひらがな・カタカナのちがいをそろえる */
