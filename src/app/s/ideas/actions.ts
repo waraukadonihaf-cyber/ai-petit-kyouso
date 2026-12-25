@@ -80,5 +80,5 @@ export async function saveCategories(fd: FormData) {
   const [op, id = ""] = s(fd, "op", 60).split(":");
   if (op === "up") await moveCategoryUp(me.salonId, id);
   if (op === "remove") await prisma.ideaCategory.deleteMany({ where: { id, salonId: me.salonId } });
-  redirect(`/s/ideas/categories?saved=${same ? "same" : op === "remove" ? "removed" : "ok"}`);
+  redirect(`/s/ideas/categories?saved=${same ? "same" : op === "remove" ? "removed" : "ok"}${s(fd, "from") === "beliefs" ? "&from=beliefs" : ""}`);
 }

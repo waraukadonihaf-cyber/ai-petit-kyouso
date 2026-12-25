@@ -1,5 +1,6 @@
 import { prisma } from "./db";
 import { generateDraft } from "./ai";
+import { draftBase } from "./draftBase";
 import type { DraftContext } from "./ai/types";
 import { decideHold } from "./holdRules";
 import { findDangerKeyword, getSafety } from "./safety";
@@ -26,15 +27,16 @@ export async function handleClientMessage(clientId: string, rawBody: string) {
   }
 
   // 2) AIの下書き
-  const [beliefs, history, examples] = await Promise.all([
-    prisma.belief.findMany({ where: { salonId: salon.id, active: true }, orderBy: { createdAt: "asc" } }),
+  const [base, history, examples] = await Promise.all([
+    draftBase(salon.id),
     prisma.message.findMany({
       where: { clientId, id: { not: message.id } },
       orderBy: { createdAt: "desc" },
       take: 12,
     }),
+    // お手本は、この相談者への返事だけ。ほかの相談者の相談や返事は、AIに渡さない
     prisma.approvalLog.findMany({
-      where: { salonId: salon.id, choice: "EDIT_SEND" },
+      where: { salonId: salon.id, choice: "EDIT_SEND", holdItem: { clientId } },
       orderBy: { createdAt: "desc" },
       take: 5,
       include: { holdItem: { include: { message: true } } },
@@ -42,11 +44,7 @@ export async function handleClientMessage(clientId: string, rawBody: string) {
   ]);
 
   const ctx: DraftContext = {
-    supporterName: salon.supporterName,
-    howToCall: salon.howToCall,
-    wordsUse: salon.wordsUse,
-    wordsAvoid: salon.wordsAvoid,
-    beliefs: beliefs.map((b) => ({ title: b.title, summary: b.summary, body: b.body, autonomy: b.autonomy })),
+    ...base,
     client: {
       name: client.name,
       concern: client.concern,
@@ -69,7 +67,8 @@ export async function handleClientMessage(clientId: string, rawBody: string) {
   const decision = decideHold({
     ai: result,
     keywordHit: Boolean(keyword),
-    knownBeliefs: beliefs.map((b) => ({ title: b.title, autonomy: b.autonomy })),
+    knownBeliefs: base.beliefs,
+    knownScenes: base.scenes.map((s) => s.title),
     worsenedBefore: client.worsenedBefore,
     phase1HoldAll: salon.phase1HoldAll,
   });

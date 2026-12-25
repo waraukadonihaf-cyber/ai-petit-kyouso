@@ -1,4 +1,4 @@
-// 分身に教える考え方・話し方で使う小さな関数。画面やDBに依存しないので試験しやすい。
+// 分身が使う考え方・話し方で使う小さな関数。画面やDBに依存しないので試験しやすい。
 
 export type BeliefText = { title: string; summary: string; body: string };
 
@@ -23,8 +23,14 @@ export function splitWords(text: string): string[] {
 /** 保存する形（「A」「B」）にもどす */
 export const joinWords = (words: string[]) => splitWords(words.map((w) => `「${w.replace(/[「」]/g, "")}」`).join("")).map((w) => `「${w}」`).join("");
 
-/** 話し方の画面に出す、分身の話し方の例 */
-export function styleSample(howToCall: string, words: string[], name = "さくら"): string {
-  const said = words.length ? words.slice(0, 3) : ["話してくれてありがとう", "まずは一つだけ、一緒にやってみましょう"];
-  return `${howToCall.replace("〇〇", name)}、${said.map((w) => (/[。！？!?]$/.test(w) ? w : `${w}。`)).join("")}`;
+/** 一言と詳しい説明を、1つの文章として見せる */
+export const beliefFull = (b: { summary: string; body: string }) => (b.body.startsWith(b.summary) ? b.body : [b.summary, b.body].filter(Boolean).join("\n"));
+
+const SUMMARY_MAX = 300;
+
+/** 1つの文章を、最初の行（一言）と残り（詳しい説明）に分ける。最初の行が長いときは分けない */
+export function splitBelief(text: string): { summary: string; body: string } {
+  const [first, ...rest] = text.trim().split("\n");
+  if (first.length > SUMMARY_MAX) return { summary: "", body: text.trim() };
+  return { summary: first.trim(), body: rest.join("\n").trim() };
 }

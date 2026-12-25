@@ -1,3 +1,4 @@
+import { callName } from "@/lib/replyStyle";
 import type { DraftContext, DraftResult } from "./types";
 
 // APIキーが無いときに使う、決まったルールで動く仮のAI。
@@ -45,7 +46,7 @@ export function mockDraft(ctx: DraftContext): DraftResult {
   else if (/書いて|気持ち|整理|モヤモヤ/.test(text)) level = 1;
 
   const belief = pickBelief(text, ctx);
-  const call = ctx.howToCall.replace("〇〇", ctx.client.name);
+  const call = callName(ctx.howToCall, ctx.client.name);
 
   const middle = belief
     ? `「${belief.title}」という考え方で一緒に見てみませんか。${belief.summary}`
@@ -55,6 +56,7 @@ export function mockDraft(ctx: DraftContext): DraftResult {
     draft: `${call}、話してくれてありがとう。${middle} 焦らなくて大丈夫です。一緒に考えていきましょう。`,
     level,
     beliefs_used: belief ? [belief.title] : [],
+    scene: "",
     topic,
     danger: false,
     medical_or_legal: /薬|病院|診断|うつ|親権|慰謝料|弁護士|調停/.test(text),

@@ -7,7 +7,7 @@ export default async function FileTeachPage() {
   await requireSalonUser("SUPPORTER");
   return (
     <div className="max-w-xl space-y-5">
-      <BackHead href="/s/beliefs" title="資料から教える" />
+      <BackHead href="/s/beliefs" title="手持ちの資料から書く" />
       <FileTeach enabled={aiEnabled()} />
     </div>
   );
