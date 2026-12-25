@@ -108,6 +108,7 @@ model User {
   caution        String  @default("") // 気をつけること
   worsenedBefore Boolean @default(false) // 悪化した過去がある
   diagnosis      Json?
+  chatSeenAt     DateTime? // 「相談」の画面で、ここまでの返事を見た。ホームの「返事です」の行に使う
 
   messages      Message[]       @relation("ClientMessages")
   holdItems     HoldItem[]      @relation("ClientHolds")

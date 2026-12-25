@@ -158,39 +158,6 @@ body {
     linear-gradient(155deg, #1a5fae, #2f7fc9 55%, #4f9fc4);
 }
 
-/* 気持ちのスライダー */
-.mood-range {
-  display: block;
-  width: 100%;
-  height: 44px;
-  appearance: none;
-  border-radius: 9999px;
-  background: linear-gradient(90deg, #8fa3c8, #b9c4e6, #ffd3b0, #ffb27a, #ff8f5e);
-  cursor: pointer;
-  touch-action: pan-y;
-}
-.mood-range:focus-visible {
-  outline: 2px solid var(--color-fill);
-  outline-offset: 3px;
-}
-.mood-range::-webkit-slider-thumb {
-  appearance: none;
-  width: 36px;
-  height: 36px;
-  margin: 0 4px;
-  border-radius: 9999px;
-  background: #fff;
-  box-shadow: 0 3px 10px rgb(0 0 0 / 0.22);
-}
-.mood-range::-moz-range-thumb {
-  width: 36px;
-  height: 36px;
-  border: 0;
-  border-radius: 9999px;
-  background: #fff;
-  box-shadow: 0 3px 10px rgb(0 0 0 / 0.22);
-}
-
 @keyframes voice-bar {
   0%,
   100% {

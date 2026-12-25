@@ -3,7 +3,7 @@
 import { useState } from "react";
 import type { ShownIdea } from "@/lib/ideas";
 import { TalkLink } from "@/components/TalkLink";
-import { IdeaHomeCard } from "@/components/client/IdeaHomeCard";
+import { IdeaHomeRow } from "@/components/client/HomeRow";
 import { IdeaRow } from "@/components/client/IdeaRow";
 import { IdeaView } from "@/components/client/IdeaView";
 
@@ -40,7 +40,9 @@ export function IdeaPreview({ idea, no, by, dailyWord }: { idea: ShownIdea; no: 
             <p className="text-[13px] font-medium">{by}の、今日のことば</p>
             <p className="phrase headline mt-2 line-clamp-3 text-[1.9rem] leading-[1.32]">{dailyWord}</p>
             <TalkLink className="my-4" />
-            <IdeaHomeCard idea={idea} by={by} waiting />
+            <div className="card px-5 py-1.5">
+              <IdeaHomeRow idea={idea} by={by} waiting />
+            </div>
           </div>
         )}
       </div>

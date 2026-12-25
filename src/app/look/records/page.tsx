@@ -1,6 +1,6 @@
 import { requireSalonUser } from "@/lib/auth";
 import { LOOK_BASE } from "@/lib/clientBase";
-import { isReply, lookSalon, sampleMessages, sampleWorks } from "@/lib/lookSample";
+import { isReply, lookSalon, sampleMessages } from "@/lib/lookSample";
 import { AllRecordsView, DailyWordsView, RecordsFrame } from "@/components/client/RecordsView";
 
 export default async function LookRecords({ searchParams }: PageProps<"/look/records">) {
@@ -11,7 +11,7 @@ export default async function LookRecords({ searchParams }: PageProps<"/look/rec
   return (
     <RecordsFrame base={LOOK_BASE} all={all}>
       {all ? (
-        <AllRecordsView salon={salon} messages={messages} works={sampleWorks(salon.dailyWork)} entries={[]} />
+        <AllRecordsView salon={salon} messages={messages} works={[]} entries={[]} />
       ) : (
         <DailyWordsView base={LOOK_BASE} messages={messages.filter(isReply)} digests={[]} />
       )}

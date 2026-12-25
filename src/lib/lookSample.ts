@@ -1,7 +1,7 @@
 import type { Sender } from "@prisma/client";
 import { prisma } from "./db";
 import type { WordMessage } from "./dailyWords";
-import { DEFAULT_WORK, jstDay } from "./platform";
+import { jstDay } from "./platform";
 import { now } from "./time";
 
 /**
@@ -27,15 +27,6 @@ export function sampleMessages(): SampleMessage[] {
 }
 
 export const isReply = (m: { sender: Sender }) => m.sender === "SUPPORTER" || m.sender === "AI";
-
-export function sampleWorks(prompt: string) {
-  const rows: [number, number, string, string][] = [
-    [1, 4, "お昼に、好きなパンを食べた。", "自分のための時間、とれましたね。"],
-    [2, 3, "いつもより早く布団に入った。", ""],
-    [3, 2, "何もできなかったけれど、顔は洗えた。", "それで十分です。"],
-  ];
-  return rows.map(([d, mood, body, reply]) => ({ day: jstDay(at(d, 12)), prompt: prompt || DEFAULT_WORK, body, mood, reply, createdAt: at(d, 12) }));
-}
 
 export function lookSalon(salonId: string) {
   return prisma.salon.findUniqueOrThrow({ where: { id: salonId }, include: { photo: { select: { updatedAt: true } } } });
