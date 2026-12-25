@@ -38,7 +38,7 @@ describe.skipIf(!enabled)("先生の支えた数字と、運営のひとこと",
     const [a, b, c] = [await client(), await client(), await client(other)];
     await Promise.all([reply(a, 1), reply(a, 2), reply(b, 3), reply(a, 200), reply(c, 1, other)]);
     const of = await support.supportBySalon();
-    expect(of(salonId)).toEqual({ people: 2, before: 1, withinDay: null, each: null });
+    expect(of(salonId)).toEqual({ people: 2, before: 1, withinDay: null });
     expect(of(other).people).toBe(1);
     expect((await support.supportBySalon(salonId))(salonId).people).toBe(2);
   });

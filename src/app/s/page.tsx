@@ -141,10 +141,7 @@ export default async function SupporterHome() {
               <span className="ml-0.5 text-lg">人</span>
             </span>
           </p>
-          <p className="pb-1 text-right text-sm leading-relaxed text-gray-700">
-            {support.before > 0 && support.people > support.before && <span className="block">前の7日より{support.people - support.before}人多い</span>}
-            {support.withinDay !== null && <span className="block">24時間以内に返せた {support.withinDay}%</span>}
-          </p>
+          {support.before > 0 && support.people > support.before && <p className="pb-1 text-sm text-gray-700">前の7日より{support.people - support.before}人多い</p>}
         </section>
       )}
 
