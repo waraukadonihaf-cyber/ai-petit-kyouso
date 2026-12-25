@@ -112,7 +112,6 @@ export async function draftReply(holdId: string) {
     ai: result,
     keywordHit: received.danger,
     knownBeliefs: base.beliefs,
-    knownScenes: base.scenes.map((s) => s.title),
     worsenedBefore: client.worsenedBefore,
     phase1HoldAll: salon.phase1HoldAll,
   });

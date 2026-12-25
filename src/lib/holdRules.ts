@@ -5,7 +5,6 @@ export type HoldInput = {
   ai: DraftResult;
   keywordHit: boolean; // 運営のキーワードに当たった
   knownBeliefs: { title: string; autonomy: number }[]; // 登録済みで有効な考え方
-  knownScenes?: string[]; // 先生が返し方を決めた場面
   worsenedBefore: boolean; // この相談者に悪化した過去がある
   phase1HoldAll: boolean; // 全件を先生が確認する
 };
@@ -31,8 +30,8 @@ export function decideHold(input: HoldInput): HoldDecision {
   let reason: HoldReason = "NONE";
   if (danger || ai.medical_or_legal || level >= 4) reason = "CAUTION";
   else if (ai.wants_direct) reason = "DIRECT";
-  // あいさつやお礼など、先生が返し方を決めた場面の軽い返信は、考え方がなくても「足りない」とはしない（自動では送らない）
-  else if (beliefsUsed.length === 0) reason = level === 0 && input.knownScenes?.includes(ai.scene) ? "REVIEW" : "NEW_BELIEF";
+  // あいさつやお礼などへの軽い返信は、考え方がなくても「足りない」とはしない（自動では送らない）
+  else if (beliefsUsed.length === 0) reason = level === 0 && ai.small_talk ? "REVIEW" : "NEW_BELIEF";
   else if (level === 3 || ai.beliefs_conflict || (worsenedBefore && level >= 2)) reason = "REVIEW";
 
   const allAuto = beliefsUsed.length > 0 && beliefsUsed.every((t) => known.get(t) === 3);

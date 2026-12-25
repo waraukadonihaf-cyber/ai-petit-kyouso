@@ -2,7 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import { SAMPLE_CLIENT, type DraftBase } from "@/lib/draftBase";
-import { callName } from "@/lib/replyStyle";
+import { callName } from "@/lib/persona";
 import { DEFAULT_MODEL, systemPrompt } from "./claude";
 import { aiEnabled } from "./index";
 
@@ -26,7 +26,7 @@ export async function makeExample(base: DraftBase, title: string, before = ""): 
   if (!aiEnabled()) {
     return {
       ask: MOCK_ASK[belief.category] ?? "最近、気持ちが落ち着きません。",
-      reply: `${callName(base.howToCall, SAMPLE_CLIENT.name)}、話してくれてありがとう。「${belief.title}」という考え方で、一緒に見てみませんか。${belief.summary}`,
+      reply: `${callName(base.persona, SAMPLE_CLIENT.name)}、話してくれてありがとう。「${belief.title}」という考え方で、一緒に見てみませんか。${belief.summary}`,
     };
   }
   const response = await new Anthropic().beta.messages.parse({

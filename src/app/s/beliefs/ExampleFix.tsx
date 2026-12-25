@@ -46,4 +46,4 @@ export function ExampleFix({ example, serverTranscription, onSave, onCancel }: {
   );
 }
 
-export const MOCK_NOTE = "いまは仮のAIの文です。本物のAIをつなぐと、先生の考え方と話し方で書きます。";
+export const MOCK_NOTE = "いまは仮のAIの文です。本物のAIをつなぐと、先生の考え方と人格で書きます。";

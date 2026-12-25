@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { Choice } from "@prisma/client";
+import { prisma } from "@/lib/db";
 import { requireSalonUser } from "@/lib/auth";
 import { resolveHold } from "@/lib/approval";
 
@@ -23,6 +24,10 @@ export async function resolveAction(_prev: { error?: string }, fd: FormData): Pr
       note: String(fd.get("note") ?? ""),
       openedAt: Number(fd.get("openedAt") ?? 0),
     });
+    const text = String(fd.get("text") ?? "").trim().slice(0, 1000);
+    if (choice === "INVITE_SESSION" && fd.get("keepInvite") && text) {
+      await prisma.salon.update({ where: { id: me.salonId }, data: { sessionInviteText: text } });
+    }
   } catch (err) {
     return { error: err instanceof Error ? err.message : "送信できませんでした" };
   }
