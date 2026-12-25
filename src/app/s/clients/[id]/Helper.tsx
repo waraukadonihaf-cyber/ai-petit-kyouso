@@ -19,7 +19,6 @@ const CHANGES: { key: DraftChange; label: string }[] = [
 export function Helper({
   clientId,
   name,
-  extra,
   ready,
   drafting,
   typed,
@@ -30,8 +29,6 @@ export function Helper({
 }: {
   clientId: string;
   name: string;
-  /** 返していない相談が無く、追加で送る1通 */
-  extra: boolean;
   ready: HelperDraft | null;
   drafting: boolean;
   /** チャットの入力欄に、先生が書きかけていた文 */
@@ -42,11 +39,14 @@ export function Helper({
   onClose: () => void;
 }) {
   const [wish, setWish] = useState(typed);
+  // 開いている間に新しい相談が届いても、見ている下書きは入れかえない
+  const [held, setHeld] = useState(ready);
+  if (!held && ready) setHeld(ready);
   const [made, setMade] = useState<HelperDraft | null>(null);
   const [text, setText] = useState<string | null>(null); // 先生が直した文。null なら、まだ直していない
   const [error, setError] = useState("");
   const [asking, startAsking] = useTransition();
-  const draft = made ?? (extra ? null : ready);
+  const draft = made ?? held;
   const shown = text ?? draft?.text ?? "";
 
   function ask(change?: DraftChange) {

@@ -77,7 +77,7 @@ export function ChatLog({ base, salon, messages }: { base: string; salon: { supp
         )}
         <div className={`flex flex-col gap-2 ${mine ? "items-end" : "items-start"}`}>
           <div
-            className={`max-w-[85%] whitespace-pre-wrap rounded-3xl px-5 py-3 text-[15px] leading-relaxed ${
+            className={`max-w-[85%] whitespace-pre-wrap break-words rounded-3xl px-5 py-3 text-[15px] leading-relaxed ${
               mine ? "rounded-br-md bg-brand-200 text-gray-900" : m.sender === "SYSTEM" ? "border border-red-200 bg-red-50 text-red-900" : "rounded-tl-md bg-white shadow-xs"
             }`}
           >
