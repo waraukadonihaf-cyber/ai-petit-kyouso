@@ -14,7 +14,7 @@ export default async function ScorePage({ searchParams }: PageProps<"/s/beliefs/
   const all = (await searchParams).all === "1";
   const edited = { salonId: me.salonId, choice: "EDIT_SEND" as const };
   const [logs, fixes, fixCount] = await Promise.all([
-    prisma.approvalLog.findMany({ where: { salonId: me.salonId, createdAt: { gte: daysAgo(30) } }, select: { choice: true, level: true } }),
+    prisma.approvalLog.findMany({ where: { salonId: me.salonId, originalDraft: { not: "" }, createdAt: { gte: daysAgo(30) } }, select: { choice: true, level: true } }),
     prisma.approvalLog.findMany({ where: edited, orderBy: { createdAt: "desc" }, take: all ? MANY : FEW, include: { holdItem: { select: { client: { select: { name: true } } } } } }),
     prisma.approvalLog.count({ where: edited }),
   ]);
