@@ -49,7 +49,7 @@ export async function saveOrder(ids: string[]) {
 
 export async function saveToday(fd: FormData) {
   const me = await requireSalonUser("SUPPORTER");
-  await prisma.salon.update({ where: { id: me.salonId }, data: { dailyWord: s(fd, "dailyWord", 300), dailyWork: s(fd, "dailyWork", 500) } });
+  await prisma.salon.update({ where: { id: me.salonId }, data: { dailyWord: s(fd, "dailyWord", 300) } });
   redirect("/s/ideas?saved=today");
 }
 

@@ -10,14 +10,19 @@ export function KindBadge({ kind }: { kind: string }) {
 }
 
 export function EventDate({ date, className = "bg-canvas" }: { date: Date; className?: string }) {
-  const part = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("ja-JP", { timeZone: "Asia/Tokyo", ...o }).format(date);
+  const { month, day, weekday } = dateParts(date);
   return (
     <span className={`flex h-[4.75rem] w-16 shrink-0 flex-col items-center justify-center rounded-2xl ${className}`}>
-      <span className="text-[11px]">{part({ month: "long" })}</span>
-      <span className="headline text-[1.7rem] leading-none">{part({ day: "numeric" }).replace("日", "")}</span>
-      <span className="mt-1 text-[11px]">{part({ weekday: "short" })}</span>
+      <span className="text-[11px]">{month}</span>
+      <span className="headline text-[1.7rem] leading-none">{day}</span>
+      <span className="mt-1 text-[11px]">{weekday}</span>
     </span>
   );
+}
+
+export function dateParts(date: Date) {
+  const part = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("ja-JP", { timeZone: "Asia/Tokyo", ...o }).format(date);
+  return { month: part({ month: "long" }), day: part({ day: "numeric" }).replace("日", ""), weekday: part({ weekday: "short" }) };
 }
 
 /** まだ申し込んでいない予定の1行。押すと、くわしく見られる */

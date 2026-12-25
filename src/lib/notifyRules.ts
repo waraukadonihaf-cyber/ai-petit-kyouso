@@ -6,12 +6,12 @@ export type NotifyKind = "caution" | "direct" | "consult" | "event" | "work";
 export type Timing = "NOW" | "MORNING" | "OFF";
 export type NotifyPrefs = Record<NotifyKind, string> & { quietNight: boolean };
 
+/** 先生が選べるもの。ワークの回答（work）は、いま相談者に出していないので入れない */
 export const KINDS: { key: NotifyKind; label: string }[] = [
   { key: "caution", label: "要注意の相談" },
   { key: "direct", label: "直接話したい" },
   { key: "consult", label: "ふつうの相談" },
   { key: "event", label: "イベントの申し込み" },
-  { key: "work", label: "ワークの回答" },
 ];
 export const TIMINGS: { value: Timing; label: string }[] = [
   { value: "NOW", label: "すぐ" },

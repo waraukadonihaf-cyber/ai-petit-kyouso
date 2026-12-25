@@ -6,10 +6,9 @@ import { prisma } from "@/lib/db";
 import { hashToken, requireSalonUser, startSession } from "@/lib/auth";
 import { handleClientMessage } from "@/lib/consult";
 import { recordView } from "@/lib/ideaStore";
-import { refreshDigestLater } from "@/lib/digest";
+import { markSeenUpTo, refreshDigestLater } from "@/lib/digest";
 import { notifySupportersLater } from "@/lib/push";
 import { kindOf } from "@/lib/notifyRules";
-import { DEFAULT_WORK, jstDay } from "@/lib/platform";
 import { hashPassword } from "@/lib/password";
 import { LOGIN_ID_PROBLEM, LOGIN_ID_TAKEN, normalizeLoginId, passwordProblem } from "@/lib/loginId";
 import type { RegisterState } from "@/lib/register";
@@ -91,29 +90,14 @@ export async function markIdeaSeen(ideaId: string) {
   await recordView(me, String(ideaId).slice(0, 40));
 }
 
-// ---- 今日のワーク・イベント（最終プラットフォームのかんたん版） ----
-
-export async function submitWork(fd: FormData) {
+/** 「相談」の画面で、ここまでの返事を見た */
+export async function markChatSeen(lastId: string) {
   const me = await requireSalonUser("CLIENT");
-  const body = String(fd.get("body") ?? "").trim().slice(0, 2000);
-  const moodN = Number(fd.get("mood"));
-  const mood = Number.isInteger(moodN) && moodN >= 1 && moodN <= 5 ? moodN : null;
-  if (!body) redirect("/c?work=empty");
-  const salon = await prisma.salon.findUniqueOrThrow({ where: { id: me.salonId } });
-  const prompt = salon.dailyWork || DEFAULT_WORK;
-  const day = jstDay(new Date());
-  const rewriting = await prisma.workEntry.findUnique({ where: { clientId_day: { clientId: me.id, day } }, select: { id: true } });
-  // 1日1回。同じ日に書き直したときは上書きする（先生のひとことは残す）
-  await prisma.workEntry.upsert({
-    where: { clientId_day: { clientId: me.id, day } },
-    create: { salonId: me.salonId, clientId: me.id, day, prompt, body, mood },
-    update: { body, mood, prompt },
-  });
-  if (!rewriting) notifySupportersLater(me.salonId, "work");
+  await markSeenUpTo(me.id, String(lastId).slice(0, 40));
   revalidatePath("/c");
-  revalidatePath("/c/records");
-  redirect("/c?work=saved");
 }
+
+// ---- イベント（最終プラットフォームのかんたん版） ----
 
 export async function joinEvent(fd: FormData) {
   const me = await requireSalonUser("CLIENT");

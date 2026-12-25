@@ -19,6 +19,25 @@ export function wordMessages(clientId: string, opts: { day?: string; take?: numb
     .then((rows) => rows.reverse());
 }
 
+/** まだ「相談」の画面で見ていない、先生からの返事 */
+export function unreadReplies(client: { id: string; chatSeenAt: Date | null }): Promise<WordMessage[]> {
+  return prisma.message.findMany({
+    where: { clientId: client.id, sender: { in: ["SUPPORTER", "AI"] }, createdAt: { gt: client.chatSeenAt ?? undefined } },
+    select: { id: true, body: true, createdAt: true, voice: { select: { durationSec: true } } },
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+  });
+}
+
+/** 相談者が、この返事までを見た。前にもどることはない */
+export async function markSeenUpTo(clientId: string, messageId: string) {
+  const last = await prisma.message.findFirst({ where: { id: messageId, clientId }, select: { createdAt: true } });
+  if (!last) return;
+  await prisma.user.updateMany({
+    where: { id: clientId, OR: [{ chatSeenAt: null }, { chatSeenAt: { lt: last.createdAt } }] },
+    data: { chatSeenAt: last.createdAt },
+  });
+}
+
 export type DayWords = { quote: string; points: string[]; fresh: boolean };
 
 /** 画面に出す一文と要約。まとめが無い・古いときは、要約は出さず一文だけにする */

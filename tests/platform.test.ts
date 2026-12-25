@@ -1,21 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { biggestLift, hintLines, jstDay, matchSalon, parseJstLocal, seatsLeft, workStreak, fmtEventDate } from "@/lib/platform";
+import { biggestLift, hintLines, jstDay, matchSalon, parseJstLocal, seatsLeft, fmtEventDate } from "@/lib/platform";
 
 describe("最終プラットフォーム（かんたん版）の小さな関数", () => {
   it("日本時間の日付にする（UTCの15時以降は翌日）", () => {
     expect(jstDay(new Date("2026-12-16T14:59:00Z"))).toBe("2026-12-16");
     expect(jstDay(new Date("2026-12-16T15:00:00Z"))).toBe("2026-12-17");
-  });
-
-  it("ワークの継続日数を数える", () => {
-    expect(workStreak([], "2026-12-16")).toBe(0);
-    expect(workStreak(["2026-12-16", "2026-12-15", "2026-12-14"], "2026-12-16")).toBe(3);
-    // 今日まだ書いていなくても、昨日まで続いていれば途切れない
-    expect(workStreak(["2026-12-15", "2026-12-14"], "2026-12-16")).toBe(2);
-    // 一日あくと、そこで止まる
-    expect(workStreak(["2026-12-16", "2026-12-14"], "2026-12-16")).toBe(1);
-    // 月またぎ
-    expect(workStreak(["2026-12-01", "2026-11-30"], "2026-12-01")).toBe(2);
   });
 
   it("日時入力は日本時間として読む", () => {
