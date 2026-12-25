@@ -1,9 +1,7 @@
 import Link from "next/link";
 import { GROUPS, TONE, lookOf, statusWords, type Group } from "@/lib/clientBoard";
 import { listClients, type ListedClient } from "@/lib/clientList";
-import { MOODS } from "@/lib/platform";
 import { Icon } from "@/components/Icons";
-import { MoodLine } from "@/components/MoodLine";
 import { Row, RowList } from "@/components/RowList";
 import { ToneFace } from "@/components/ToneFace";
 
@@ -72,7 +70,6 @@ export async function ClientList({ salonId, group, q = "", find = false, selecte
 
 function Person({ person: p, away, selected }: { person: ListedClient; away: boolean; selected: boolean }) {
   const { tone } = lookOf(p.status);
-  const mood = MOODS.find((m) => m.value === p.moods[p.moods.length - 1])?.label;
   return (
     <Row
       href={`/s/clients/${p.id}`}
@@ -84,16 +81,6 @@ function Person({ person: p, away, selected }: { person: ListedClient; away: boo
           <span className={`block truncate text-[13px] font-bold ${TONE[tone].text}`}>{statusWords(p)}</span>
           {p.concern}
         </>
-      }
-      end={
-        away ? undefined : mood ? (
-          <span className="flex w-16 shrink-0 flex-col items-center text-[11px] text-gray-600">
-            <MoodLine moods={p.moods} className="h-7 w-16" />
-            {mood}
-          </span>
-        ) : (
-          <span />
-        )
       }
       side={
         away && (
