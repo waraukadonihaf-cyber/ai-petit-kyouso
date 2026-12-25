@@ -6,22 +6,23 @@ import { requireSalonUser } from "@/lib/auth";
 import type { DraftChange } from "@/lib/ai/types";
 import { REPLY_FROM, sendReply, type ReplyFrom } from "@/lib/approval";
 import { helpDraft } from "@/lib/consult";
-import { beliefLinks, type HelperDraft } from "@/lib/helperDraft";
+import type { HelperDraft } from "@/lib/helperDraft";
 
 const CHANGES: DraftChange[] = ["short", "soft", "other"];
 const cut = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 
 /** 補助の画面から、分身に下書きを頼む。相談者には送らない */
-export async function askDraft(q: { clientId: string; wish: string; change?: DraftChange; current: string }): Promise<{ draft?: HelperDraft; error?: string }> {
+export async function askDraft(q: { clientId: string; add: string; change?: DraftChange; current: string }): Promise<{ draft?: HelperDraft; error?: string }> {
   const me = await requireSalonUser("SUPPORTER");
   try {
     const change = CHANGES.find((c) => c === q.change);
-    const { saved, rationale, heavy } = await helpDraft(me.salonId, String(q.clientId), { wish: cut(q.wish, 500), change, current: cut(q.current, 4000) });
+    const { saved, fit, rationale, heavy } = await helpDraft(me.salonId, String(q.clientId), { add: cut(q.add, 200), change, current: cut(q.current, 4000) });
     return {
       draft: {
         id: saved.id,
         text: saved.draft,
-        beliefs: await beliefLinks(me.salonId, saved.beliefsUsed),
+        added: saved.beliefsUsed,
+        fit,
         level: saved.level,
         rationale,
         heavy,

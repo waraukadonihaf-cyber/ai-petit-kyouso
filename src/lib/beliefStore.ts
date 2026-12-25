@@ -48,6 +48,7 @@ export async function storeBelief(salonId: string, input: BeliefSave): Promise<b
   if (old.title !== data.title && !(await prisma.belief.findFirst({ where: { salonId, title: old.title }, select: { id: true } }))) {
     // 名前を変えても、使った回数と使われた返事がつながるようにする
     await prisma.$executeRaw`UPDATE "HoldItem" SET "beliefsUsed" = array_replace("beliefsUsed", ${old.title}, ${data.title}) WHERE "salonId" = ${salonId} AND ${old.title} = ANY("beliefsUsed")`;
+    await prisma.$executeRaw`UPDATE "HoldItem" SET "beliefsFit" = array_replace("beliefsFit", ${old.title}, ${data.title}) WHERE "salonId" = ${salonId} AND ${old.title} = ANY("beliefsFit")`;
   }
   return true;
 }

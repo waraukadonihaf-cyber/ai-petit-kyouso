@@ -23,25 +23,21 @@ function bigrams(text: string): Set<string> {
   return out;
 }
 
-function pickBelief(message: string, ctx: DraftContext) {
+/** 相談と言葉が重なる考え方を、合う順に */
+function rankBeliefs(message: string, ctx: DraftContext) {
   const m = bigrams(message);
-  let best: { title: string; summary: string; score: number } | null = null;
-  for (const b of ctx.beliefs) {
-    const words = bigrams(`${b.title} ${b.summary} ${b.body}`);
-    let score = 0;
-    for (const w of words) if (m.has(w)) score++;
-    if (score >= 2 && (!best || score > best.score)) best = { title: b.title, summary: b.summary, score };
-  }
-  return best;
+  return ctx.beliefs
+    .map((b) => ({ ...b, score: [...bigrams(`${b.title} ${b.summary} ${b.body}`)].filter((w) => m.has(w)).length }))
+    .filter((b) => b.score >= 2)
+    .sort((a, b) => b.score - a.score);
 }
 
-/** 補助の画面から頼まれたときの、仮の文 */
+/** 補助の画面から頼まれたときの、仮の文。middle は考え方を入れた文で、足していなければ空 */
 function helped(help: HelpAsk, call: string, middle: string): string {
   if (help.change === "short") return help.current.split(/(?<=[。！？!?])/).slice(0, 2).join("").trim();
   if (help.change === "soft") return `${help.current.trim()} 無理のないところからで、大丈夫ですよ。`;
-  const wish = help.wish && `${help.wish.replace(/[。\s]+$/, "")}。`;
-  if (help.change === "other") return `${call}、${wish || "あのあと、どうしているかなと思っていました。"}また、いつでも話してくださいね。`;
-  return help.extra ? `${call}、その後いかがですか。${wish}返事は、書けるときで大丈夫です。` : `${call}、話してくれてありがとう。${wish || middle} 焦らなくて大丈夫です。`;
+  if (help.change === "other") return `${call}、あのあと、どうしているかなと思っていました。${middle}また、いつでも話してくださいね。`;
+  return help.extra ? `${call}、その後いかがですか。${middle}返事は、書けるときで大丈夫です。` : `${call}、話してくれてありがとう。${middle || "そうだったんですね。"}焦らなくて大丈夫です。`;
 }
 
 export function mockDraft(ctx: DraftContext): DraftResult {
@@ -54,24 +50,30 @@ export function mockDraft(ctx: DraftContext): DraftResult {
   else if (/どうすれば|準備|方法|どう伝え/.test(text)) level = 2;
   else if (/書いて|気持ち|整理|モヤモヤ/.test(text)) level = 1;
 
-  const belief = pickBelief(text, ctx);
+  const fit = rankBeliefs(text || (ctx.history.findLast((h) => h.sender === "相談者")?.body ?? ""), ctx);
+  const belief = ctx.add === undefined ? fit[0] : ctx.beliefs.find((b) => b.title === ctx.add);
   const call = callName(ctx.persona, ctx.client.name);
 
   const middle = belief
     ? `「${belief.title}」という考え方で一緒に見てみませんか。${belief.summary}`
-    : "いま感じていることを、まずはそのまま三行くらいで書き出してみませんか。";
+    : ctx.add === undefined
+      ? "いま感じていることを、まずはそのまま三行くらいで書き出してみませんか。"
+      : "";
 
   return {
-    draft: ctx.help ? helped(ctx.help, call, middle) : `${call}、話してくれてありがとう。${middle} 焦らなくて大丈夫です。一緒に考えていきましょう。`,
+    draft: ctx.help || ctx.add !== undefined ? helped(ctx.help ?? { extra: false, current: "" }, call, middle) : `${call}、話してくれてありがとう。${middle} 焦らなくて大丈夫です。一緒に考えていきましょう。`,
     level,
     beliefs_used: belief ? [belief.title] : [],
+    beliefs_fit: fit.slice(0, 2).map((b) => b.title),
     small_talk: /^(おはよう|こんにちは|こんばんは|ありがとう)/.test(text.trim()) && text.trim().length <= 30,
     topic,
     danger: false,
     medical_or_legal: /薬|病院|診断|うつ|親権|慰謝料|弁護士|調停/.test(text),
     wants_direct: /直接|先生と話|先生に聞きたい|会いたい|セッション|電話で/.test(text),
     beliefs_conflict: false,
-    rationale: belief
+    rationale: ctx.add !== undefined
+      ? `仮のAIは話の流れを読めないので、決まった文です。${belief ? `先生が足した「${belief.title}」を入れました。` : ""}`
+      : belief
       ? `「${belief.title}」が当てはまると判断しました（仮のAIによる判定）。`
       : "当てはまる考え方が見つかりませんでした（仮のAIによる判定）。",
   };
