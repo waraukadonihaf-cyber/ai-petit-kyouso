@@ -47,12 +47,6 @@ export async function saveOrder(ids: string[]) {
   revalidatePath("/s/ideas", "layout");
 }
 
-export async function saveToday(fd: FormData) {
-  const me = await requireSalonUser("SUPPORTER");
-  await prisma.salon.update({ where: { id: me.salonId }, data: { dailyWord: s(fd, "dailyWord", 300) } });
-  redirect("/s/ideas?saved=today");
-}
-
 export async function createCategory(name: string): Promise<{ id: string; name: string } | null> {
   const me = await requireSalonUser("SUPPORTER");
   const c = await addCategory(me.salonId, String(name));

@@ -123,14 +123,6 @@ export function isNew(publishedAt: Date, now = Date.now()): boolean {
   return now - publishedAt.getTime() < 7 * DAY_MS;
 }
 
-/** ホームに出す1つ。新しいものがあればそれを、なければ日替わりで選ぶ（items は新しい順） */
-export function pickForToday<T extends { publishedAt: Date | null }>(items: T[], today: string, now = Date.now()): T | null {
-  const newest = items[0];
-  if (!newest) return null;
-  if (newest.publishedAt && isNew(newest.publishedAt, now)) return newest;
-  return items[Math.floor(Date.parse(`${today}T00:00:00Z`) / DAY_MS) % items.length];
-}
-
 /** 「思ったことを先生に話す」から相談を開いたときの、書き出し */
 export function talkAbout(idea: { kind: string; title: string }): string {
   return `「${idea.title}」を${idea.kind === "TEXT" ? "読んで" : "見て"}思ったこと：\n`;

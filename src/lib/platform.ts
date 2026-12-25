@@ -12,8 +12,6 @@ export const CATEGORIES: { name: string; hint: string }[] = [
   { name: "占い・暦", hint: "節目の過ごし方、自分を知る" },
 ];
 
-export const DEFAULT_WORD = "ひとりで抱えなくて大丈夫。";
-
 export const POPULAR_WORDS = ["夫の不倫", "モラハラ", "イヤイヤ期", "産後の夫婦関係"];
 
 export const EVENT_KINDS: Record<string, string> = {
@@ -45,6 +43,15 @@ export function jstLocal(d: Date): string {
 export function seatsLeft(capacity: number, joined: number): number | null {
   if (capacity <= 0) return null;
   return Math.max(0, capacity - joined);
+}
+
+/** 時刻だけ（例：9:05） */
+export const fmtTime = (d: Date) => new Intl.DateTimeFormat("ja-JP", { timeZone: "Asia/Tokyo", hour: "numeric", minute: "2-digit" }).format(d);
+
+/** 時間に合ったあいさつ（日本時間） */
+export function greeting(at: Date): string {
+  const hour = new Date(at.getTime() + 9 * 60 * 60 * 1000).getUTCHours();
+  return hour >= 5 && hour < 11 ? "おはようございます" : hour >= 11 && hour < 18 ? "こんにちは" : "こんばんは";
 }
 
 /** 日時を「12/20（土）20:00」の形で */

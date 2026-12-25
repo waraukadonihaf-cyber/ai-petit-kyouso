@@ -6,7 +6,7 @@ import { Icon, type IconName } from "./Icons";
 
 export type NavItem = { href: string; label: string; icon: IconName; badge?: number; urgent?: boolean; also?: string[] };
 
-/** スマホの下のメニュー。also は、その項目を選択中にするほかのページ。floating は相談者側の、浮かぶ形。最初の項目（ホーム）は、そのページだけで選択中にする */
+/** スマホの下のメニュー。also は、その項目を選択中にするほかのページ。floating は相談者側の、浮かぶ形。最初の項目は、そのページと also だけで選択中にする */
 export function BottomNav({ items, className = "", floating = false }: { items: NavItem[]; className?: string; floating?: boolean }) {
   const path = usePathname();
   const isOn = (n: NavItem, i: number) => (i === 0 ? path === n.href : path.startsWith(n.href)) || (n.also ?? []).some((p) => path.startsWith(p));
@@ -20,10 +20,11 @@ export function BottomNav({ items, className = "", floating = false }: { items: 
               key={n.href}
               href={n.href}
               aria-current={isOn(n, i) ? "page" : undefined}
-              className={`flex h-13 w-16 max-[359px]:w-14 flex-col items-center justify-center gap-0.5 rounded-full text-[11px] font-medium ${isOn(n, i) ? "bg-fill text-on-fill" : "text-gray-600"}`}
+              className={`relative flex h-13 w-16 max-[359px]:w-14 flex-col items-center justify-center gap-0.5 rounded-full text-[11px] font-medium ${isOn(n, i) ? "bg-fill text-on-fill" : "text-gray-600"}`}
             >
               <Icon name={n.icon} className="h-5 w-5" />
               {n.label}
+              {!isOn(n, i) && <Badge item={n} />}
             </Link>
           ))}
         </div>
@@ -45,13 +46,16 @@ export function BottomNav({ items, className = "", floating = false }: { items: 
             >
               <Icon name={n.icon} />
               {n.label}
-              {(n.badge ?? 0) > 0 && (
-                <span className={`absolute left-1/2 top-1 ml-1 min-w-4 rounded-full px-1 text-center text-[10px] leading-4 ${n.urgent ? "bg-red-600 text-white" : "bg-fill text-on-fill"}`}>{n.badge}</span>
-              )}
+              <Badge item={n} />
             </Link>
           );
         })}
       </div>
     </nav>
   );
+}
+
+function Badge({ item: n }: { item: NavItem }) {
+  if (!n.badge) return null;
+  return <span className={`absolute left-1/2 top-1 ml-1 min-w-4 rounded-full px-1 text-center text-[10px] leading-4 ${n.urgent ? "bg-red-600 text-white" : "bg-fill text-on-fill"}`}>{n.badge}</span>;
 }

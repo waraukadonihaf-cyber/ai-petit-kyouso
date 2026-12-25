@@ -4,7 +4,6 @@ import { requireSalonUser } from "@/lib/auth";
 import { LOOK_BASE } from "@/lib/clientBase";
 import { toShown } from "@/lib/ideaData";
 import { KIND_LABEL, ideaMatches, numbered } from "@/lib/ideas";
-import { DEFAULT_WORD } from "@/lib/platform";
 import { dayLabel } from "@/lib/time";
 import { Icon } from "@/components/Icons";
 import { IdeaNo, IdeaThumb } from "@/components/IdeaThumb";
@@ -17,7 +16,6 @@ const SAVED: Record<string, string> = {
   hidden: "下書きに戻しました。相談者には見えません。",
   deleted: "削除しました。",
   order: "読む順番を変えました。",
-  today: "今日のことばを変えました。",
 };
 
 /** スマホでは見出しの下、パソコンでは右上に出す */
@@ -33,14 +31,11 @@ function LookLink({ className }: { className: string }) {
 export default async function SupporterIdeas({ searchParams }: PageProps<"/s/ideas">) {
   const me = await requireSalonUser("SUPPORTER");
   const sp = await searchParams;
-  const [salon, rows] = await Promise.all([
-    prisma.salon.findUniqueOrThrow({ where: { id: me.salonId } }),
-    prisma.idea.findMany({
-      where: { salonId: me.salonId },
-      include: { category: true, _count: { select: { views: true } } },
-      orderBy: { updatedAt: "desc" },
-    }),
-  ]);
+  const rows = await prisma.idea.findMany({
+    where: { salonId: me.salonId },
+    include: { category: true, _count: { select: { views: true } } },
+    orderBy: { updatedAt: "desc" },
+  });
   const ideas = await toShown(rows);
   const live = numbered(ideas.filter((i) => i.publishedAt));
   const drafts = ideas.filter((i) => !i.publishedAt).map((i) => ({ ...i, no: 0 }));
@@ -154,16 +149,6 @@ export default async function SupporterIdeas({ searchParams }: PageProps<"/s/ide
         {draftTab && drafts.length > 0 && <p className="pt-6 text-center text-xs text-gray-600">下書きは、先生だけに見えています。</p>}
       </section>
 
-      <section>
-        <div className="flex items-baseline justify-between">
-          <h2 className="font-bold">今日のことば</h2>
-          <span className="text-xs text-gray-600">相談者のホームに出ます</span>
-        </div>
-        <Link href="/s/ideas/today" className="mt-2 flex items-center gap-3 rounded-xl border border-gray-200 px-4 py-3.5 hover:bg-gray-50">
-          <span className="phrase line-clamp-2 min-w-0 flex-1 break-words text-[15px] font-bold leading-snug">{salon.dailyWord || DEFAULT_WORD}</span>
-          <span className="text-sm font-bold text-brand-700">変える</span>
-        </Link>
-      </section>
     </div>
   );
 }

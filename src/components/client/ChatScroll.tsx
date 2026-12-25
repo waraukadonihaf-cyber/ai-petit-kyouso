@@ -3,10 +3,19 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { Icon } from "@/components/Icons";
+import { CHAT_HEAD_ID, NEW_REPLY_ID } from "./chatIds";
 
 const page = () => document.documentElement;
 const fromBottom = () => page().scrollHeight - window.innerHeight - window.scrollY;
 const jump = (top: number) => window.scrollTo({ top, behavior: "instant" });
+
+/** 開いたとき。新しい返事があればその書き出しへ、なければいちばん下へ */
+function jumpToNewest() {
+  const line = document.getElementById(NEW_REPLY_ID);
+  // 上に止まっている見出しに、かくれない所で止める
+  const head = document.getElementById(CHAT_HEAD_ID)?.getBoundingClientRect().height ?? 0;
+  jump(line ? line.getBoundingClientRect().top + window.scrollY - head - 24 : page().scrollHeight);
+}
 
 /**
  * 相談の画面を、新しい話から開き、上に送ると古い話を足す（よくあるトークアプリと同じ動き）。
@@ -22,9 +31,9 @@ export function ChatScroll({ firstId, lastId, lastIsMine, olderHref }: { firstId
   useEffect(() => {
     let second = 0;
     const first = requestAnimationFrame(() => {
-      jump(page().scrollHeight);
+      jumpToNewest();
       second = requestAnimationFrame(() => {
-        jump(page().scrollHeight);
+        jumpToNewest();
         opened.current = true;
       });
     });

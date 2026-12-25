@@ -56,7 +56,7 @@ model Salon {
   tone              String   @default("") // 口調 "polite" | "soft" | "casual"。空なら指定しない
   replyLength       String   @default("") // 返事の長さ "short" | "normal" | "long"。空なら指定しない
   emoji             String   @default("") // 絵文字 "none" | "some"。空なら指定しない
-  dailyWord         String   @default("")
+  dailyWord         String   @default("") // 前の「今日のことば」。いまはどこにも出さない（データは残してある）
   dailyWork         String   @default("") // やめた機能（ワーク）。いまは使わない
   sessionInviteText String   @default("文字だけでは伝えきれないこともあるので、一度ゆっくりお話ししませんか？個別セッションの空き日程をお送りしますね。")
   // 紹介ページ（トップページに載せる情報）

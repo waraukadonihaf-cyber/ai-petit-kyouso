@@ -122,7 +122,7 @@ export async function markIdeaSeen(ideaId: string) {
 export async function markChatSeen(lastId: string) {
   const me = await requireSalonUser("CLIENT");
   await markSeenUpTo(me.id, String(lastId).slice(0, 40));
-  revalidatePath("/c");
+  revalidatePath("/c", "layout");
 }
 
 // ---- イベント（最終プラットフォームのかんたん版） ----
@@ -156,8 +156,7 @@ export async function joinEvent(fd: FormData) {
     joined = false;
   }
   if (joined) notifySupportersLater(me.salonId, "event");
-  revalidatePath("/c");
-  revalidatePath("/c/events");
+  revalidatePath("/c", "layout");
   if (result === "gone") redirect("/c/events?event=gone");
   redirect(`/c/events/${eventId}?${result === "ok" ? "done=1" : "event=full"}`);
 }
@@ -167,8 +166,7 @@ export async function leaveEvent(fd: FormData) {
   const me = await requireSalonUser("CLIENT");
   const eventId = String(fd.get("eventId") ?? "");
   await prisma.eventEntry.deleteMany({ where: { eventId, clientId: me.id, event: { kind: { not: "SESSION" }, startsAt: { gt: new Date() } } } });
-  revalidatePath("/c");
-  revalidatePath("/c/events");
+  revalidatePath("/c", "layout");
   redirect("/c/events?event=left");
 }
 
@@ -181,8 +179,7 @@ export async function ackMoved(fd: FormData) {
     where: { eventId: String(fd.get("eventId") ?? ""), clientId: me.id, event: { startsAt } },
     data: { movedFrom: null },
   });
-  revalidatePath("/c");
-  revalidatePath("/c/events");
+  revalidatePath("/c", "layout");
 }
 
 /** 先生が取りやめた予定の知らせを読んだ。もう出さない */
@@ -193,6 +190,5 @@ export async function ackCancelled(fd: FormData) {
     where: { eventId, clientId: me.id, cancelSeenAt: null, event: { cancelledAt: { not: null } } },
     data: { cancelSeenAt: new Date() },
   });
-  revalidatePath("/c");
-  revalidatePath("/c/events");
+  revalidatePath("/c", "layout");
 }

@@ -142,7 +142,7 @@ export function EventDone({ event: e }: { event: EventWithEntries }) {
       <section className="card mt-8 space-y-4 p-6">
         <div>
           <h2 className="break-words font-medium">{e.title}</h2>
-          <p className="mt-2 text-sm leading-relaxed text-gray-700">参加方法と持ち物は、予約のページで見られます。予約のページは、ホームからも開けます。</p>
+          <p className="mt-2 text-sm leading-relaxed text-gray-700">参加方法と持ち物は、予約のページで見られます。予約のページは、相談の画面の上からも開けます。</p>
         </div>
         <CalendarLink id={e.id} />
       </section>

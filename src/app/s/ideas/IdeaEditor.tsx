@@ -40,7 +40,6 @@ export function IdeaEditor({
   voiceFirst = false,
   memo,
   by,
-  dailyWord,
   categories,
   clients,
   nextNo,
@@ -53,7 +52,6 @@ export function IdeaEditor({
   voiceFirst?: boolean;
   memo?: ReactNode;
   by: string;
-  dailyWord: string;
   categories: { id: string; name: string }[];
   clients: number;
   /** 見せたときの番号（No.） */
@@ -242,7 +240,7 @@ export function IdeaEditor({
     return (
       <div className="max-w-xl space-y-4">
         <Head title="相談者にはこう見えます" onBack={() => setStep("edit")} />
-        <IdeaPreview idea={shown} no={nextNo} by={by} dailyWord={dailyWord} />
+        <IdeaPreview idea={shown} no={nextNo} by={by} />
         <BottomBar tall>
           {alert}
           <button type="button" className="btn-primary h-13 w-full text-base" onClick={publish} disabled={busy !== ""}>

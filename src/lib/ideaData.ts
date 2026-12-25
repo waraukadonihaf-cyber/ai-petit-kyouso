@@ -1,8 +1,7 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "./db";
-import { PDF, ideaKind, numbered, pickForToday, type IdeaContent, type ShownFile, type ShownIdea } from "./ideas";
+import { PDF, ideaKind, numbered, type IdeaContent, type ShownFile, type ShownIdea } from "./ideas";
 import type { ThumbSource } from "./thumb";
-import { jstDay } from "./platform";
 
 const FILE_INFO = { id: true, name: true, mimeType: true, pages: true } as const;
 
@@ -32,13 +31,6 @@ export async function publishedIdeas(salonId: string) {
     include: { category: { select: { id: true, name: true, order: true } } },
   });
   return toShown(numbered(rows));
-}
-
-/** 相談者のホームに出す1つ */
-export async function ideaForToday(salonId: string): Promise<ShownIdea | null> {
-  const rows = await prisma.idea.findMany({ where: { salonId, publishedAt: { not: null } }, orderBy: { publishedAt: "desc" } });
-  const idea = pickForToday(rows, jstDay(new Date()));
-  return idea ? (await toShown([idea]))[0] : null;
 }
 
 export type PublishedIdea = Awaited<ReturnType<typeof publishedIdeas>>[number];

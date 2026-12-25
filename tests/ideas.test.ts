@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ideaProblem, isNew, isPdf, kindNote, numbered, ideaMatches, pickForToday, readMinutes, readPending, sameContent, talkAbout, youtubeId } from "@/lib/ideas";
+import { ideaProblem, isNew, isPdf, kindNote, numbered, ideaMatches, readMinutes, readPending, sameContent, talkAbout, youtubeId } from "@/lib/ideas";
 import { countTopics } from "@/lib/ideaHintData";
 import { WAYS, seasonTopics } from "@/lib/ideaHints";
 
@@ -37,15 +37,11 @@ describe("相談者に見せる考え方", () => {
     expect(readMinutes("あ".repeat(1000))).toBe(2);
   });
 
-  it("新しいものがあればそれを、なければ日替わりで1つ選ぶ", () => {
+  it("載せてから7日間は「新しい」", () => {
     const now = Date.parse("2026-12-23T00:00:00Z");
     const at = (day: string) => ({ day, publishedAt: new Date(`${day}T00:00:00Z`) });
     expect(isNew(at("2026-12-20").publishedAt, now)).toBe(true);
     expect(isNew(at("2026-12-16").publishedAt, now)).toBe(false);
-    expect(pickForToday([], "2026-12-23", now)).toBeNull();
-    expect(pickForToday([at("2026-12-20"), at("2026-12-01")], "2026-12-23", now)?.day).toBe("2026-12-20");
-    const old = [at("2026-12-02"), at("2026-12-01")];
-    expect(pickForToday(old, "2026-12-23", now)).not.toBe(pickForToday(old, "2026-12-24", now));
   });
 
   it("相談の書き出し", () => {
