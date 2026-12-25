@@ -6,10 +6,9 @@ export type MenuEntry = { href: string; label: string; icon: IconName; heading?:
 /** 下のメニュー（スマホ）に入らない画面。使い道ごとに分ける */
 const MENU: MenuEntry[] = [
   { href: "/s/ideas", label: "先生の考え方", icon: "book", heading: "相談者に見せるもの", note: "動画・文章・資料。相談者の「考え方」に出ます" },
-  { href: "/look", label: "相談者の画面を見る", icon: "eye", note: "見本の人の画面で、見え方を確かめます" },
   { href: "/s/profile", label: "紹介ページ・写真", icon: "people" },
   { href: "/s/invites", label: "招待リンク", icon: "link" },
-  { href: "/s/beliefs", label: "分身が使う考え方", icon: "chat", heading: "分身のこと", note: "返事の下書きのもと。見て、書き足して、直せます" },
+  { href: "/s/beliefs", label: "分身", icon: "chat", heading: "返事のAI", note: "返事の下書きの精度を上げるところ" },
   { href: "/s/notify", label: "スマホへの通知", icon: "bell", heading: "設定" },
   { href: "/s/account", label: "自分のID・パスワード", icon: "shield" },
 ];

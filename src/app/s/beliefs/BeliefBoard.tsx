@@ -143,7 +143,7 @@ export function BeliefBoard({ beliefs, categories, topics, phase1, serverTranscr
         )}
 
         {topics.length > 0 && editing === "" && (
-          <section>
+          <section id="topics" className="scroll-mt-4">
             <h2 className="mb-2 font-bold">
               まだ考え方がない相談<span className="ml-2 text-xs font-normal text-gray-600">この30日</span>
             </h2>
