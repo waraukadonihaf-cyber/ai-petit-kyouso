@@ -6,7 +6,7 @@ import { Icon } from "@/components/Icons";
 import { IdeaNo } from "@/components/IdeaThumb";
 import { IdeaRow } from "./IdeaRow";
 
-/** 相談者が、教材を1つ開いたところ。base がなければ、先生の確認用（ほかのページへは行けない） */
+/** 相談者が、教材を1つ開いたところ。base がなければ、載せる前の確認用（ほかのページへは行けない）。「先生に話す」は、相談者の画面でだけ押せる */
 export function IdeaView({
   idea,
   by,
@@ -27,7 +27,7 @@ export function IdeaView({
   const body = idea.body.trim() === idea.title.trim() ? "" : idea.body;
   // 写真は、写真そのものを押すと大きくなる
   const docs = idea.files.filter((f) => f.mimeType === PDF);
-  const talkHref = base === CLIENT_BASE ? `${base}/chat?about=${idea.id}` : base && `${base}/chat`;
+  const talkHref = base === CLIENT_BASE ? `${base}/chat?about=${idea.id}` : undefined;
   return (
     <article>
       {!video && (

@@ -23,7 +23,7 @@ function LookLink({ className }: { className: string }) {
   return (
     <Link href={LOOK_BASE} className={className}>
       <Icon name="eye" />
-      相談者の画面を見る
+      相談者からの見え方
     </Link>
   );
 }
