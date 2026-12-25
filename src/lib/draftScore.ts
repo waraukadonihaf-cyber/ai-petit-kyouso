@@ -1,7 +1,7 @@
 import type { Choice } from "@prisma/client";
 
 /** 重さごとの呼び名。L4（取り返しのつかない決断）は、いつも先生が見るので数えない */
-export const SCORE_LEVELS = ["気持ちを受け止める", "自分を見つめる・ワーク", "行動の準備", "相手への行動をすすめる"];
+export const SCORE_LEVELS = ["気持ちを受け止める", "自分を見つめる", "行動の準備", "相手への行動をすすめる"];
 
 export type DraftScore = { total: number; asIs: number; edited: number; own: number; levels: { label: string; total: number; asIs: number }[] };
 

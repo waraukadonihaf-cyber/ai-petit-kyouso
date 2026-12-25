@@ -2,11 +2,10 @@
 import type { HoldReason } from "@prisma/client";
 import { DAY_MS } from "./time";
 
-export type NotifyKind = "caution" | "direct" | "consult" | "event" | "work";
+export type NotifyKind = "caution" | "direct" | "consult" | "event";
 export type Timing = "NOW" | "MORNING" | "OFF";
 export type NotifyPrefs = Record<NotifyKind, string> & { quietNight: boolean };
 
-/** 先生が選べるもの。ワークの回答（work）は、いま相談者に出していないので入れない */
 export const KINDS: { key: NotifyKind; label: string }[] = [
   { key: "caution", label: "要注意の相談" },
   { key: "direct", label: "直接話したい" },
@@ -18,7 +17,7 @@ export const TIMINGS: { value: Timing; label: string }[] = [
   { value: "MORNING", label: "朝8時にまとめて" },
   { value: "OFF", label: "受け取らない" },
 ];
-export const DEFAULT_PREFS: NotifyPrefs = { caution: "NOW", direct: "NOW", consult: "MORNING", event: "MORNING", work: "OFF", quietNight: true };
+export const DEFAULT_PREFS: NotifyPrefs = { caution: "NOW", direct: "NOW", consult: "MORNING", event: "MORNING", quietNight: true };
 
 export const MORNING_HOUR = 8;
 const NIGHT_HOUR = 22;
@@ -72,7 +71,6 @@ export const NOW_TEXT: Record<NotifyKind, PushText> = {
   direct: { title: "直接話したい、という相談です", body: "1件届いています", url: "/s/queue" },
   consult: { title: "新しい相談が届きました", body: "分身が下書きを用意しています", url: "/s/queue" },
   event: { title: "イベントに申し込みがありました", body: "予定の画面で確認できます", url: "/s/events" },
-  work: { title: "ワークの回答が届きました", body: "ひとこと返せます", url: "/s/works" },
 };
 
 /** 朝のまとめの文。何もなければ null（送らない） */
@@ -80,7 +78,6 @@ export function morningText(counts: Record<NotifyKind, number>): PushText | null
   const consults = counts.caution + counts.direct + counts.consult;
   const parts = [
     consults > 0 && `相談が${consults}件`,
-    counts.work > 0 && `ワークの回答が${counts.work}件`,
     counts.event > 0 && `イベントの申し込みが${counts.event}件`,
   ].filter(Boolean);
   return parts.length ? { title: "おはようございます", body: `${parts.join("、")}届いています`, url: "/s" } : null;
