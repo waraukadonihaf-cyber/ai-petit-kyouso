@@ -124,13 +124,13 @@ export async function saveModel(id: string, example: Example): Promise<{ error?:
   return count ? {} : { error: GONE };
 }
 
-/** 倉庫の資料から、考え方の候補を見つける。保存はしない */
+/** 教材から、考え方の候補を見つける。保存はしない */
 export async function findInIdea(id: string): Promise<FoundInIdea> {
   const me = await requireSalonUser("SUPPORTER");
   return findBeliefsInIdea(me.salonId, String(id));
 }
 
-/** 資料から見つけたもののうち、先生が選んだものだけを教える。倉庫の資料なら、教えた印と分類を付ける */
+/** 資料から見つけたもののうち、先生が選んだものだけを教える。教材なら、教えた印と分類を付ける */
 export async function addBeliefs(picked: BeliefText[], ideaId = "") {
   const me = await requireSalonUser("SUPPORTER");
   await teachPicked(me.salonId, picked, String(ideaId));

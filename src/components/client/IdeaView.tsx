@@ -6,7 +6,7 @@ import { Icon } from "@/components/Icons";
 import { IdeaNo } from "@/components/IdeaThumb";
 import { IdeaRow } from "./IdeaRow";
 
-/** 相談者が、考え方を1つ開いたところ。base がなければ、先生の確認用（ほかのページへは行けない） */
+/** 相談者が、教材を1つ開いたところ。base がなければ、先生の確認用（ほかのページへは行けない） */
 export function IdeaView({
   idea,
   by,
@@ -36,7 +36,7 @@ export function IdeaView({
       {base && (
         <Link href={`${base}/ideas`} className="inline-flex items-center gap-2 pb-4 text-sm font-medium">
           <Icon name="back" />
-          考え方の一覧
+          教材の一覧
         </Link>
       )}
       {video && (

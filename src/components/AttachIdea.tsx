@@ -8,7 +8,7 @@ import { IdeaNo, IdeaThumb } from "./IdeaThumb";
 import { SidePanel } from "./SidePanel";
 
 /**
- * 返事に添える考え方。えらんだものと、文の中の「No.11」から見つけた候補を出す。
+ * 返事に添える教材。えらんだものと、文の中の「No.11」から見つけた候補を出す。
  * えらぶ画面を開くボタンは、使う画面ごとに置く場所がちがうので、open で受け取る。
  */
 export function AttachIdea({
@@ -37,7 +37,7 @@ export function AttachIdea({
       <input type="hidden" name="ideaId" value={chosen?.id ?? ""} />
       {(chosen || found) && (
         <div className="ml-6 rounded-2xl border border-gray-200 bg-white p-3 shadow-xs">
-          <p className="mb-2 text-xs font-bold text-brand-700">{chosen ? "この考え方を添えて送ります" : `「No.${no}」は、この考え方ですか？`}</p>
+          <p className="mb-2 text-xs font-bold text-brand-700">{chosen ? "この教材を添えて送ります" : `「No.${no}」は、この教材ですか？`}</p>
           <div className="flex items-center gap-3">
             <IdeaThumb idea={(chosen ?? found)!} className="w-20" />
             <div className="min-w-0 flex-1">
@@ -63,7 +63,7 @@ export function AttachIdea({
         </div>
       )}
       {open && (
-        <SidePanel label="添える考え方をえらぶ" onClose={() => onOpen(false)}>
+        <SidePanel label="添える教材をえらぶ" onClose={() => onOpen(false)}>
           <Chooser
             ideas={ideas}
             onPick={(id) => {
@@ -86,9 +86,9 @@ function Chooser({ ideas, onPick }: { ideas: IdeaCard[]; onPick: (id: string) =>
   const shown = ideas.filter((i) => (!cat || i.category === cat) && (!q || i.title.normalize("NFKC").toLowerCase().includes(q) || i.no === Number(no)));
   return (
     <>
-      <h2 className="pr-10 text-xl font-bold">添える考え方をえらぶ</h2>
+      <h2 className="pr-10 text-xl font-bold">添える教材をえらぶ</h2>
       {ideas.length === 0 ? (
-        <p className="text-sm leading-relaxed text-gray-600">相談者に見せている考え方が、まだありません。「先生の考え方」から載せると、ここでえらべます。</p>
+        <p className="text-sm leading-relaxed text-gray-600">相談者に見せている教材が、まだありません。「教材」から載せると、ここでえらべます。</p>
       ) : (
         <>
           <label className="flex h-11 items-center gap-2 rounded-full border border-gray-300 px-4 focus-within:border-brand-600">
