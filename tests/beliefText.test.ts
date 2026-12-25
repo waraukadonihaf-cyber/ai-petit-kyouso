@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { joinWords, roughBelief, splitWords, styleSample } from "@/lib/beliefText";
+import { beliefFull, joinWords, roughBelief, splitBelief, splitWords } from "@/lib/beliefText";
 
 describe("分身に教える", () => {
   it("AIがなくても、先生の言葉だけで仮の形にする", () => {
@@ -17,7 +17,12 @@ describe("分身に教える", () => {
     expect(splitWords(joinWords(["大丈夫、大丈夫"]))).toEqual(["大丈夫、大丈夫"]);
   });
 
-  it("話し方の例", () => {
-    expect(styleSample("〇〇ちゃん", ["大丈夫", "できた？"])).toBe("さくらちゃん、大丈夫。できた？");
+  it("一言と詳しい説明を1つの文章にして、またもとに分けられる", () => {
+    const b = { summary: "2時間いたら十分。", body: "先に伝えておく。\n迷ったら帰る。" };
+    expect(beliefFull(b)).toBe("2時間いたら十分。\n先に伝えておく。\n迷ったら帰る。");
+    expect(splitBelief(beliefFull(b))).toEqual(b);
+    expect(beliefFull({ summary: "十分。", body: "十分。先に伝える。" })).toBe("十分。先に伝える。");
+    expect(splitBelief("あ".repeat(301))).toEqual({ summary: "", body: "あ".repeat(301) });
+    expect(splitBelief(" ")).toEqual({ summary: "", body: "" });
   });
 });

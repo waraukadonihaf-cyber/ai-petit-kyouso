@@ -6,6 +6,7 @@ const ai = (o: Partial<DraftResult> = {}): DraftResult => ({
   draft: "下書き",
   level: 0,
   beliefs_used: ["まず自分の土台を整える"],
+  scene: "",
   topic: "話題",
   danger: false,
   medical_or_legal: false,
@@ -44,6 +45,14 @@ describe("decideHold（判断軸）", () => {
     const d = decideHold(base({ ai: ai({ beliefs_used: ["AIが作った考え方"] }) }));
     expect(d.reason).toBe("NEW_BELIEF");
     expect(d.beliefsUsed).toEqual([]);
+  });
+  it("返し方を決めた場面の軽い返信は、考え方がなくても足りないとしない。自動では送らない", () => {
+    const thanks = { beliefs_used: [], scene: "お礼や、うれしい報告" };
+    const knownScenes = ["お礼や、うれしい報告"];
+    expect(decideHold(base({ knownScenes, ai: ai(thanks) }))).toMatchObject({ reason: "REVIEW", autoSend: false });
+    expect(decideHold(base({ knownScenes, ai: ai({ ...thanks, level: 1 }) })).reason).toBe("NEW_BELIEF");
+    expect(decideHold(base({ ai: ai(thanks) })).reason).toBe("NEW_BELIEF");
+    expect(decideHold(base({ knownScenes, keywordHit: true, ai: ai(thanks) })).reason).toBe("CAUTION");
   });
   it("L3・考え方の衝突・悪化した過去は返信の確認", () => {
     expect(decideHold(base({ ai: ai({ level: 3 }) })).reason).toBe("REVIEW");

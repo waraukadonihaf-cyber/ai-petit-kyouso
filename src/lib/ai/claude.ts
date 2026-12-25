@@ -1,28 +1,46 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
+import { styleRules } from "@/lib/replyStyle";
 import { DraftSchema, type DraftContext, type DraftResult } from "./types";
 
 export const DEFAULT_MODEL = "claude-opus-5-5";
 
-function systemPrompt(ctx: DraftContext): string {
+export function systemPrompt(ctx: DraftContext): string {
   const beliefs = ctx.beliefs.length
     ? ctx.beliefs
-        .map((b, i) => `${i + 1}. ${b.title}\n   一言で：${b.summary}\n   詳しく：${b.body || "（なし）"}`)
+        .map((b, i) =>
+          [
+            `${i + 1}. ${b.title}`,
+            `   使うところ：${b.category ? `${b.category}の相談` : "どの相談にも"}`,
+            `   一言で：${b.summary}`,
+            `   詳しく：${b.body || "（なし）"}`,
+            ...(b.model ? [`   先生のお手本：相談「${b.model.ask}」→ 返信「${b.model.reply}」`] : []),
+          ].join("\n"),
+        )
         .join("\n")
     : "（まだ登録がありません）";
+
+  const scenes = ctx.scenes.length ? ctx.scenes.map((s) => `- ${s.title}：${s.rule}`).join("\n") : "（決めていません。相談に合わせて返す）";
 
   return `あなたは、悩み相談の伴走支援者「${ctx.supporterName}」の分身として、相談への返信の下書きを書きます。
 下書きは必ず先生本人が確認してから相談者に届きます。
 
 # 守ること
 - 返信は、下の「登録された考え方」だけを元に書く。登録に無い助言や、あなた自身の意見は足さない。
-- 当てはまる考え方が無いときは、beliefs_used を空にし、気持ちを受け止める短い返信だけを書く。
-- 相談者の呼び方：${ctx.howToCall}
+- 当てはまる考え方が無いときは、beliefs_used を空にし、気持ちを受け止める短い返信だけを書く。あいさつやお礼など、助言のいらないメッセージには、考え方がなくても「場面ごとの返し方」で返してよい。
 - よく使う言葉：${ctx.wordsUse || "（指定なし）"}
 - 使わない言葉：${ctx.wordsAvoid || "（指定なし）"}
 - 身の危険・自傷他害の兆候があれば danger を true にし、専門窓口につなぐ前提の短い返信にする。
 - 体調・服薬・診断、離婚や親権などの法的判断は答えず、medical_or_legal を true にする。
-- 返信は相談者向けの話し言葉で、200〜300字程度。箇条書きは使わない。
+- 返信は相談者向けの話し言葉で書く。箇条書きは使わない。
+- お手本の返信は、考え方と言い回しの参考にする。お手本に出てくる相談者の事情を、今回の相談者のことのように書かない。
+
+# 話し方
+${styleRules(ctx).map((r) => `- ${r}`).join("\n")}
+
+# 場面ごとの返し方
+悩みの内容にかかわらず、当てはまる場面では守る。危険・医療・法律の決まりとぶつかるときは、「守ること」を必ず優先する。
+${scenes}
 
 # 行動の重さ（level）
 0 気持ちを受け止める／1 内省・ワーク／2 行動の準備（例：伝えたいことを一行で書く）
@@ -53,7 +71,7 @@ function userPrompt(ctx: DraftContext): string {
 # これまでのやりとり（古い順）
 ${history}
 
-# 先生が直した例（言い回しのお手本）
+# この相談者への返信を、先生が直した例（言い回しのお手本）
 ${examples}
 
 # 今回の相談

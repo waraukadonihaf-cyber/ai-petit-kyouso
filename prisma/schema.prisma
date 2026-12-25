@@ -43,37 +43,41 @@ enum Sender {
 }
 
 model Salon {
-  id              String   @id @default(cuid())
-  name            String
-  supporterName   String // 返信元として表示する名前（例：はるか先生）
-  showAiNote      Boolean  @default(true) // 「AIの補助あり」を相談者に見せる
-  phase1HoldAll   Boolean  @default(true) // 全件を先生が確認する
-  wordsUse        String   @default("") // よく使う言葉
-  wordsAvoid      String   @default("") // 使わない言葉
-  howToCall       String   @default("〇〇さん") // 相談者の呼び方
-  dailyWord       String   @default("")
-  dailyWork       String   @default("")
-  sessionInviteText String @default("文字だけでは伝えきれないこともあるので、一度ゆっくりお話ししませんか？個別セッションの空き日程をお送りしますね。")
+  id                String   @id @default(cuid())
+  name              String
+  supporterName     String // 返信元として表示する名前（例：はるか先生）
+  showAiNote        Boolean  @default(true) // 「AIの補助あり」を相談者に見せる
+  phase1HoldAll     Boolean  @default(true) // 全件を先生が確認する
+  wordsUse          String   @default("") // よく使う言葉
+  wordsAvoid        String   @default("") // 使わない言葉
+  howToCall         String   @default("") // 相談者の呼び方。空なら指定しない（名前＋さん）
+  tone              String   @default("") // 口調 "polite" | "soft" | "casual"。空なら指定しない
+  replyLength       String   @default("") // 返事の長さ "short" | "normal" | "long"。空なら指定しない
+  emoji             String   @default("") // 絵文字 "none" | "some"。空なら指定しない
+  dailyWord         String   @default("")
+  dailyWork         String   @default("")
+  sessionInviteText String   @default("文字だけでは伝えきれないこともあるので、一度ゆっくりお話ししませんか？個別セッションの空き日程をお送りしますね。")
   // 紹介ページ（トップページに載せる情報）
-  isPublic        Boolean  @default(false) // トップページに載せる
-  category        String   @default("") // 悩みのカテゴリー（例：夫婦関係・不倫）
-  catchphrase     String   @default("") // 人柄が伝わる一文
-  intro           String   @default("") // 紹介文
-  createdAt       DateTime @default(now())
+  isPublic          Boolean  @default(false) // トップページに載せる
+  category          String   @default("") // 悩みのカテゴリー（例：夫婦関係・不倫）
+  catchphrase       String   @default("") // 人柄が伝わる一文
+  intro             String   @default("") // 紹介文
+  createdAt         DateTime @default(now())
 
-  users         User[]
-  beliefs       Belief[]
-  messages      Message[]
-  holdItems     HoldItem[]
-  approvalLogs  ApprovalLog[]
-  loginTokens   LoginToken[]
-  notifications Notification[]
-  workEntries   WorkEntry[]
-  events        Event[]
-  photo         SalonPhoto?
-  ideas         Idea[]
+  users          User[]
+  beliefs        Belief[]
+  replyScenes    ReplyScene[]
+  messages       Message[]
+  holdItems      HoldItem[]
+  approvalLogs   ApprovalLog[]
+  loginTokens    LoginToken[]
+  notifications  Notification[]
+  workEntries    WorkEntry[]
+  events         Event[]
+  photo          SalonPhoto?
+  ideas          Idea[]
   ideaCategories IdeaCategory[]
-  ideaFiles     IdeaFile[]
+  ideaFiles      IdeaFile[]
 }
 
 // 先生の写真（トップページ・紹介ページ・相談者の画面に出す）。小さくしてから保存する
@@ -94,30 +98,30 @@ model User {
   createdAt DateTime @default(now())
 
   // ログイン（決まったURL /login から入るため）
-  loginId      String? @unique // 本人が決めるID（小文字にそろえて保存）
+  loginId      String?   @unique // 本人が決めるID（小文字にそろえて保存）
   passwordHash String? // scrypt
   lastUsedAt   DateTime? // 最後に使った日時（1時間に1回まで書きかえる）
 
   // 相談者だけが使う項目
-  concern         String  @default("") // いまの悩み
-  goal            String  @default("") // 本人が決めた目標
-  caution         String  @default("") // 気をつけること
-  worsenedBefore  Boolean @default(false) // 悪化した過去がある
-  diagnosis       Json?
+  concern        String  @default("") // いまの悩み
+  goal           String  @default("") // 本人が決めた目標
+  caution        String  @default("") // 気をつけること
+  worsenedBefore Boolean @default(false) // 悪化した過去がある
+  diagnosis      Json?
 
-  messages     Message[]     @relation("ClientMessages")
-  holdItems    HoldItem[]    @relation("ClientHolds")
-  notesAbout   SupporterNote[] @relation("NoteClient")
-  notesWritten SupporterNote[] @relation("NoteAuthor")
-  approvals    ApprovalLog[]
-  tokensFor    LoginToken[]  @relation("TokenUser")
-  tokensMade   LoginToken[]  @relation("TokenCreator")
-  workEntries  WorkEntry[]   @relation("WorkClient")
-  dailyDigests DailyDigest[]
-  eventEntries EventEntry[]
-  pushDevices  PushDevice[]
+  messages      Message[]       @relation("ClientMessages")
+  holdItems     HoldItem[]      @relation("ClientHolds")
+  notesAbout    SupporterNote[] @relation("NoteClient")
+  notesWritten  SupporterNote[] @relation("NoteAuthor")
+  approvals     ApprovalLog[]
+  tokensFor     LoginToken[]    @relation("TokenUser")
+  tokensMade    LoginToken[]    @relation("TokenCreator")
+  workEntries   WorkEntry[]     @relation("WorkClient")
+  dailyDigests  DailyDigest[]
+  eventEntries  EventEntry[]
+  pushDevices   PushDevice[]
   notifySetting NotifySetting?
-  ideaViews    IdeaView[]
+  ideaViews     IdeaView[]
 }
 
 // ログイン用リンク。スタッフ用（何度でも・期限つき）と相談者の招待（一度きり）
@@ -141,18 +145,38 @@ model LoginToken {
 }
 
 model Belief {
-  id        String   @id @default(cuid())
-  salonId   String
-  salon     Salon    @relation(fields: [salonId], references: [id])
-  title     String // 例：まず自分の土台を整える
-  summary   String   @default("") // 一言で
-  body      String   @default("") // 詳しい説明・例
-  autonomy  Int      @default(2) // 1:下書きだけ 2:確認してから送る 3:自動で送る
-  active    Boolean  @default(true)
-  topic     String   @default("") // どの相談の話題に答えて教えたか
-  createdAt DateTime @default(now())
+  id           String        @id @default(cuid())
+  salonId      String
+  salon        Salon         @relation(fields: [salonId], references: [id])
+  title        String // 例：まず自分の土台を整える
+  summary      String        @default("") // 一言で
+  body         String        @default("") // 詳しい説明・例
+  autonomy     Int           @default(2) // 1:下書きだけ 2:確認してから送る 3:自動で送る
+  active       Boolean       @default(true)
+  topic        String        @default("") // どの相談の話題に答えて教えたか
+  categoryId   String? // 分類。空なら「どの相談にも」
+  category     IdeaCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  // 返事の例。相談者の実際の相談は入れない
+  exampleAsk   String        @default("")
+  exampleReply String        @default("")
+  exampleModel Boolean       @default(false) // 先生が直した・認めた例。分身がお手本にする
+  createdAt    DateTime      @default(now())
 
   ideas Idea[]
+}
+
+// 場面ごとの返し方（つらい気持ちを話されたとき、あいさつなど）。行がない場面は、分身にまかせる
+model ReplyScene {
+  id        String   @id @default(cuid())
+  salonId   String
+  salon     Salon    @relation(fields: [salonId], references: [id], onDelete: Cascade)
+  key       String // 決まった場面の名前（src/lib/replyStyle.ts）。先生が足した場面は "own-" で始まる
+  title     String   @default("") // 先生が足した場面の名前
+  choice    String   @default("") // えらんだ返し方
+  note      String   @default("") // 先生の言葉で足したこと
+  createdAt DateTime @default(now())
+
+  @@unique([salonId, key])
 }
 
 // 相談者に見せる「先生の考え方」（動画・文章・資料）。分身用の Belief とは別で、先生が載せたものだけが見える
@@ -183,14 +207,15 @@ model Idea {
   @@index([salonId, publishedAt])
 }
 
-// 先生が決める、考え方のカテゴリー
+// 先生が決めるカテゴリー。相談者に見せる考え方と、分身が使う考え方の両方で使う
 model IdeaCategory {
-  id      String @id @default(cuid())
+  id      String   @id @default(cuid())
   salonId String
-  salon   Salon  @relation(fields: [salonId], references: [id], onDelete: Cascade)
+  salon   Salon    @relation(fields: [salonId], references: [id], onDelete: Cascade)
   name    String
-  order   Int    @default(0)
+  order   Int      @default(0)
   ideas   Idea[]
+  beliefs Belief[]
 
   @@unique([salonId, name])
 }
@@ -235,7 +260,7 @@ model Message {
   body      String
   createdAt DateTime @default(now())
 
-  holdItem HoldItem? @relation("HoldSource")
+  holdItem HoldItem?  @relation("HoldSource")
   voice    VoiceClip?
 }
 
@@ -376,12 +401,12 @@ model Event {
 }
 
 model EventEntry {
-  id        String   @id @default(cuid())
-  eventId   String
-  event     Event    @relation(fields: [eventId], references: [id])
-  clientId  String
-  client    User     @relation(fields: [clientId], references: [id])
-  createdAt DateTime @default(now())
+  id           String    @id @default(cuid())
+  eventId      String
+  event        Event     @relation(fields: [eventId], references: [id])
+  clientId     String
+  client       User      @relation(fields: [clientId], references: [id])
+  createdAt    DateTime  @default(now())
   cancelSeenAt DateTime? // 先生が取りやめたことを、相談者が「わかりました」と確かめた日時
 
   @@unique([eventId, clientId])

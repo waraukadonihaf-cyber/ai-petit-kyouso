@@ -6,9 +6,11 @@ import { BottomBar } from "@/components/BottomBar";
 import { Dictate } from "@/components/Dictate";
 import { addBelief, organizeAnswer } from "./actions";
 import { Autonomy } from "./Autonomy";
+import { CategoryChips, type Category } from "./CategoryChips";
 
 /** 相談に、話すか書くかで答える → 整理されたものを確かめる → 教える */
-export function TeachFlow({ topic = "", phase1, serverTranscription }: { topic?: string; phase1: boolean; serverTranscription: boolean }) {
+export function TeachFlow({ topic = "", phase1, categories, serverTranscription }: { topic?: string; phase1: boolean; categories: Category[]; serverTranscription: boolean }) {
+  const [categoryId, setCategoryId] = useState<string | null>(null);
   const [answer, setAnswer] = useState("");
   const [writing, setWriting] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -43,13 +45,15 @@ export function TeachFlow({ topic = "", phase1, serverTranscription }: { topic?:
         </p>
         <input type="hidden" name="topic" value={topic} />
         <BeliefFields initial={made} />
+        <input type="hidden" name="categoryId" value={categoryId ?? ""} />
+        <CategoryChips categories={categories} value={categoryId} onChange={setCategoryId} />
         <Autonomy phase1={phase1} />
         <details className="text-sm">
           <summary className="flex min-h-11 cursor-pointer items-center font-bold text-brand-700">先生の答えをそのまま見る</summary>
           <p className="whitespace-pre-wrap rounded-xl bg-gray-100 p-4 leading-relaxed">{answer}</p>
         </details>
         <BottomBar tall>
-          <button className="btn-primary h-13 w-full text-base">この内容で教える</button>
+          <button className="btn-primary h-13 w-full text-base">この内容で保存する</button>
           <button type="button" className="min-h-10 w-full text-sm font-bold text-brand-700" onClick={() => setMade(null)}>
             答えにもどる
           </button>
@@ -93,7 +97,7 @@ export function TeachFlow({ topic = "", phase1, serverTranscription }: { topic?:
   );
 }
 
-export function BeliefFields({ initial }: { initial: BeliefText }) {
+function BeliefFields({ initial }: { initial: BeliefText }) {
   return (
     <>
       <div>
