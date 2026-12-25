@@ -16,7 +16,8 @@ const MENU: MenuEntry[] = [
 /** 先生のメニュー。まだ返していないものの数つき */
 export async function supporterNav(salonId: string) {
   const [pending, works] = await Promise.all([
-    prisma.holdItem.count({ where: { salonId, status: "PENDING" } }),
+    // 1人から何通届いていても、返すのは1回なので、人数で数える
+    prisma.holdItem.groupBy({ by: ["clientId"], where: { salonId, status: "PENDING" } }).then((people) => people.length),
     prisma.workEntry.count({ where: { salonId, reply: "" } }),
   ]);
   return {

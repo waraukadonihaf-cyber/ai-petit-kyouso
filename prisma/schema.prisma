@@ -48,6 +48,8 @@ model Salon {
   supporterName     String // 返信元として表示する名前（例：はるか先生）
   showAiNote        Boolean  @default(true) // 「AIの補助あり」を相談者に見せる
   phase1HoldAll     Boolean  @default(true) // 全件を先生が確認する
+  persona           String? // 分身の人格（src/lib/persona.ts）。null は、まだ保存していない
+  // ここから emoji までは前の「話し方」の設定。人格を保存するまで、文に変えて使う
   wordsUse          String   @default("") // よく使う言葉
   wordsAvoid        String   @default("") // 使わない言葉
   howToCall         String   @default("") // 相談者の呼び方。空なら指定しない（名前＋さん）
@@ -70,6 +72,7 @@ model Salon {
   messages       Message[]
   holdItems      HoldItem[]
   approvalLogs   ApprovalLog[]
+  replyDrafts    ReplyDraft[]
   loginTokens    LoginToken[]
   notifications  Notification[]
   workEntries    WorkEntry[]
@@ -112,6 +115,7 @@ model User {
 
   messages      Message[]       @relation("ClientMessages")
   holdItems     HoldItem[]      @relation("ClientHolds")
+  replyDrafts   ReplyDraft[]
   notesAbout    SupporterNote[] @relation("NoteClient")
   notesWritten  SupporterNote[] @relation("NoteAuthor")
   approvals     ApprovalLog[]
@@ -171,11 +175,12 @@ model Belief {
 }
 
 // 場面ごとの返し方（つらい気持ちを話されたとき、あいさつなど）。行がない場面は、分身にまかせる
+// 前の「話し方」で決めた、場面ごとの返し方。いまは足せない。人格を保存するまで、文に変えて使う
 model ReplyScene {
   id        String   @id @default(cuid())
   salonId   String
   salon     Salon    @relation(fields: [salonId], references: [id], onDelete: Cascade)
-  key       String // 決まった場面の名前（src/lib/replyStyle.ts）。先生が足した場面は "own-" で始まる
+  key       String // 決まった場面の名前（src/lib/persona.ts）。先生が足した場面は "own-" で始まる
   title     String   @default("") // 先生が足した場面の名前
   choice    String   @default("") // えらんだ返し方
   note      String   @default("") // 先生の言葉で足したこと
@@ -262,19 +267,21 @@ model IdeaView {
 }
 
 model Message {
-  id        String   @id @default(cuid())
-  salonId   String
-  salon     Salon    @relation(fields: [salonId], references: [id])
-  clientId  String
-  client    User     @relation("ClientMessages", fields: [clientId], references: [id])
-  sender    Sender
-  body      String
-  createdAt DateTime @default(now())
-  ideaId    String? // 先生が返事に添えた考え方
-  idea      Idea?    @relation(fields: [ideaId], references: [id], onDelete: SetNull)
+  id         String   @id @default(cuid())
+  salonId    String
+  salon      Salon    @relation(fields: [salonId], references: [id])
+  clientId   String
+  client     User     @relation("ClientMessages", fields: [clientId], references: [id])
+  sender     Sender
+  body       String
+  createdAt  DateTime @default(now())
+  aiAssisted Boolean  @default(false) // 分身の下書きから送った返事。先生が自分で書いた・話した返事は false
+  ideaId     String? // 先生が返事に添えた考え方
+  idea       Idea?    @relation(fields: [ideaId], references: [id], onDelete: SetNull)
 
-  holdItem HoldItem?  @relation("HoldSource")
-  voice    VoiceClip?
+  holdItem   HoldItem?   @relation("HoldSource")
+  voice      VoiceClip?
+  replyDraft ReplyDraft?
 
   @@index([ideaId])
 }
@@ -475,4 +482,23 @@ model PushKey {
   id         String @id @default("default")
   publicKey  String
   privateKey String
+}
+
+// 先生が補助の画面で分身に頼んだ下書き。送った返事と結びつけて、どう直したかを残す
+model ReplyDraft {
+  id          String   @id @default(cuid())
+  salonId     String
+  salon       Salon    @relation(fields: [salonId], references: [id])
+  clientId    String
+  client      User     @relation(fields: [clientId], references: [id])
+  wish        String   @default("") // 先生が伝えたいこと
+  draft       String
+  level       Int
+  beliefsUsed String[]
+  aiMode      String // "claude" | "mock" | "error"
+  messageId   String?  @unique // この下書きから送った返事
+  message     Message? @relation(fields: [messageId], references: [id], onDelete: SetNull)
+  createdAt   DateTime @default(now())
+
+  @@index([clientId])
 }

@@ -24,7 +24,7 @@ export default async function SupporterHome() {
     prisma.user.findMany({ where: { salonId: me.salonId, role: "CLIENT" } }),
     prisma.message.groupBy({
       by: ["clientId"],
-      where: { salonId: me.salonId, sender: "CLIENT" },
+      where: { salonId: me.salonId, sender: { not: "SYSTEM" } },
       _max: { createdAt: true },
     }),
     prisma.workEntry.findMany({
@@ -150,7 +150,7 @@ export default async function SupporterHome() {
                 <Row
                   href="/s/queue"
                   mark={<RowMark icon="chat" />}
-                  title={`相談に返す　${others.length}件`}
+                  title={`相談に返す　${new Set(others.map((h) => h.clientId)).size}人`}
                   note={`いちばん長い人で、${waitShort(longest)}待っています`}
                 />
               )}

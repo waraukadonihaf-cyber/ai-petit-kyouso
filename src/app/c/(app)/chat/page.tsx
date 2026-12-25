@@ -7,7 +7,7 @@ import { talkAbout } from "@/lib/ideas";
 import { now } from "@/lib/time";
 import { MarkChatSeen } from "./MarkChatSeen";
 import { ChatForm } from "./ChatForm";
-import { AutoRefresh } from "./AutoRefresh";
+import { AutoRefresh } from "@/components/AutoRefresh";
 import { ChatScroll } from "@/components/client/ChatScroll";
 import { ChatView } from "@/components/client/ChatView";
 

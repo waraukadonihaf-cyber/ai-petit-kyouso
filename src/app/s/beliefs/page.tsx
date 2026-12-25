@@ -2,20 +2,21 @@ import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { requireSalonUser } from "@/lib/auth";
 import { salonCategories } from "@/lib/beliefStore";
-import { beliefFull, splitWords } from "@/lib/beliefText";
+import { beliefFull } from "@/lib/beliefText";
 import { asIsRate, draftScore } from "@/lib/draftScore";
 import { beliefUsage, topicsToTeach } from "@/lib/ideaHintData";
-import { EMOJIS, LENGTHS, TONES, callName, optionLabel } from "@/lib/replyStyle";
+import { personaOf } from "@/lib/persona";
 import { daysAgo } from "@/lib/time";
 import { serverTranscription } from "@/lib/transcribe";
 import { teachableIdeas } from "@/lib/teachIdea";
 import { Icon, type IconName } from "@/components/Icons";
 import { Row, RowList, RowMark } from "@/components/RowList";
 import { BeliefBoard } from "./BeliefBoard";
+import { PersonaText } from "./persona/PersonaText";
 
 const SAVED: Record<string, string> = {
   taught: "保存しました。次の相談から使います。",
-  style: "話し方を保存しました。",
+  persona: "人格を保存しました。次の相談から使います。",
 };
 
 export default async function BeliefsPage({ searchParams }: PageProps<"/s/beliefs">) {
@@ -29,7 +30,7 @@ export default async function BeliefsPage({ searchParams }: PageProps<"/s/belief
     topicsToTeach(me.salonId),
     prisma.approvalLog.findMany({ where: { salonId: me.salonId, originalDraft: { not: "" }, createdAt: { gte: daysAgo(30) } }, select: { choice: true, level: true } }),
     prisma.approvalLog.findMany({ where: { salonId: me.salonId, originalDraft: { not: "" }, createdAt: { gte: daysAgo(60), lt: daysAgo(30) } }, select: { choice: true, level: true } }),
-    prisma.replyScene.count({ where: { salonId: me.salonId } }),
+    prisma.replyScene.findMany({ where: { salonId: me.salonId }, orderBy: { createdAt: "asc" } }),
     teachableIdeas(me.salonId),
   ]);
   const count = beliefs.filter((b) => b.active).length;
@@ -44,13 +45,7 @@ export default async function BeliefsPage({ searchParams }: PageProps<"/s/belief
     ...(untaught ? [{ href: "/s/beliefs/store", icon: "book" as const, title: "倉庫の資料から教える", note: "「先生の考え方」の資料や文章を使う", n: `${untaught}つ` }] : []),
   ];
   const message = typeof saved === "string" ? SAVED[saved] : undefined;
-  const words = splitWords(salon.wordsUse);
-  const style = [
-    ["口調", optionLabel(TONES, salon.tone)],
-    ["長さ", optionLabel(LENGTHS, salon.replyLength)],
-    ["絵文字", optionLabel(EMOJIS, salon.emoji)],
-    ["呼び方", callName(salon.howToCall, "さくら")],
-  ];
+  const persona = personaOf(salon, scenes);
 
   return (
     <div className="space-y-6">
@@ -83,6 +78,17 @@ export default async function BeliefsPage({ searchParams }: PageProps<"/s/belief
           {message}
         </p>
       )}
+      <section>
+        <div className="flex items-center justify-between">
+          <h2 className="text-lg font-bold">分身の人格</h2>
+          <Link href="/s/beliefs/persona" className="inline-flex min-h-11 items-center pl-3 text-sm font-bold text-brand-700">
+            {persona ? "直す" : "決める"}
+          </Link>
+        </div>
+        <div className="rounded-xl border border-gray-200 p-4 text-[15px] leading-[1.9]">
+          {persona ? <PersonaText text={persona} /> : <p className="phrase text-gray-600">まだ決めていません。分身は、先生が直した返事に合わせて話します。</p>}
+        </div>
+      </section>
       {ways.length > 0 && (
         <section>
           <h2 className="mb-2 text-lg font-bold">精度を上げるには</h2>
@@ -123,40 +129,9 @@ export default async function BeliefsPage({ searchParams }: PageProps<"/s/belief
         phase1={salon.phase1HoldAll}
         serverTranscription={serverTranscription()}
       >
-        <section>
-          <div className="flex items-center justify-between">
-            <h2 className="text-lg font-bold">話し方</h2>
-            <Link href="/s/beliefs/style" className="inline-flex min-h-11 items-center pl-3 text-sm font-bold text-brand-700">
-              直す
-            </Link>
-          </div>
-          <dl className="grid grid-cols-2 gap-3 rounded-xl border border-gray-200 p-4 sm:grid-cols-4">
-            {style.map(([k, v]) => (
-              <div key={k} className="min-w-0">
-                <dt className="text-xs text-gray-600">{k}</dt>
-                <dd className="mt-0.5 break-words text-[15px] font-bold">{v}</dd>
-              </div>
-            ))}
-            {words.length > 0 && (
-              <div className="col-span-full">
-                <dt className="mb-1.5 text-xs text-gray-600">よく使う言葉</dt>
-                <dd className="flex flex-wrap gap-2 text-sm font-bold text-brand-800">
-                  {words.map((w) => (
-                    <span key={w} className="max-w-full break-words rounded-2xl bg-brand-100 px-3 py-1.5">
-                      {w}
-                    </span>
-                  ))}
-                </dd>
-              </div>
-            )}
-          </dl>
-          <div className="mt-3">
-            <RowList>
-              <Row href="/s/beliefs/style#scenes" mark={<RowMark icon="chat" />} title="こんなとき、どう返す？" note={scenes ? `${scenes}つの場面を決めています` : "つらい気持ち、あいさつ、お礼など"} />
-              <Row href="/s/beliefs/rules" mark={<RowMark icon="shield" />} title="分身が答えないこと" note="身の危険、病気や薬、離婚などの法律" />
-            </RowList>
-          </div>
-        </section>
+        <RowList>
+          <Row href="/s/beliefs/rules" mark={<RowMark icon="shield" />} title="分身が答えないこと" note="身の危険、病気や薬、離婚などの法律" />
+        </RowList>
         <section>
           <h2 className="mb-2 text-sm font-bold text-gray-600">書くのが大変なとき（使わなくても大丈夫）</h2>
           <RowList>

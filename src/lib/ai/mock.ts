@@ -1,5 +1,5 @@
-import { callName } from "@/lib/replyStyle";
-import type { DraftContext, DraftResult } from "./types";
+import { callName } from "@/lib/persona";
+import type { DraftContext, DraftResult, HelpAsk } from "./types";
 
 // APIキーが無いときに使う、決まったルールで動く仮のAI。
 // 本物のAIと同じ形の結果を返すので、すべての画面と判断ルールを試せる。
@@ -35,6 +35,15 @@ function pickBelief(message: string, ctx: DraftContext) {
   return best;
 }
 
+/** 補助の画面から頼まれたときの、仮の文 */
+function helped(help: HelpAsk, call: string, middle: string): string {
+  if (help.change === "short") return help.current.split(/(?<=[。！？!?])/).slice(0, 2).join("").trim();
+  if (help.change === "soft") return `${help.current.trim()} 無理のないところからで、大丈夫ですよ。`;
+  const wish = help.wish && `${help.wish.replace(/[。\s]+$/, "")}。`;
+  if (help.change === "other") return `${call}、${wish || "あのあと、どうしているかなと思っていました。"}また、いつでも話してくださいね。`;
+  return help.extra ? `${call}、その後いかがですか。${wish}返事は、書けるときで大丈夫です。` : `${call}、話してくれてありがとう。${wish || middle} 焦らなくて大丈夫です。`;
+}
+
 export function mockDraft(ctx: DraftContext): DraftResult {
   const text = ctx.message.normalize("NFKC");
   const topic = TOPICS.find(([re]) => re.test(text))?.[1] ?? (text.trim().length > 8 ? text.slice(0, 15) : "");
@@ -46,17 +55,17 @@ export function mockDraft(ctx: DraftContext): DraftResult {
   else if (/書いて|気持ち|整理|モヤモヤ/.test(text)) level = 1;
 
   const belief = pickBelief(text, ctx);
-  const call = callName(ctx.howToCall, ctx.client.name);
+  const call = callName(ctx.persona, ctx.client.name);
 
   const middle = belief
     ? `「${belief.title}」という考え方で一緒に見てみませんか。${belief.summary}`
     : "いま感じていることを、まずはそのまま三行くらいで書き出してみませんか。";
 
   return {
-    draft: `${call}、話してくれてありがとう。${middle} 焦らなくて大丈夫です。一緒に考えていきましょう。`,
+    draft: ctx.help ? helped(ctx.help, call, middle) : `${call}、話してくれてありがとう。${middle} 焦らなくて大丈夫です。一緒に考えていきましょう。`,
     level,
     beliefs_used: belief ? [belief.title] : [],
-    scene: "",
+    small_talk: /^(おはよう|こんにちは|こんばんは|ありがとう)/.test(text.trim()) && text.trim().length <= 30,
     topic,
     danger: false,
     medical_or_legal: /薬|病院|診断|うつ|親権|慰謝料|弁護士|調停/.test(text),

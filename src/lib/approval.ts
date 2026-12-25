@@ -3,80 +3,79 @@ import { prisma } from "./db";
 import { attachId } from "./ideaData";
 import { VOICE_ONLY_TEXT, type VoiceInput } from "./voice";
 
-export type ResolveInput = {
-  holdItemId: string;
-  actorId: string;
+/** 文の出どころ。draft：分身の下書きから、invite：セッションに誘う文から、own：先生がはじめから */
+export type ReplyFrom = "draft" | "invite" | "own";
+export const REPLY_FROM: ReplyFrom[] = ["draft", "invite", "own"];
+
+/** まとめて返したとき、いちばん新しい相談のほかに残す記録の印 */
+export const BUNDLED_NOTE = "ほかの相談とまとめて返信";
+
+export type ReplyInput = {
   salonId: string;
-  choice: Choice;
-  text?: string; // 直して送る・自分で書く・セッションに誘うときの文
-  note?: string; // 理由を一言
-  openedAt?: number; // 確認画面を開いた時刻（ミリ秒）
+  actorId: string;
+  clientId: string;
+  holdIds: string[]; // 先生が読んだうえで返す、確認待ちの相談。空なら、追加で送る1通
+  text: string;
+  from: ReplyFrom;
+  replyDraftId?: string; // 補助の画面で頼んだ下書き。空なら、届いたときに作った下書き
+  note?: string; // 直した理由を一言
+  openedAt?: number; // 画面を開いた時刻（ミリ秒）
   ideaId?: string; // 返事に添える考え方
-  voice?: VoiceInput; // 声で返信するとき（choice は OWN）。text は文字起こし
+  voice?: VoiceInput; // 声で送るとき。text は文字起こし
 };
 
-/** 先生の選択を処理する：相談者へ送信 → 確認待ちを閉じる → 承認ログに残す。送った相手のIDを返す */
-export async function resolveHold(input: ResolveInput): Promise<string> {
-  const item = await prisma.holdItem.findUnique({ where: { id: input.holdItemId } });
-  if (!item || item.salonId !== input.salonId) throw new Error("見つかりません");
-  if (item.status !== "PENDING") throw new Error("この相談はもう対応済みです");
+/** 先生の返事を1通送る。holdIds の確認待ちをまとめて閉じ、承認ログに残す */
+export async function sendReply(input: ReplyInput): Promise<void> {
+  const { salonId, clientId } = input;
+  const client = await prisma.user.findFirst({ where: { id: clientId, salonId, role: "CLIENT" } });
+  if (!client) throw new Error("見つかりません");
+  const text = input.text.trim().slice(0, 4000);
+  if (!text && !input.voice) throw new Error("送る文を入力してください");
+  const sentText = text || VOICE_ONLY_TEXT;
 
-  const salon = await prisma.salon.findUniqueOrThrow({ where: { id: item.salonId } });
-  const typed = (input.text ?? "").trim();
-
-  let sentText: string;
-  switch (input.choice) {
-    case "SEND_AS_IS":
-      if (!item.draft) throw new Error("下書きがまだありません。自分で書いて送ってください");
-      sentText = item.draft;
-      break;
-    case "EDIT_SEND":
-    case "OWN":
-      if (!typed && !input.voice) throw new Error("送る文を入力してください");
-      sentText = typed || VOICE_ONLY_TEXT;
-      break;
-    case "INVITE_SESSION":
-      sentText = typed || salon.sessionInviteText;
-      break;
-  }
-
-  const ideaId = await attachId(item.salonId, input.ideaId);
+  const [ideaId, helped] = await Promise.all([
+    attachId(salonId, input.ideaId),
+    input.from === "draft" && input.replyDraftId ? prisma.replyDraft.findFirst({ where: { id: input.replyDraftId, salonId, clientId, messageId: null } }) : null,
+  ]);
   const durationSec =
     input.openedAt && input.openedAt > 0 ? Math.max(0, Math.round((Date.now() - input.openedAt) / 1000)) : null;
 
   await prisma.$transaction(async (tx) => {
-    // 二重送信を防ぐ：PENDING のときだけ閉じる
-    const closed = await tx.holdItem.updateMany({
-      where: { id: item.id, status: "PENDING" },
-      data: { status: "DONE", resolvedAt: new Date() },
-    });
-    if (closed.count !== 1) throw new Error("この相談はもう対応済みです");
+    // 二重送信を防ぐ：PENDING のものだけ閉じる
+    const closed = input.holdIds.length
+      ? await tx.holdItem.updateManyAndReturn({
+          where: { id: { in: input.holdIds }, salonId, clientId, status: "PENDING" },
+          data: { status: "DONE", resolvedAt: new Date() },
+        })
+      : [];
+    if (input.holdIds.length && !closed.length) throw new Error("この相談はもう対応済みです。画面を開き直してください");
 
-    await tx.message.create({
-      data: {
-        salonId: item.salonId,
-        clientId: item.clientId,
-        sender: "SUPPORTER",
-        body: sentText,
-        ideaId,
-        ...(input.voice && { voice: { create: input.voice } }),
-      },
+    const message = await tx.message.create({
+      data: { salonId, clientId, sender: "SUPPORTER", body: sentText, ideaId, aiAssisted: input.from === "draft" && !input.voice, ...(input.voice && { voice: { create: input.voice } }) },
     });
-    await tx.approvalLog.create({
-      data: {
-        salonId: item.salonId,
-        holdItemId: item.id,
-        actorId: input.actorId,
-        choice: input.choice,
-        originalDraft: item.draft,
-        sentText,
-        note: (input.note ?? "").trim().slice(0, 500),
-        reason: item.reason,
-        level: item.level,
-        beliefsUsed: item.beliefsUsed,
-        durationSec,
-      },
+    if (helped) await tx.replyDraft.update({ where: { id: helped.id }, data: { messageId: message.id } });
+
+    // 下書きは、いちばん新しい相談のものを画面に出している。ほかの相談は、まとめて返したことだけを残す
+    const [main, ...others] = closed.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+    if (!main) return;
+    const draft = helped?.draft ?? main.draft;
+    const choice: Choice =
+      input.from === "invite" ? "INVITE_SESSION" : input.from === "own" || !draft ? "OWN" : text === draft.trim() ? "SEND_AS_IS" : "EDIT_SEND";
+    const log = (h: typeof main) => ({ salonId, holdItemId: h.id, actorId: input.actorId, sentText, reason: h.reason });
+    await tx.approvalLog.createMany({
+      data: [
+        {
+          ...log(main),
+          choice,
+          originalDraft: draft,
+          note: (input.note ?? "").trim().slice(0, 500),
+          level: helped?.level ?? main.level,
+          beliefsUsed: helped?.beliefsUsed ?? main.beliefsUsed,
+          durationSec,
+        },
+        // 下書きを空にして、分身の成績に数えないようにする
+        ...others.map((h) => ({ ...log(h), choice: "OWN" as const, originalDraft: "", note: BUNDLED_NOTE, level: h.level, beliefsUsed: h.beliefsUsed })),
+      ],
     });
   });
-  return item.clientId;
 }

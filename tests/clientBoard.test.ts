@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { lookOf, replyOrder, sortBoard, statusWords, waitShort, waitWords, type BoardPerson } from "@/lib/clientBoard";
+import { byPerson, lookOf, replyOrder, sortBoard, statusWords, waitShort, waitWords, type BoardPerson } from "@/lib/clientBoard";
 
 const at = Date.parse("2026-12-24T09:00:00Z"); // 日本時間 18:00
 const HOUR = 60 * 60 * 1000;
 const ago = (h: number) => new Date(at - h * HOUR);
-const person = (over: Partial<BoardPerson>): BoardPerson => ({ status: "いつも通り", waitingSince: null, lastWroteAt: null, createdAt: ago(900), ...over });
+const person = (over: Partial<BoardPerson>): BoardPerson => ({ status: "いつも通り", waitingSince: null, lastWroteAt: null, lastTalkAt: null, createdAt: ago(900), ...over });
 
 describe("相談者の状態の見せ方", () => {
   it("待っている時間は短く言う", () => {
@@ -16,7 +16,7 @@ describe("相談者の状態の見せ方", () => {
   it("状態のひとこと", () => {
     expect(statusWords(person({ status: "要注意", waitingSince: ago(2) }), at)).toBe("要注意・2時間待ち");
     expect(statusWords(person({ status: "返信待ち", waitingSince: ago(8) }), at)).toBe("返事待ち・8時間待ち");
-    expect(statusWords(person({ status: "離れそう", lastWroteAt: ago(12 * 24) }), at)).toBe("12日やりとりなし");
+    expect(statusWords(person({ status: "離れそう", lastWroteAt: ago(20 * 24), lastTalkAt: ago(12 * 24) }), at)).toBe("12日やりとりなし");
     expect(statusWords(person({ lastWroteAt: ago(24) }), at)).toBe("きのう話しました");
     expect(statusWords(person({ lastWroteAt: ago(3) }), at)).toBe("3時間前に話しました");
     expect(statusWords(person({ status: "新しく入った" }), at)).toBe("まだ相談はありません");
@@ -41,5 +41,12 @@ describe("相談者の状態の見せ方", () => {
     const h = (id: string, reason: "CAUTION" | "DIRECT" | "NEW_BELIEF" | "REVIEW" | "NONE", hours: number) => ({ id, reason, createdAt: ago(hours) });
     const { urgent, rest } = replyOrder([h("a", "NEW_BELIEF", 3), h("b", "NONE", 30), h("c", "DIRECT", 40), h("d", "CAUTION", 1), h("e", "REVIEW", 10)]);
     expect([urgent.map((x) => x.id), rest.map((x) => x.id)]).toEqual([["d", "c"], ["b", "e", "a"]]);
+  });
+
+  it("同じ人から続けて届いた相談は、急ぎの理由と、いちばん長い待ち時間でまとめる", () => {
+    const h = (id: string, clientId: string, reason: "CAUTION" | "REVIEW", hours: number) => ({ id, clientId, reason, createdAt: ago(hours) });
+    const [a, b] = byPerson([h("新", "ゆみ", "REVIEW", 1), h("危", "ゆみ", "CAUTION", 2), h("古", "ゆみ", "REVIEW", 3), h("他", "さとみ", "REVIEW", 5)]);
+    expect(a).toMatchObject({ reason: "CAUTION", createdAt: ago(3), count: 3, latest: { id: "新" } });
+    expect(b).toMatchObject({ clientId: "さとみ", count: 1 });
   });
 });

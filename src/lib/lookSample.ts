@@ -13,7 +13,7 @@ export const SAMPLE_CLIENT = { id: "sample", name: "見本", diagnosis: null };
 const HOUR = 60 * 60 * 1000;
 const at = (daysBefore: number, jstHour: number) => new Date(Date.parse(`${jstDay(now() - daysBefore * 24 * HOUR)}T00:00:00+09:00`) + jstHour * HOUR);
 
-type SampleMessage = WordMessage & { sender: Sender; card: null };
+type SampleMessage = WordMessage & { sender: Sender; card: null; aiAssisted: boolean };
 
 export function sampleMessages(): SampleMessage[] {
   const rows: [Sender, number, number, string][] = [
@@ -23,7 +23,7 @@ export function sampleMessages(): SampleMessage[] {
     ["SUPPORTER", 1, 10, "書いてみたんですね。モヤモヤは、すぐに消さなくて大丈夫。まずは、今日できたことを一つだけ数えてみませんか。"],
     ["CLIENT", 0, 0, "今日は、お昼をゆっくり食べられました。"],
   ];
-  return rows.map(([sender, d, h, body], i) => ({ id: `sample-${i}`, sender, body, createdAt: at(d, h), voice: null, card: null }));
+  return rows.map(([sender, d, h, body], i) => ({ id: `sample-${i}`, sender, body, createdAt: at(d, h), voice: null, card: null, aiAssisted: sender === "SUPPORTER" }));
 }
 
 export function lookSalon(salonId: string) {
