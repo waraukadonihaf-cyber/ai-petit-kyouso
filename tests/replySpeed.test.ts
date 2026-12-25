@@ -18,10 +18,10 @@ describe("いつもの返事の早さ", () => {
   it("返していない相談も、待った時間で数える", () => {
     const quick = [1, 1, 1, 1, 1].map((t) => ask(100, t));
     expect(usualSpeed(quick, AT)?.label).toBe("1時間");
-    expect(usualSpeed([...quick, ask(40, null), ask(40, null)], AT)?.label).toBe("2日");
+    expect(usualSpeed([...quick, ask(10, null), ask(10, null)], AT)?.label).toBe("半日");
   });
-  it("3日より長いときは出さない", () => {
-    expect(usualSpeed([90, 90, 90, 90, 90].map((t) => ask(100, t)), AT)).toBeNull();
+  it("1日より長いときは出さない", () => {
+    expect(usualSpeed([1, 1, 1, 25, 25].map((t) => ask(100, t)), AT)).toBeNull();
   });
 });
 
