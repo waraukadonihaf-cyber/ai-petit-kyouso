@@ -5,6 +5,7 @@ import { adminPeople } from "@/lib/adminPeople";
 import { adminSalons } from "@/lib/adminSalons";
 import { aiEnabled } from "@/lib/ai";
 import { fmtDate } from "@/lib/labels";
+import { unreadFromSupporters } from "@/lib/opsNotes";
 import { ROLE_LABEL } from "@/lib/roles";
 import { ConcernMark } from "@/components/ConcernMark";
 import { Icon } from "@/components/Icons";
@@ -15,11 +16,12 @@ const FIRST = 5;
 
 export default async function AdminPage() {
   await requireRole("OPS");
-  const [salons, people, unread, latest] = await Promise.all([
+  const [salons, people, unread, latest, replies] = await Promise.all([
     adminSalons(),
     adminPeople(),
     prisma.notification.count({ where: { readAt: null } }),
     prisma.notification.findFirst({ where: { readAt: null }, orderBy: { createdAt: "desc" }, include: { salon: true } }),
+    unreadFromSupporters(),
   ]);
   const unregistered = people.filter((p) => !p.registered);
   // 急ぎの相談があるサロンは、上の青い枠で知らせている
@@ -50,6 +52,24 @@ export default async function AdminPage() {
         <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
           いまは<strong>仮のAI</strong>で動いています。本物のAIにするには、サーバーの環境変数に ANTHROPIC_API_KEY を設定してください。
         </p>
+      )}
+
+      {replies.length > 0 && (
+        <section className="space-y-2">
+          <h2 className="text-lg font-bold">先生からの返事</h2>
+          <ul className="card divide-y divide-gray-100 p-0">
+            {replies.map((n) => (
+              <li key={n.id} className="flex items-center gap-3 px-4 py-3">
+                <InitialFace name={n.salon.supporterName} />
+                <div className="min-w-0 flex-1 text-sm">
+                  <p className="truncate font-bold">{n.salon.supporterName}</p>
+                  <p className="truncate text-gray-600">{n.body}</p>
+                </div>
+                <Link href={`/admin/salons?open=${n.salonId}`} aria-label={`${n.salon.supporterName}の返事を見る`} className="btn-secondary px-4">見る</Link>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
 
       {concerned.length > 0 && (

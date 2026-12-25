@@ -8,13 +8,14 @@ export type ClientStatus = "要注意" | "直接話したい" | "返信待ち" |
 export function clientStatus(
   client: User,
   pending: Pick<HoldItem, "reason">[],
-  lastClientMessage: Pick<Message, "createdAt"> | null,
+  /** 本人の相談か、先生からの言葉の、新しいほう。声をかけたばかりの人を「離れそう」にしない */
+  lastTalk: Pick<Message, "createdAt"> | null,
   now = Date.now(),
 ): ClientStatus {
   if (pending.some((p) => p.reason === "CAUTION")) return "要注意";
   if (pending.some((p) => p.reason === "DIRECT")) return "直接話したい";
   if (pending.length > 0) return "返信待ち";
-  const last = lastClientMessage?.createdAt.getTime() ?? client.createdAt.getTime();
+  const last = lastTalk?.createdAt.getTime() ?? client.createdAt.getTime();
   if (now - last > 10 * DAY) return "離れそう";
   if (now - client.createdAt.getTime() < 14 * DAY) return "新しく入った";
   return "いつも通り";
