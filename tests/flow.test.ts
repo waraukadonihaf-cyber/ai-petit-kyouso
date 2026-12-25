@@ -126,9 +126,11 @@ describe.skipIf(!enabled)("相談から承認までの流れ", () => {
 
   it("返したあとも分身に下書きを頼めて、追加の1通として送れる", async () => {
     const before = await prisma.message.count({ where: { clientId } });
-    const { saved } = await helpDraft(salonId, clientId, { wish: "昨日は眠れたか聞きたい", current: "" });
-    expect(saved.draft).toContain("昨日は眠れたか聞きたい");
-    const short = (await helpDraft(salonId, clientId, { wish: "", change: "short", current: "一文目。二文目。三文目。" })).saved;
+    const { saved } = await helpDraft(salonId, clientId, { add: "まず自分の土台を整える", current: "" });
+    expect(saved).toMatchObject({ beliefsUsed: ["まず自分の土台を整える"], draft: expect.stringContaining("まず自分の土台を整える") });
+    // 足さなければ、考え方は入らない。登録に無い名前も入れない
+    for (const add of ["", "登録に無い考え方"]) expect((await helpDraft(salonId, clientId, { add, current: "" })).saved).toMatchObject({ beliefsUsed: [], draft: expect.not.stringContaining("考え方") });
+    const short = (await helpDraft(salonId, clientId, { add: "", change: "short", current: "一文目。二文目。三文目。" })).saved;
     expect(short.draft).toBe("一文目。二文目。");
     // 頼んだだけでは、相談者に届かない
     expect(await prisma.message.count({ where: { clientId } })).toBe(before);
@@ -141,7 +143,7 @@ describe.skipIf(!enabled)("相談から承認までの流れ", () => {
 
   it("補助で作り直した下書きから返すと、その下書きと比べて記録する", async () => {
     const hold = (await handleClientMessage(clientId, "今日も少し疲れています"))!;
-    const { saved } = await helpDraft(salonId, clientId, { wish: "", change: "other", current: hold.draft });
+    const { saved } = await helpDraft(salonId, clientId, { add: "", change: "other", current: hold.draft });
     await reply([hold.id], { from: "draft", replyDraftId: saved.id, text: saved.draft });
     expect(await prisma.approvalLog.findUniqueOrThrow({ where: { holdItemId: hold.id } })).toMatchObject({ choice: "SEND_AS_IS", originalDraft: saved.draft });
   });
@@ -149,7 +151,7 @@ describe.skipIf(!enabled)("相談から承認までの流れ", () => {
   it("別のサロンの先生は、送ることも下書きを頼むこともできない", async () => {
     const other = await prisma.salon.create({ data: { name: "別", supporterName: "別の先生" } });
     await expect(sendReply({ salonId: other.id, actorId: supporterId, clientId, holdIds: [], from: "own", text: "x" })).rejects.toThrow("見つかりません");
-    await expect(helpDraft(other.id, clientId, { wish: "", current: "" })).rejects.toThrow();
+    await expect(helpDraft(other.id, clientId, { add: "", current: "" })).rejects.toThrow();
   });
 
   it("全件確認をオフにし、自律レベル3なら自動で送る", async () => {

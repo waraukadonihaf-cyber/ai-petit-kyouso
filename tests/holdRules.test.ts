@@ -6,6 +6,7 @@ const ai = (o: Partial<DraftResult> = {}): DraftResult => ({
   draft: "下書き",
   level: 0,
   beliefs_used: ["まず自分の土台を整える"],
+  beliefs_fit: [],
   small_talk: false,
   topic: "話題",
   danger: false,

@@ -79,11 +79,15 @@ export async function draftReply(holdId: string) {
     ...(await replyContext(client, salon.id, { createdAt: { lt: message.createdAt } }, { at: message.createdAt, withNotes: salon.phase1HoldAll })),
     message: body,
     today: fullDay(message.createdAt),
+    // 先生が確かめる設定なら、話の流れだけで書き、考え方は先生が足す。自動で送ることがある設定では、登録された考え方だけを元にする
+    add: salon.phase1HoldAll ? "" : undefined,
   };
 
   const { result, mode } = await generateDraft(ctx);
+  const byFlow = ctx.add !== undefined;
   const decision = decideHold({
-    ai: result,
+    // 考え方を入れていない下書きでは、合いそうな考え方があるかで、足りているかを決める
+    ai: byFlow ? { ...result, beliefs_used: result.beliefs_fit } : result,
     keywordHit: received.danger,
     knownBeliefs: ctx.beliefs,
     worsenedBefore: client.worsenedBefore,
@@ -99,7 +103,8 @@ export async function draftReply(holdId: string) {
       level: Math.max(0, Math.min(4, Math.round(result.level))),
       draft: result.draft,
       rationale: keyword ? `${keywordNote(keyword)}${result.rationale}` : result.rationale,
-      beliefsUsed: decision.beliefsUsed,
+      beliefsUsed: byFlow ? [] : decision.beliefsUsed,
+      beliefsFit: knownTitles(ctx, result.beliefs_fit),
       topic: result.topic.slice(0, 60),
       danger: decision.danger,
       aiMode: keyword && mode === "mock" ? "keyword" : mode,
@@ -156,8 +161,10 @@ async function replyContext(client: User, salonId: string, history: Prisma.Messa
   };
 }
 
-/** 先生が補助の画面から頼んだ下書きを作る。相談者には送らない。返していない相談が無ければ、追加で送る1通になる */
-export async function helpDraft(salonId: string, clientId: string, ask: Omit<HelpAsk, "extra">) {
+const knownTitles = (ctx: Pick<DraftContext, "beliefs">, titles: string[]) => titles.filter((t) => ctx.beliefs.some((b) => b.title === t)).slice(0, 2);
+
+/** 先生が補助の画面から頼んだ下書きを作る。add は、入れる考え方（空なら入れない）。相談者には送らない。返していない相談が無ければ、追加で送る1通になる */
+export async function helpDraft(salonId: string, clientId: string, ask: Omit<HelpAsk, "extra"> & { add: string }) {
   const client = await prisma.user.findFirstOrThrow({ where: { id: clientId, salonId, role: "CLIENT" } });
   const waiting = await prisma.holdItem.findMany({
     where: { clientId, status: "PENDING" },
@@ -167,25 +174,25 @@ export async function helpDraft(salonId: string, clientId: string, ask: Omit<Hel
   // 先生が必ず確かめてから送るので、メモも渡す
   const now = new Date();
   const ctx = await replyContext(client, salonId, { id: { notIn: waiting.map((h) => h.messageId) } }, { at: waiting[0]?.message.createdAt ?? now, withNotes: true });
+  const add = ctx.beliefs.some((b) => b.title === ask.add) ? ask.add : "";
   const { result, mode } = await generateDraft({
     ...ctx,
     message: waiting.map((h) => h.message.body).join("\n"),
     today: fullDay(now),
-    help: { ...ask, extra: waiting.length === 0 },
+    help: { change: ask.change, current: ask.current, extra: waiting.length === 0 },
+    add,
   });
-  const known = new Set(ctx.beliefs.map((b) => b.title));
   const saved = await prisma.replyDraft.create({
     data: {
       salonId,
       clientId,
-      wish: ask.wish,
       draft: result.draft,
       level: Math.max(0, Math.min(4, Math.round(result.level))),
-      beliefsUsed: result.beliefs_used.filter((t) => known.has(t)),
+      beliefsUsed: add ? [add] : [],
       aiMode: mode,
     },
   });
-  return { saved, rationale: result.rationale, heavy: result.danger || result.medical_or_legal || saved.level >= 3 };
+  return { saved, fit: knownTitles(ctx, result.beliefs_fit), rationale: result.rationale, heavy: result.danger || result.medical_or_legal || saved.level >= 3 };
 }
 
 const keywordNote = (keyword: string) => `要注意キーワード「${keyword}」を検出しました。`;

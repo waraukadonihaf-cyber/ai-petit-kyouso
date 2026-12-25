@@ -1,30 +1,54 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
-import { DraftSchema, type DraftContext, type DraftResult } from "./types";
+import { DraftSchema, type BeliefInput, type DraftContext, type DraftResult } from "./types";
 
 export const DEFAULT_MODEL = "claude-opus-5-5";
 
+const full = (b: BeliefInput, i: number) =>
+  [
+    `${i + 1}. ${b.title}`,
+    `   使うところ：${b.category ? `${b.category}の相談` : "どの相談にも"}`,
+    `   一言で：${b.summary}`,
+    `   詳しく：${b.body || "（なし）"}`,
+    ...(b.model ? [`   先生のお手本：相談「${b.model.ask}」→ 返信「${b.model.reply}」`] : []),
+  ].join("\n");
+
+/** 何を元に書くか。考え方を先生が足す形（add）では、話の流れを元にし、考え方は候補の名前だけを渡す */
+function basis(ctx: DraftContext): { rules: string; beliefs: string } {
+  if (ctx.add === undefined)
+    return {
+      rules: `- 返信は、下の「登録された考え方」だけを元に書く。登録に無い助言や、あなた自身の意見は足さない。
+- 当てはまる考え方が無いときは、beliefs_used を空にし、気持ちを受け止める短い返信だけを書く。あいさつやお礼など、助言のいらないメッセージには、考え方がなくても下の「人格」に合わせて返してよい。`,
+      beliefs: `# 登録された考え方\n${ctx.beliefs.map(full).join("\n") || "（まだ登録がありません）"}`,
+    };
+  const added = ctx.beliefs.filter((b) => b.title === ctx.add);
+  return {
+    rules: `- 返信は、「最近のやりとり」と「これまでの記録」の流れを読んで考える。前に話したことや先生が返したことにつながるように、受け止める言葉や、続きを話しやすくする問いかけを書く。
+- 流れに無い教えや助言、あなた自身の意見は足さない。
+${
+  added.length
+    ? "- 先生が、下の「入れる考え方」を足すと決めた。流れに合う形で、自然に入れる。beliefs_used には、その考え方だけを書く。"
+    : "- 先生の考え方は、入れない。beliefs_used は空にする。"
+}
+- 「考え方の候補」は、beliefs_fit を選ぶためだけに読む。返信には入れない。`,
+    beliefs: `${added.length ? `# 入れる考え方\n${added.map(full).join("\n")}\n\n` : ""}# 考え方の候補
+${
+  ctx.beliefs
+    .filter((b) => b.title !== ctx.add)
+    .map((b) => `- ${b.title}${b.category ? `（${b.category}の相談）` : ""}：${b.summary}`)
+    .join("\n") || "（ありません）"
+}`,
+  };
+}
+
 export function systemPrompt(ctx: DraftContext): string {
-  const beliefs = ctx.beliefs.length
-    ? ctx.beliefs
-        .map((b, i) =>
-          [
-            `${i + 1}. ${b.title}`,
-            `   使うところ：${b.category ? `${b.category}の相談` : "どの相談にも"}`,
-            `   一言で：${b.summary}`,
-            `   詳しく：${b.body || "（なし）"}`,
-            ...(b.model ? [`   先生のお手本：相談「${b.model.ask}」→ 返信「${b.model.reply}」`] : []),
-          ].join("\n"),
-        )
-        .join("\n")
-    : "（まだ登録がありません）";
+  const { rules, beliefs } = basis(ctx);
 
   return `あなたは、悩み相談の伴走支援者「${ctx.supporterName}」の分身として、相談への返信の下書きを書きます。
 下書きは必ず先生本人が確認してから相談者に届きます。
 
 # 守ること
-- 返信は、下の「登録された考え方」だけを元に書く。登録に無い助言や、あなた自身の意見は足さない。
-- 当てはまる考え方が無いときは、beliefs_used を空にし、気持ちを受け止める短い返信だけを書く。あいさつやお礼など、助言のいらないメッセージには、考え方がなくても下の「人格」に合わせて返してよい。
+${rules}
 - 身の危険・自傷他害の兆候があれば danger を true にし、専門窓口につなぐ前提の短い返信にする。
 - 体調・服薬・診断、離婚や親権などの法的判断は答えず、medical_or_legal を true にする。
 - 返信は相談者向けの話し言葉で書く。箇条書きは使わない。
@@ -49,7 +73,6 @@ ${ctx.persona.trim() || "（決めていません）"}
 0 気持ちを受け止める／1 内省・ワーク／2 行動の準備（例：伝えたいことを一行で書く）
 3 相手への行動を後押しする（例：話し合いを切り出す）／4 取り返しのつかない決断（例：別居・離婚）
 
-# 登録された考え方
 ${beliefs}`;
 }
 
@@ -95,7 +118,6 @@ function ask({ message, help, today }: DraftContext): string {
   const parts = help?.extra
     ? [`# 今回${on}\n新しい相談は届いていません。先生から追加で送る1通を書いてください。前に送った返信のくりかえしにせず、短めにする。`]
     : [`# 今回の相談${on}\n${message}`];
-  if (help?.wish) parts.push(`# 先生が伝えたいこと\n先生本人の言葉なので、登録された考え方に無くても、必ず入れる。\n${help.wish}`);
   if (help?.change) parts.push(`# いまの下書き\n${help.current}\n\n# 直し方\n${CHANGE[help.change]}`);
   return parts.join("\n\n");
 }
