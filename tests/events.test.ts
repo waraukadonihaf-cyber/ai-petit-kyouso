@@ -19,7 +19,14 @@ const event = (id: string, startsAt: Date, clients: string[] = []): EventWithEnt
   entries: clients.map((clientId) => ({ clientId })),
 });
 
-describe("相談者の「会える」", () => {
+describe("相談者の「セッション」", () => {
+  it("個別セッションは、本人にだけ出す", () => {
+    const list = [{ ...event("one", jst("26T20:00"), ["you"]), kind: "SESSION" }, { ...event("open", jst("26T20:00")), kind: "SESSION" }];
+    expect(splitEvents(list, "me", jst("25T12:00"))).toEqual({ mine: [], others: [] });
+    expect(splitEvents(list, "you", jst("25T12:00")).mine.map((e) => e.id)).toEqual(["one"]);
+  });
+
+
   it("自分の予約は終わるまで、ほかの予定は始まるまで出す", () => {
     const list = [event("mine", jst("26T20:00"), ["me"]), event("other", jst("26T20:00"), ["you"])];
     const ids = (at: Date) => {

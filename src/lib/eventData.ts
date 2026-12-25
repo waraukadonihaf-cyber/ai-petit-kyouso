@@ -17,7 +17,7 @@ export async function clientEvents(salonId: string, clientId: string): Promise<C
   return splitEvents(events, clientId, new Date());
 }
 
-/** 予定1つ。取りやめ・終わった・始まっていて申し込んでいないものは null */
+/** 予定1つ。取りやめ・終わった・始まっていて申し込んでいないもの・ほかの人の個別セッションは null */
 export async function clientEvent(salonId: string, clientId: string, id: string): Promise<{ event: EventWithEntries; joined: boolean } | null> {
   const event = await prisma.event.findFirst({ where: { id, salonId, cancelledAt: null, startsAt: { gt: oldest() } }, include: { entries } });
   if (!event) return null;
@@ -31,6 +31,22 @@ export function cancelledEvents(clientId: string) {
     where: { cancelledAt: { not: null }, startsAt: { gt: daysAgo(7) }, entries: { some: { clientId, cancelSeenAt: null } } },
     orderBy: { startsAt: "asc" },
   });
+}
+
+export type SessionInput = Pick<Event, "startsAt" | "durationMin" | "place" | "note" | "bring">;
+
+/** 先生が、相談者1人との個別セッションを入れる。申し込みはいらず、すぐ本人の予定になる */
+export async function addSession(salonId: string, clientId: string, data: SessionInput): Promise<boolean> {
+  const client = await prisma.user.findFirst({ where: { id: clientId, salonId, role: "CLIENT" }, select: { id: true } });
+  if (!client) return false;
+  await prisma.event.create({ data: { ...data, salonId, kind: "SESSION", title: "個別セッション", capacity: 1, entries: { create: { clientId } } } });
+  return true;
+}
+
+/** 前の個別セッションで使った、参加するURLや場所。次に入れるときに、はじめから入れておく */
+export async function lastSessionPlace(salonId: string): Promise<string> {
+  const last = await prisma.event.findFirst({ where: { salonId, kind: "SESSION", place: { not: "" } }, orderBy: { createdAt: "desc" }, select: { place: true } });
+  return last?.place ?? "";
 }
 
 export type EventEdit = Pick<Event, "title" | "startsAt" | "durationMin" | "capacity" | "place" | "note" | "bring" | "memo">;

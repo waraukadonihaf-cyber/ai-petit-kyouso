@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Event } from "@prisma/client";
 import { ackCancelled, ackMoved } from "@/app/c/actions";
 import { Icon } from "@/components/Icons";
-import { eventTime, untilLabel, type EventWithEntries } from "@/lib/events";
+import { eventTime, placeUrl, untilLabel, type EventWithEntries } from "@/lib/events";
 import { EVENT_KINDS, fmtEventDate, seatsLeft } from "@/lib/platform";
 
 export function KindBadge({ kind }: { kind: string }) {
@@ -46,28 +46,35 @@ export function EventRow({ event: e, base }: { event: EventWithEntries; base: st
   );
 }
 
-/** 自分の予約。ホームでは白いカード、「会える」では色のついたカードで出す */
-export function NextMeeting({ event: e, base, label, color = false }: { event: Event; base: string; label: string; color?: boolean }) {
+/** 自分の予約。当日は、ここから参加できる */
+export function NextMeeting({ event: e, base, label }: { event: Event; base: string; label: string }) {
+  const until = untilLabel(e.startsAt, new Date());
+  const url = until === "今日" || until === "いま開催中" ? placeUrl(e.place) : null;
   return (
-    <Link href={`${base}/events/${e.id}`} className={`block rounded-card p-6 ${color ? "bg-mesh" : "bg-white shadow-xs"}`}>
-      <span className="flex items-center justify-between">
-        <span className="text-[13px] font-medium">{label}</span>
-        <span className="rounded-full bg-fill px-3 py-1 text-xs font-medium text-on-fill">{untilLabel(e.startsAt, new Date())}</span>
-      </span>
-      <span className="mt-4 flex items-center gap-4">
-        <EventDate date={e.startsAt} className={color ? "bg-white/80" : "bg-canvas"} />
-        <span className="min-w-0 flex-1">
-          <span className="headline block text-[1.6rem] leading-tight">{eventTime(e.startsAt)}から</span>
-          <span className="mt-1 block break-words text-sm">
-            {e.title}（{e.durationMin}分）
+    <section className="bg-mesh rounded-card p-6">
+      <Link href={`${base}/events/${e.id}`} className="block">
+        <span className="flex items-center justify-between gap-3">
+          <span className="text-[13px] font-medium">{label}</span>
+          <span className="shrink-0 rounded-full bg-fill px-3 py-1 text-xs font-medium text-on-fill">{until}</span>
+        </span>
+        <span className="mt-4 flex items-center gap-4">
+          <EventDate date={e.startsAt} className="bg-white/80" />
+          <span className="min-w-0 flex-1">
+            <span className="headline block text-[1.6rem] leading-tight">{eventTime(e.startsAt)}から</span>
+            <span className="mt-1 block break-words text-sm">{e.kind === "SESSION" ? `${e.durationMin}分` : `${e.title}（${e.durationMin}分）`}</span>
           </span>
         </span>
-      </span>
-      <span className={`mt-5 flex items-center justify-between border-t pt-4 text-sm font-medium ${color ? "border-black/15" : "border-gray-200"}`}>
-        参加方法と持ち物を見る
-        <Icon name="next" />
-      </span>
-    </Link>
+        <span className="mt-5 flex items-center justify-between border-t border-black/15 pt-4 text-sm font-medium">
+          {url ? "くわしく見る" : "参加方法と持ち物を見る"}
+          <Icon name="next" />
+        </span>
+      </Link>
+      {url && (
+        <a href={url} target="_blank" rel="noopener noreferrer" className="btn-primary mt-4 h-13 w-full text-base">
+          ここから入る
+        </a>
+      )}
+    </section>
   );
 }
 
