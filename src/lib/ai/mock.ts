@@ -37,7 +37,7 @@ function pickBelief(message: string, ctx: DraftContext) {
 
 export function mockDraft(ctx: DraftContext): DraftResult {
   const text = ctx.message.normalize("NFKC");
-  const topic = TOPICS.find(([re]) => re.test(text))?.[1] ?? text.slice(0, 15);
+  const topic = TOPICS.find(([re]) => re.test(text))?.[1] ?? (text.trim().length > 8 ? text.slice(0, 15) : "");
 
   let level = 0;
   if (/離婚|別居|家を出/.test(text)) level = 4;

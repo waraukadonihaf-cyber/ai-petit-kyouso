@@ -43,6 +43,7 @@ describe("仮のAI", () => {
     expect(r.draft).toContain("Bさん");
   });
   it("離婚はL4、直接話したいを拾う", () => {
+    expect(mockDraft(ctx("はーい")).topic).toBe(""); // あいさつは、話題として数えない
     expect(mockDraft(ctx("離婚したほうがいいでしょうか")).level).toBe(4);
     expect(mockDraft(ctx("先生と直接話したいです")).wants_direct).toBe(true);
   });

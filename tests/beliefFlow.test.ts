@@ -88,4 +88,25 @@ describe.skipIf(!enabled)("分身が使う考え方", () => {
     await prisma.ideaCategory.delete({ where: { id: categoryId } });
     expect((await find("新しい名前")).categoryId).toBeNull();
   });
+
+  it("倉庫の資料から教えると印と分類が付き、ほかのサロンの資料は読めない", async () => {
+    const { findBeliefsInIdea, teachableIdeas } = await import("@/lib/teachIdea");
+    const category = await prisma.ideaCategory.create({ data: { salonId, name: "仕事" } });
+    const text = await prisma.idea.create({ data: { salonId, kind: "TEXT", title: "休む日に", body: "休むのも仕事。\n無理をしない。", categoryId: category.id } });
+    const video = await prisma.idea.create({ data: { salonId, kind: "VIDEO", title: "動画", videoId: "abcdefghijk" } });
+    await prisma.idea.create({ data: { salonId, kind: "TEXT", title: "書きかけ" } });
+    expect((await teachableIdeas(salonId)).map((i) => i.title).sort()).toEqual(["休む日に", "動画"].sort());
+
+    expect(await findBeliefsInIdea(salonId, text.id)).toMatchObject({ byAi: false, found: [{ title: "休む日に", summary: "休むのも仕事。" }] });
+    expect((await findBeliefsInIdea(salonId, video.id)).error).toContain("動画の中身は読めない");
+    expect((await findBeliefsInIdea(otherId, text.id)).error).toBeTruthy();
+
+    await store.teachPicked(salonId, [{ title: "休むのも仕事", summary: "", body: "" }], text.id);
+    await store.teachPicked(otherId, [{ title: "よその資料", summary: "", body: "" }], text.id);
+    expect(await find("休むのも仕事")).toMatchObject({ sourceIdeaId: text.id, categoryId: category.id });
+    expect((await prisma.belief.findFirstOrThrow({ where: { salonId: otherId, title: "よその資料" } })).sourceIdeaId).toBeNull();
+    expect((await teachableIdeas(salonId)).map((i) => [i.title, i.taught])).toEqual([["動画", false], ["休む日に", true]]);
+    await prisma.idea.delete({ where: { id: text.id } });
+    expect((await find("休むのも仕事")).sourceIdeaId).toBeNull();
+  });
 });
