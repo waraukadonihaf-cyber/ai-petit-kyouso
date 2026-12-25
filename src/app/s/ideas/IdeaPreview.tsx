@@ -8,7 +8,7 @@ import { IdeaRow } from "@/components/client/IdeaRow";
 import { IdeaView } from "@/components/client/IdeaView";
 
 /** 載せる前に、相談者からの見え方を確かめる。相談者の画面と同じ部品で出す */
-export function IdeaPreview({ idea, no, by, dailyWord }: { idea: ShownIdea; no: number; by: string; dailyWord: string }) {
+export function IdeaPreview({ idea, no, by }: { idea: ShownIdea; no: number; by: string }) {
   const [at, setAt] = useState<"open" | "list" | "home">("open");
   return (
     <>
@@ -37,8 +37,8 @@ export function IdeaPreview({ idea, no, by, dailyWord }: { idea: ShownIdea; no: 
         ) : (
           <div className="pt-7">
             <div aria-hidden className="bg-mesh absolute inset-x-0 top-0 -z-10 h-80 [mask-image:linear-gradient(#000_60%,transparent)]" />
-            <p className="text-[13px] font-medium">{by}の、今日のことば</p>
-            <p className="phrase headline mt-2 line-clamp-3 text-[1.9rem] leading-[1.32]">{dailyWord}</p>
+            <p className="phrase headline text-[1.9rem] leading-[1.32]">{by}に届きました</p>
+            <p className="mt-2 text-[15px]">お返事をお待ちください</p>
             <TalkLink className="my-4" />
             <div className="card px-5 py-1.5">
               <IdeaHomeRow idea={idea} by={by} waiting />

@@ -1,5 +1,4 @@
 import type { Event, Salon } from "@prisma/client";
-import { DEFAULT_WORD } from "@/lib/platform";
 import { CLIENT_BASE } from "@/lib/clientBase";
 import { pickQuote, type WordMessage } from "@/lib/talkText";
 import { eventTime, untilLabel, type ClientEvents, type MovedEvent } from "@/lib/events";
@@ -40,7 +39,12 @@ export function HomeView({
   idea: ShownIdea | null;
 }) {
   const replied = unread.length > 0;
-  const dailyWord = salon.dailyWord || DEFAULT_WORD;
+  // いちばん上の大きな文字は、相談がいまどうなっているか
+  const now = replied
+    ? { title: "返事が届きました", note: pickQuote(unread) }
+    : pending
+      ? { title: `${salon.supporterName}に届きました`, note: usual ? `いつもは、${usual}くらいで返しています` : "お返事をお待ちください" }
+      : { title: "いつでも相談してください", note: "" };
   const next = events.mine[0];
   const askDiagnosis = !me.diagnosis && base === CLIENT_BASE;
 
@@ -48,21 +52,14 @@ export function HomeView({
     <div className="space-y-3">
       {/* 画面の上いっぱいに広がる、にじんだ色 */}
       <div aria-hidden className="bg-mesh absolute inset-x-0 top-0 -z-10 h-[30rem] [mask-image:linear-gradient(#000_60%,transparent)]" />
-      <h1 className="flex items-center justify-between gap-3 text-[15px] font-medium">
-        <span>{me.name}さん、おかえりなさい</span>
+      <div className="flex items-center justify-between gap-3 text-[15px] font-medium">
+        <span>{me.name}さん</span>
         <SalonFace salon={salon} className="h-11 w-11 rounded-full ring-2 ring-white/80" />
-      </h1>
-      {replied ? (
-        <section className="pb-5 pt-8">
-          <p className="text-[13px] font-medium">{salon.supporterName}から、返事が届きました</p>
-          <p className="phrase headline mt-3 break-words text-[1.7rem] leading-[1.45]">{pickQuote(unread)}</p>
-        </section>
-      ) : (
-        <section className="pb-5 pt-8">
-          <p className="text-[13px] font-medium">{salon.supporterName}の、今日のことば</p>
-          <p className="phrase headline mt-3 text-[2.35rem] leading-[1.32]">{dailyWord}</p>
-        </section>
-      )}
+      </div>
+      <section className="pb-5 pt-8">
+        <h1 className="phrase headline text-[2.2rem] leading-[1.32]">{now.title}</h1>
+        {now.note && <p className={`phrase mt-3 break-words leading-relaxed ${replied ? "text-[17px]" : "text-[15px]"}`}>{now.note}</p>}
+      </section>
       {moved.map((m) => (
         <MovedNotice key={m.event.id} event={m.event} from={m.from} base={base} />
       ))}
@@ -70,19 +67,7 @@ export function HomeView({
         <CancelledNotice key={e.id} event={e} supporterName={salon.supporterName} />
       ))}
       <TalkLink href={`${base}/chat`} label={replied ? "返事を読む" : undefined} />
-      {pending && (
-        <div className="card flex items-center gap-4 px-5 py-4">
-          <SalonFace salon={salon} className="h-12 w-12 shrink-0 rounded-full" />
-          <p>
-            <span className="block text-[15px] font-medium">{salon.supporterName}に届きました</span>
-            <span className="phrase mt-0.5 block text-[13px] leading-relaxed text-gray-700">
-              {usual ? `いつもは、${usual}くらいで返しています` : "お返事をお待ちください"}
-            </span>
-          </p>
-        </div>
-      )}
-
-      {(replied || next || askDiagnosis || idea) && (
+      {(next || askDiagnosis || idea) && (
         <div className="card divide-y divide-gray-100 px-5 py-1.5">
           {next && (
             <HomeRow
@@ -99,7 +84,6 @@ export function HomeView({
           )}
           {askDiagnosis && <HomeRow href="/c/start" mark={<Icon name="check" />} label="あなたのことを知るために" title="かんたん悩み診断に答える" />}
           {idea && <IdeaHomeRow idea={idea} by={salon.supporterName} waiting={pending} base={base} />}
-          {replied && <HomeRow mark={<Icon name="file" />} label="今日のことば" title={dailyWord} arrow={false} />}
         </div>
       )}
     </div>
