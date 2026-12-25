@@ -14,7 +14,7 @@ export default async function AdminSafetyPage() {
       <form action={saveSafety} className="card space-y-5 md:p-6">
         <div>
           <label htmlFor="keywords" className="font-bold">要注意の言葉（1行に1つ）</label>
-          <p className="mb-2 text-sm text-gray-600">相談にこの言葉が入っていると、AIより先に「要注意」と判断して、運営に通知します。「助けて」は、「助けてくれた」「助けてもらった」のような言い方では反応しません。</p>
+          <p className="mb-2 text-sm text-gray-600">相談にこの言葉が入っていると、AIより先に「要注意」と判断して、運営に通知します。「助けて」は、「助けてくれた」「助けてもらった」、「殺す」は、「感情を押し殺す」「息を殺す」のような言い方では反応しません。</p>
           <textarea id="keywords" name="keywords" rows={9} defaultValue={safety.keywords.join("\n")} className="input" />
         </div>
         <div>
