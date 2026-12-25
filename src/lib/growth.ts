@@ -3,7 +3,7 @@ import type { Choice } from "@prisma/client";
 /** くらべるには、自分で書いた返事と、分身の下書きからの返事が、それぞれこの数だけ要る */
 export const NEED = 5;
 /** これより長いものは、画面を開いたまま離れていたとみなして数えない（秒） */
-const LEFT_OPEN = 30 * 60;
+export const LEFT_OPEN = 30 * 60;
 const RECENT = 30;
 
 export type TimedReply = { choice: Choice; durationSec: number | null };
@@ -11,7 +11,7 @@ type Compare = { ownSec: number; draftSec: number; alone: number | null };
 export type Growth = { people: number; ownLeft: number; draftLeft: number; compare: Compare | null };
 
 /** ふつうの1件にかかった時間。とび抜けて長い1件に引っぱられないよう、真ん中の値を使う */
-function median(list: number[]): number {
+export function median(list: number[]): number {
   const s = [...list].sort((a, b) => a - b);
   const mid = s.length >> 1;
   return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;

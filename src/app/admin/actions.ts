@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { DEFAULT_CATEGORIES } from "@/lib/ideaStore";
 import { requireRole } from "@/lib/auth";
+import { addNote } from "@/lib/opsNotes";
 import { STAFF_LINK_DAYS, issueStaffLink } from "@/lib/tokens";
 import { fmtDay } from "@/lib/labels";
 import type { LinkResult } from "@/components/LinkForm";
@@ -69,6 +70,20 @@ export async function updateSalonFlags(fd: FormData) {
       showAiNote: fd.get("showAiNote") === "on",
     },
   });
+  revalidatePath("/admin", "layout");
+}
+
+/** 先生のホームに出る、運営からのひとこと */
+export async function sendOpsNote(fd: FormData) {
+  const ops = await requireRole("OPS");
+  await addNote(str(fd, "salonId", 40), ops.id, true, str(fd, "body", 1000));
+  revalidatePath("/admin", "layout");
+}
+
+/** 先生からの返事を読んだ */
+export async function markOpsNotesRead(fd: FormData) {
+  await requireRole("OPS");
+  await prisma.opsNote.updateMany({ where: { salonId: str(fd, "salonId", 40), fromOps: false, readAt: null }, data: { readAt: new Date() } });
   revalidatePath("/admin", "layout");
 }
 

@@ -6,7 +6,7 @@ import { Icon } from "@/components/Icons";
 import { InitialFace } from "@/components/InitialFace";
 import { SidePanel } from "@/components/SidePanel";
 import { QUIET_DAYS, byConcern, type SalonStatus } from "@/lib/salonStatus";
-import { SalonPanel } from "./SalonPanel";
+import { SalonPanel, type SalonCare } from "./SalonPanel";
 
 const COLS = "lg:grid lg:grid-cols-[2.5fr_0.9fr_1.4fr_1.2fr_1.3fr_1rem]";
 
@@ -26,7 +26,7 @@ const HEADS: { key: SortKey; label: string }[] = [
 ];
 
 /** サロンごとの状況の一覧。押すと、待っている人と設定が出る */
-export function SalonList({ salons, initialOpen, queueUrl }: { salons: SalonStatus[]; initialOpen: string | null; queueUrl: string }) {
+export function SalonList({ salons, care, initialOpen, queueUrl }: { salons: SalonStatus[]; care: Record<string, SalonCare>; initialOpen: string | null; queueUrl: string }) {
   const [onlyConcern, setOnlyConcern] = useState(false);
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<SortKey>("concern");
@@ -132,7 +132,7 @@ export function SalonList({ salons, initialOpen, queueUrl }: { salons: SalonStat
       <p className="text-xs text-gray-600">「書き込みがない人」は、{QUIET_DAYS}日以上書き込みをしていない相談者の数です。返事を待っている人は入りません。</p>
       {open && (
         <SidePanel label={open.name} onClose={() => setOpenId(null)}>
-          <SalonPanel salon={open} queueUrl={queueUrl} onSaved={() => setOpenId(null)} />
+          <SalonPanel salon={open} care={care[open.id]} queueUrl={queueUrl} onSaved={() => setOpenId(null)} />
         </SidePanel>
       )}
     </>

@@ -4,8 +4,8 @@ import type { ShownIdea } from "@/lib/ideas";
 import { Icon } from "@/components/Icons";
 import { IdeaThumb } from "@/components/IdeaThumb";
 
-/** 相談者のホームのカードの1行。href がなければ、先生の確認用（押せない） */
-export function HomeRow({ href, mark, markClass = "bg-canvas", label, title }: { href?: string; mark: ReactNode; markClass?: string; label: string; title: string }) {
+/** 相談者のホームのカードの1行。href がなければ、先生の確認用（押せない）。arrow を外すと、読むだけの行 */
+export function HomeRow({ href, mark, markClass = "bg-canvas", label, title, arrow = true }: { href?: string; mark: ReactNode; markClass?: string; label: string; title: string; arrow?: boolean }) {
   const box = "flex items-center gap-4 py-3.5";
   const inner = (
     <>
@@ -14,7 +14,7 @@ export function HomeRow({ href, mark, markClass = "bg-canvas", label, title }: {
         <span className="block text-xs text-gray-600">{label}</span>
         <span className="phrase mt-0.5 line-clamp-2 break-words text-[15px] font-medium leading-snug">{title}</span>
       </span>
-      <Icon name="next" className="h-4.5 w-4.5 shrink-0 text-gray-500" />
+      {arrow && <Icon name="next" className="h-4.5 w-4.5 shrink-0 text-gray-500" />}
     </>
   );
   return href ? (

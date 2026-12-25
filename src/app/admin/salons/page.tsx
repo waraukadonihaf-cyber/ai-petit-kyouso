@@ -1,5 +1,7 @@
 import { baseUrl, requireRole } from "@/lib/auth";
 import { adminSalons } from "@/lib/adminSalons";
+import { recentNotes } from "@/lib/opsNotes";
+import { supportBySalon } from "@/lib/support";
 import { LinkForm } from "@/components/LinkForm";
 import { PanelButton } from "@/components/SidePanel";
 import { createSalon } from "../actions";
@@ -9,7 +11,8 @@ import { SalonList } from "./SalonList";
 export default async function AdminSalonsPage({ searchParams }: PageProps<"/admin/salons">) {
   await requireRole("OPS");
   const { open } = await searchParams;
-  const salons = await adminSalons();
+  const [salons, supportOf, notesOf] = await Promise.all([adminSalons(), supportBySalon(), recentNotes()]);
+  const care = Object.fromEntries(salons.map((s) => [s.id, { support: supportOf(s.id), notes: notesOf(s.id) }]));
   return (
     <>
       <div className="flex items-center justify-between gap-3">
@@ -25,7 +28,7 @@ export default async function AdminSalonsPage({ searchParams }: PageProps<"/admi
       {salons.length === 0 ? (
         <p className="card text-sm text-gray-600">まだサロンがありません。</p>
       ) : (
-        <SalonList key={String(open)} salons={salons} initialOpen={typeof open === "string" ? open : null} queueUrl={`${baseUrl()}/s/queue`} />
+        <SalonList key={String(open)} salons={salons} care={care} initialOpen={typeof open === "string" ? open : null} queueUrl={`${baseUrl()}/s/queue`} />
       )}
     </>
   );
