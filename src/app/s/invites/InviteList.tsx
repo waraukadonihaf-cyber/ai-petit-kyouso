@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState, useTransition } from "react";
 import { CopyButton } from "@/components/CopyButton";
 import { Icon } from "@/components/Icons";
-import { Chip, Pick } from "@/components/ListControls";
+import { Chip } from "@/components/ListControls";
 import { SidePanel } from "@/components/SidePanel";
 import {
   INVITE_DAYS,
@@ -14,6 +14,7 @@ import {
   MEMO_MAX,
   inviteMessage,
   inviteStatus,
+  searchInvites,
   selectInvites,
   sortsFor,
   type Invite,
@@ -24,6 +25,7 @@ import { createInvite, reissueInvite, revokeInvite, saveInvite, type InviteResul
 
 const TONE = { over: "text-red-700", soon: "text-amber-800", ok: "text-brand-700", quiet: "text-gray-600" };
 const COLS = "lg:grid lg:grid-cols-[1.2fr_1.2fr_1.6fr_.7fr_7rem]";
+const GROUPS = Object.keys(INVITE_GROUPS) as InviteGroup[];
 const nameOf = (i: Pick<Invite, "label">) => i.label || "名前なし";
 
 type Panel = { kind: "sort" } | { kind: "new" } | { kind: "one"; id: string } | { kind: "ready"; name: string; link: string; until: string; again: boolean };
@@ -32,26 +34,34 @@ type Panel = { kind: "sort" } | { kind: "new" } | { kind: "one"; id: string } | 
 export function InviteList({ salonName, invites }: { salonName: string; invites: Invite[] }) {
   const [group, setGroup] = useState<InviteGroup>("waiting");
   const [picked, setPicked] = useState<InviteSort>("due");
+  const [query, setQuery] = useState("");
   const [panel, setPanel] = useState<Panel | null>(null);
   const [error, setError] = useState("");
   const [pending, start] = useTransition();
 
   const sorts = sortsFor(group);
   const sort = sorts.includes(picked) ? picked : "new";
-  const shown = selectInvites(invites, group, sort);
+  const found = searchInvites(invites, query);
+  const shown = selectInvites(found, group, sort);
+  const elsewhere = GROUPS.filter((g) => g !== group && found.some((i) => i.group === g));
   const one = panel?.kind === "one" ? invites.find((i) => i.id === panel.id) : undefined;
 
   const open = (next: Panel | null) => {
     setError("");
     setPanel(next);
   };
+  // 作ったり出し直したりしたものは「まだ登録していない」に入る。閉じたときに見えるように、そこへ移す
   const issue = (name: string, again: boolean, make: () => Promise<InviteResult>) =>
     start(async () => {
       const made = await make();
       if ("error" in made) {
         setPanel(null);
         setError(made.error);
-      } else open({ kind: "ready", name, again, ...made });
+      } else {
+        setGroup("waiting");
+        if (!again) setQuery("");
+        open({ kind: "ready", name, again, ...made });
+      }
     });
   const reissue = (i: Invite) => issue(nameOf(i), true, () => reissueInvite(i.id));
   const finish = (work: () => Promise<void>) =>
@@ -69,36 +79,54 @@ export function InviteList({ salonName, invites }: { salonName: string; invites:
           招待する
         </button>
       </div>
+      {invites.length > 0 && (
+        <input
+          type="search"
+          aria-label="名前・メモで探す"
+          placeholder="名前・メモで探す"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          className="input lg:max-w-sm"
+        />
+      )}
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex flex-wrap gap-1.5">
-          {(Object.keys(INVITE_GROUPS) as InviteGroup[]).map((g) => (
+          {GROUPS.map((g) => (
             <Chip key={g} on={g === group} onClick={() => setGroup(g)}>
-              {INVITE_GROUPS[g]} {invites.filter((i) => i.group === g).length}
+              {INVITE_GROUPS[g]} {found.filter((i) => i.group === g).length}
             </Chip>
           ))}
         </div>
-        <button type="button" className="flex items-center gap-2 rounded-lg border border-gray-300 px-3 py-2 text-sm lg:hidden" onClick={() => open({ kind: "sort" })}>
-          <span className="text-xs">並べ替え</span>
-          <span className="font-bold">{INVITE_SORTS[sort]}</span>
+        <button type="button" className="btn-soft w-full justify-between px-4 lg:hidden" onClick={() => open({ kind: "sort" })}>
+          並べ替え：{INVITE_SORTS[sort]}
           <span aria-hidden className="text-xs">▼</span>
         </button>
-        <div className="ml-auto hidden lg:block">
-          <Pick label="並べ替え" value={sort} options={sorts.map((s) => [s, INVITE_SORTS[s]])} on={false} onChange={setPicked} />
-        </div>
       </div>
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
 
       {shown.length === 0 ? (
-        <p className="card text-sm text-gray-600">
-          {invites.length === 0 ? "まだありません。「招待する」から、相談者さん1人につき1つ作って、LINEやメールで送ってください。" : "いまはありません。"}
-        </p>
+        <div className="card space-y-3 text-sm text-gray-600">
+          <p>
+            {invites.length === 0
+              ? "まだありません。「招待する」から、相談者さん1人につき1つ作って、LINEやメールで送ってください。"
+              : query.trim()
+                ? `「${INVITE_GROUPS[group]}」の中には、見つかりませんでした。`
+                : "いまはありません。"}
+          </p>
+          {query.trim() &&
+            elsewhere.map((g) => (
+              <button key={g} type="button" className="btn-soft mr-2 px-4" onClick={() => setGroup(g)}>
+                「{INVITE_GROUPS[g]}」に{found.filter((i) => i.group === g).length}件あります
+              </button>
+            ))}
+        </div>
       ) : (
         <div className="card overflow-hidden p-0">
-          <div className={`hidden gap-4 border-b border-gray-200 bg-gray-50 px-4 py-2 text-xs font-bold text-gray-600 ${COLS}`}>
-            <span>送る相手</span>
-            <span>{group === "waiting" ? "期限" : "状態"}</span>
+          <div className={`hidden gap-4 border-b border-gray-200 bg-gray-50 items-center px-4 py-2 text-xs font-bold text-gray-600 ${COLS}`}>
+            <SortHead label="送る相手" first="name" second="nameBack" sort={sort} onSort={setPicked} />
+            {group === "waiting" ? <SortHead label="期限" first="due" second="late" sort={sort} onSort={setPicked} /> : <span>状態</span>}
             <span>メモ（先生だけに見えます）</span>
-            <span>作った日</span>
+            <SortHead label="作った日" first="new" second="old" sort={sort} onSort={setPicked} />
           </div>
           <ul className="divide-y divide-gray-100">
             {shown.map((i) => (
@@ -177,6 +205,25 @@ export function InviteList({ salonName, invites }: { salonName: string; invites:
         </SidePanel>
       )}
     </div>
+  );
+}
+
+/** パソコンの表の見出し。押すと並び替わり、もう一度押すと逆の順になる */
+function SortHead({ label, first, second, sort, onSort }: { label: string; first: InviteSort; second: InviteSort; sort: InviteSort; onSort: (s: InviteSort) => void }) {
+  const next = sort === first ? second : first;
+  const on = sort === first || sort === second;
+  const down = sort === "nameBack" || sort === "late" || sort === "new"; // 大きいもの・新しいものが上
+  return (
+    <button
+      type="button"
+      title={`${INVITE_SORTS[next]}に並べ替える`}
+      aria-label={`${label}：${INVITE_SORTS[next]}に並べ替える`}
+      onClick={() => onSort(next)}
+      className={`-ml-3 flex w-fit items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 ${on ? "border-brand-600 bg-brand-100 text-brand-700" : "border-gray-300 bg-white text-gray-700 hover:border-brand-600 hover:text-brand-700"}`}
+    >
+      {label}
+      <span aria-hidden>{!on ? "↕" : down ? "↓" : "↑"}</span>
+    </button>
   );
 }
 
