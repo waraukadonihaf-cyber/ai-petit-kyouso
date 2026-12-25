@@ -1,8 +1,9 @@
+import type { Event } from "@prisma/client";
 import { prisma } from "./db";
 import { MAX_EVENT_MIN, splitEvents, type ClientEvents, type EventWithEntries } from "./events";
 import { daysAgo, now } from "./time";
 
-const entries = { select: { clientId: true } } as const;
+const entries = { select: { clientId: true, movedFrom: true } } as const;
 /** これより前に始まった予定は、必ず終わっている */
 const oldest = () => new Date(now() - MAX_EVENT_MIN * 60_000);
 
@@ -30,4 +31,30 @@ export function cancelledEvents(clientId: string) {
     where: { cancelledAt: { not: null }, startsAt: { gt: daysAgo(7) }, entries: { some: { clientId, cancelSeenAt: null } } },
     orderBy: { startsAt: "asc" },
   });
+}
+
+export type EventEdit = Pick<Event, "title" | "startsAt" | "durationMin" | "capacity" | "place" | "note" | "bring" | "memo">;
+
+/**
+ * これからの予定を書き直す。日時が変わったら、申し込んだ人に前の日時を残して知らせる。
+ * 続けて変えても、本人が知っている日時は最初のまま。もとの日時にもどしたら、知らせも消す。
+ */
+export async function editEvent(salonId: string, id: string, data: EventEdit): Promise<"ok" | "gone" | "few"> {
+  return prisma.$transaction(
+    async (tx) => {
+      const event = await tx.event.findFirst({
+        where: { id, salonId, cancelledAt: null, startsAt: { gt: new Date() } },
+        include: { _count: { select: { entries: true } } },
+      });
+      if (!event) return "gone";
+      if (data.capacity > 0 && data.capacity < event._count.entries) return "few";
+      await tx.event.update({ where: { id }, data });
+      if (event.startsAt.getTime() !== data.startsAt.getTime()) {
+        await tx.eventEntry.updateMany({ where: { eventId: id, movedFrom: null }, data: { movedFrom: event.startsAt } });
+        await tx.eventEntry.updateMany({ where: { eventId: id, movedFrom: data.startsAt }, data: { movedFrom: null } });
+      }
+      return "ok";
+    },
+    { isolationLevel: "Serializable" },
+  );
 }

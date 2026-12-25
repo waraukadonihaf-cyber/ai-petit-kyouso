@@ -80,7 +80,7 @@ export default async function SupporterEvents({ searchParams }: PageProps<"/s/ev
                   )}
                   {e.memo && <MemoBox memo={e.memo} />}
                   <Link href={`/s/events/${e.id}`} className="btn-soft w-full">
-                    {e.note || e.bring || e.memo ? "内容を直す" : "内容を書く"}
+                    予定を直す
                   </Link>
                   {/* スマホで間違えて押しても消えないように、もう一度押してもらう */}
                   <details className="text-right text-sm">

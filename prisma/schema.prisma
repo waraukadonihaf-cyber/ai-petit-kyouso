@@ -444,6 +444,7 @@ model EventEntry {
   clientId     String
   client       User      @relation(fields: [clientId], references: [id])
   createdAt    DateTime  @default(now())
+  movedFrom    DateTime? // 先生が日時を変えたとき、本人が知っている前の日時。「わかりました」で空にもどす
   cancelSeenAt DateTime? // 先生が取りやめたことを、相談者が「わかりました」と確かめた日時
 
   @@unique([eventId, clientId])

@@ -171,6 +171,19 @@ export async function leaveEvent(fd: FormData) {
   redirect("/c/events?event=left");
 }
 
+/** 日時が変わった知らせを読んだ。読んだあとにまた変わっていたら、消さない */
+export async function ackMoved(fd: FormData) {
+  const me = await requireSalonUser("CLIENT");
+  const startsAt = new Date(Number(fd.get("startsAt")));
+  if (Number.isNaN(startsAt.getTime())) return;
+  await prisma.eventEntry.updateMany({
+    where: { eventId: String(fd.get("eventId") ?? ""), clientId: me.id, event: { startsAt } },
+    data: { movedFrom: null },
+  });
+  revalidatePath("/c");
+  revalidatePath("/c/events");
+}
+
 /** 先生が取りやめた予定の知らせを読んだ。もう出さない */
 export async function ackCancelled(fd: FormData) {
   const me = await requireSalonUser("CLIENT");
