@@ -9,13 +9,13 @@ import { firstWords, groupTalks, readyToSummarize, sourceKey, type Talk } from "
 /** 1回開いたときに作る要約の数。鍵を入れた直後に、昔の話をまとめて作りすぎない */
 const SUMMARIES_PER_OPEN = 10;
 
-export type TalkMessage = { id: string; sender: Sender; body: string; createdAt: Date; ideaId: string | null; voice: { durationSec: number } | null };
+export type TalkMessage = { id: string; sender: Sender; body: string; createdAt: Date; ideaId: string | null; aiAssisted: boolean; voice: { durationSec: number } | null };
 
 /** 相談者の話を、話した日ごとに。新しい日が先 */
 export async function clientTalks(clientId: string): Promise<Talk<TalkMessage>[]> {
   const messages = await prisma.message.findMany({
     where: { clientId },
-    select: { id: true, sender: true, body: true, createdAt: true, ideaId: true, voice: { select: { durationSec: true } } },
+    select: { id: true, sender: true, body: true, createdAt: true, ideaId: true, aiAssisted: true, voice: { select: { durationSec: true } } },
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
   });
   return groupTalks(messages);

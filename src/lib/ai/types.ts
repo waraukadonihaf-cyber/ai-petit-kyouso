@@ -44,8 +44,10 @@ export type DraftContext = {
   persona: string; // 分身の人格（persona.ts）。空なら決めていない
   beliefs: BeliefInput[];
   client: { name: string; concern: string; goal: string; caution: string; worsenedBefore: boolean };
-  history: { sender: "相談者" | "先生" | "案内"; body: string }[];
-  examples: { client: string; original: string; corrected: string }[];
+  record?: string; // その人のこれまで（clientRecord.ts）。見本や練習では無い
+  history: { sender: "相談者" | "先生" | "案内"; body: string; day?: string }[];
+  examples: { client: string; original: string; corrected: string }[]; // original は分身の下書き。無ければ空
   message: string; // 今回の相談。追加で送る1通のときは空
+  today?: string; // 今回の返事を書く日
   help?: HelpAsk;
 };

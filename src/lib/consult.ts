@@ -1,11 +1,14 @@
 import type { Prisma, User } from "@prisma/client";
 import { prisma } from "./db";
 import { generateDraft } from "./ai";
+import { BUNDLED_NOTE } from "./approval";
+import { clientRecord, fullDay } from "./clientRecord";
 import { draftBase } from "./draftBase";
 import type { DraftContext, HelpAsk } from "./ai/types";
 import { decideHold } from "./holdRules";
 import { findDangerKeyword, getSafety } from "./safety";
 import { notifyOperators } from "./notify";
+import { VOICE_ONLY_TEXT } from "./voice";
 
 /** 下書きを書いている間の HoldItem.aiMode。先生は、下書きを待たずに自分で返せる */
 export const DRAFTING = "drafting";
@@ -72,7 +75,11 @@ export async function draftReply(holdId: string) {
   const safety = await getSafety();
   const keyword = findDangerKeyword(body, safety.keywords);
 
-  const ctx: DraftContext = { ...(await replyContext(client, salon.id, { createdAt: { lt: message.createdAt } })), message: body };
+  const ctx: DraftContext = {
+    ...(await replyContext(client, salon.id, { createdAt: { lt: message.createdAt } }, { at: message.createdAt, withNotes: salon.phase1HoldAll })),
+    message: body,
+    today: fullDay(message.createdAt),
+  };
 
   const { result, mode } = await generateDraft(ctx);
   const decision = decideHold({
@@ -102,7 +109,7 @@ export async function draftReply(holdId: string) {
   });
 
   if (autoSend && count === 1) {
-    await prisma.message.create({ data: { salonId: salon.id, clientId, sender: "AI", body: result.draft } });
+    await prisma.message.create({ data: { salonId: salon.id, clientId, sender: "AI", body: result.draft, aiAssisted: true } });
   }
 
   // AIだけが危険と判断した場合も、窓口を表示して運営に知らせる（先生が先に返していても）
@@ -114,21 +121,23 @@ export async function draftReply(holdId: string) {
   return prisma.holdItem.findUniqueOrThrow({ where: { id: holdId } });
 }
 
-/** 返事を書くときにAIへ渡す、この相談者のこと。history は、やりとりのうち渡すもの */
-async function replyContext(client: User, salonId: string, history: Prisma.MessageWhereInput): Promise<Omit<DraftContext, "message">> {
+/** 返事を書くときにAIへ渡す、この相談者のこと。history は、やりとりのうち渡すもの。until は、それより前の記録をどう渡すか（clientRecord.ts） */
+async function replyContext(client: User, salonId: string, history: Prisma.MessageWhereInput, until: { at: Date; withNotes: boolean }): Promise<Omit<DraftContext, "message">> {
   const [base, messages, examples] = await Promise.all([
     draftBase(salonId),
     prisma.message.findMany({ where: { ...history, clientId: client.id }, orderBy: { createdAt: "desc" }, take: 12 }),
     // お手本は、この相談者への返事だけ。ほかの相談者の相談や返事は、AIに渡さない
     prisma.approvalLog.findMany({
-      where: { salonId, choice: "EDIT_SEND", holdItem: { clientId: client.id } },
+      where: { salonId, choice: { in: ["EDIT_SEND", "OWN"] }, sentText: { not: VOICE_ONLY_TEXT }, note: { not: BUNDLED_NOTE }, holdItem: { clientId: client.id } },
       orderBy: { createdAt: "desc" },
       take: 5,
       include: { holdItem: { include: { message: true } } },
     }),
   ]);
+  const record = await clientRecord(client.id, { ...until, historyFrom: messages.at(-1)?.createdAt ?? null });
   return {
     ...base,
+    record,
     client: {
       name: client.name,
       concern: client.concern,
@@ -138,7 +147,7 @@ async function replyContext(client: User, salonId: string, history: Prisma.Messa
     },
     history: messages
       .reverse()
-      .map((m) => ({ sender: m.sender === "CLIENT" ? "相談者" : m.sender === "SYSTEM" ? "案内" : "先生", body: m.body })),
+      .map((m) => ({ sender: m.sender === "CLIENT" ? "相談者" : m.sender === "SYSTEM" ? "案内" : "先生", body: m.body, day: fullDay(m.createdAt) })),
     examples: examples.map((e) => ({
       client: e.holdItem.message.body,
       original: e.originalDraft,
@@ -155,10 +164,13 @@ export async function helpDraft(salonId: string, clientId: string, ask: Omit<Hel
     include: { message: true },
     orderBy: { createdAt: "asc" },
   });
-  const ctx = await replyContext(client, salonId, { id: { notIn: waiting.map((h) => h.messageId) } });
+  // 先生が必ず確かめてから送るので、メモも渡す
+  const now = new Date();
+  const ctx = await replyContext(client, salonId, { id: { notIn: waiting.map((h) => h.messageId) } }, { at: waiting[0]?.message.createdAt ?? now, withNotes: true });
   const { result, mode } = await generateDraft({
     ...ctx,
     message: waiting.map((h) => h.message.body).join("\n"),
+    today: fullDay(now),
     help: { ...ask, extra: waiting.length === 0 },
   });
   const known = new Set(ctx.beliefs.map((b) => b.title));

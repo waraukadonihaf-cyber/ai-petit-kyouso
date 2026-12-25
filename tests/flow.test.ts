@@ -44,6 +44,7 @@ describe.skipIf(!enabled)("相談から承認までの流れ", () => {
     await reply([hold!.id], { from: "draft", text: hold!.draft, openedAt: Date.now() - 5000 });
     const msgs = await prisma.message.findMany({ where: { clientId }, orderBy: { createdAt: "asc" } });
     expect(msgs.map((m) => m.sender)).toEqual(["CLIENT", "SUPPORTER"]);
+    expect(msgs[1].aiAssisted).toBe(true);
     const log = await prisma.approvalLog.findUniqueOrThrow({ where: { holdItemId: hold!.id } });
     expect(log.choice).toBe("SEND_AS_IS");
     expect(log.durationSec).toBeGreaterThanOrEqual(4);
@@ -102,6 +103,7 @@ describe.skipIf(!enabled)("相談から承認までの流れ", () => {
     await reply([hold!.id], { from: "own", text: "大丈夫ですよ", voice });
     const msg = await prisma.message.findFirstOrThrow({ where: { clientId, voice: { isNot: null } }, include: { voice: true } });
     expect(msg.body).toBe("大丈夫ですよ");
+    expect(msg.aiAssisted).toBe(false);
     expect(msg.voice?.durationSec).toBe(7);
     expect(Array.from(msg.voice!.data)).toEqual([1, 2, 3]);
     const log = await prisma.approvalLog.findUniqueOrThrow({ where: { holdItemId: hold!.id } });

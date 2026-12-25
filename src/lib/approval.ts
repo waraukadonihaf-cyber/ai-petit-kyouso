@@ -7,6 +7,9 @@ import { VOICE_ONLY_TEXT, type VoiceInput } from "./voice";
 export type ReplyFrom = "draft" | "invite" | "own";
 export const REPLY_FROM: ReplyFrom[] = ["draft", "invite", "own"];
 
+/** まとめて返したとき、いちばん新しい相談のほかに残す記録の印 */
+export const BUNDLED_NOTE = "ほかの相談とまとめて返信";
+
 export type ReplyInput = {
   salonId: string;
   actorId: string;
@@ -48,7 +51,7 @@ export async function sendReply(input: ReplyInput): Promise<void> {
     if (input.holdIds.length && !closed.length) throw new Error("この相談はもう対応済みです。画面を開き直してください");
 
     const message = await tx.message.create({
-      data: { salonId, clientId, sender: "SUPPORTER", body: sentText, ideaId, ...(input.voice && { voice: { create: input.voice } }) },
+      data: { salonId, clientId, sender: "SUPPORTER", body: sentText, ideaId, aiAssisted: input.from === "draft" && !input.voice, ...(input.voice && { voice: { create: input.voice } }) },
     });
     if (helped) await tx.replyDraft.update({ where: { id: helped.id }, data: { messageId: message.id } });
 
@@ -71,7 +74,7 @@ export async function sendReply(input: ReplyInput): Promise<void> {
           durationSec,
         },
         // 下書きを空にして、分身の成績に数えないようにする
-        ...others.map((h) => ({ ...log(h), choice: "OWN" as const, originalDraft: "", note: "ほかの相談とまとめて返信", level: h.level, beliefsUsed: h.beliefsUsed })),
+        ...others.map((h) => ({ ...log(h), choice: "OWN" as const, originalDraft: "", note: BUNDLED_NOTE, level: h.level, beliefsUsed: h.beliefsUsed })),
       ],
     });
   });

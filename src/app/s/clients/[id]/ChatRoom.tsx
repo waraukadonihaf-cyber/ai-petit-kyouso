@@ -40,7 +40,7 @@ export async function ChatRoom({
   showAll?: boolean;
   startWithVoice?: boolean;
 }) {
-  const [client, salon, lastWrote] = await Promise.all([
+  const [client, salon, lastWrote, lastTalk] = await Promise.all([
     prisma.user.findFirst({
       where: { id: clientId, salonId, role: "CLIENT" },
       include: {
@@ -54,13 +54,14 @@ export async function ChatRoom({
     }),
     prisma.salon.findUniqueOrThrow({ where: { id: salonId } }),
     prisma.message.findFirst({ where: { clientId, sender: "CLIENT" }, orderBy: { createdAt: "desc" }, select: { createdAt: true } }),
+    prisma.message.findFirst({ where: { clientId, sender: { not: "SYSTEM" } }, orderBy: { createdAt: "desc" }, select: { createdAt: true } }),
   ]);
   if (!client) notFound();
 
   const pending = client.holdItems;
   const latest = pending.at(-1);
   const waiting = byPerson(pending)[0];
-  const status = clientStatus(client, pending, lastWrote);
+  const status = clientStatus(client, pending, lastTalk);
   const more = !showAll && client.messages.length > RECENT;
   const shown = (more ? client.messages.slice(0, RECENT) : client.messages).slice().reverse();
   const [talk, ideas, beliefs] = await Promise.all([withCards(salonId, shown), attachableIdeas(salonId), beliefLinks(salonId, latest?.beliefsUsed ?? [])]);
@@ -78,7 +79,7 @@ export async function ChatRoom({
           <p className="text-xs text-gray-600">
             {waiting
               ? waitWords(waiting.reason, waiting.createdAt) + (waiting.count > 1 ? `・${waiting.count}通` : "")
-              : statusWords({ status, waitingSince: null, lastWroteAt: lastWrote?.createdAt ?? null, createdAt: client.createdAt })}
+              : statusWords({ status, waitingSince: null, lastWroteAt: lastWrote?.createdAt ?? null, lastTalkAt: lastTalk?.createdAt ?? null, createdAt: client.createdAt })}
           </p>
         </div>
         <Link href={`/s/clients/${client.id}?tab=about`} className="shrink-0 p-1 text-sm font-bold text-brand-700">

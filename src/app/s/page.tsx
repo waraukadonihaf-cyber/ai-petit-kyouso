@@ -24,7 +24,7 @@ export default async function SupporterHome() {
     prisma.user.findMany({ where: { salonId: me.salonId, role: "CLIENT" } }),
     prisma.message.groupBy({
       by: ["clientId"],
-      where: { salonId: me.salonId, sender: "CLIENT" },
+      where: { salonId: me.salonId, sender: { not: "SYSTEM" } },
       _max: { createdAt: true },
     }),
     prisma.workEntry.findMany({

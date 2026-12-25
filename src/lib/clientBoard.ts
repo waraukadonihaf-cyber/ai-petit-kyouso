@@ -49,6 +49,7 @@ export type BoardPerson = {
   status: ClientStatus;
   waitingSince: Date | null; // いちばん長く待っている相談の日時
   lastWroteAt: Date | null; // 本人が最後に相談を送った日時
+  lastTalkAt: Date | null; // 本人の相談か、先生からの言葉の、新しいほう
   createdAt: Date;
 };
 
@@ -58,7 +59,7 @@ export function statusWords(p: BoardPerson, at = now()): string {
     const label = p.status === "返信待ち" ? "返事待ち" : p.status;
     return `${label}・${waitShort(at - p.waitingSince.getTime())}待ち`;
   }
-  if (p.status === "離れそう") return `${daysSince(p.lastWroteAt ?? p.createdAt, at)}日やりとりなし`;
+  if (p.status === "離れそう") return `${daysSince(p.lastTalkAt ?? p.createdAt, at)}日やりとりなし`;
   if (!p.lastWroteAt) return "まだ相談はありません";
   const ago = agoLabel(p.lastWroteAt, at);
   const talked = ago === "いま" ? "いま話しました" : ago === "きのう" ? "きのう話しました" : `${ago}に話しました`;
