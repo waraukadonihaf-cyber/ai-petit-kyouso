@@ -1,4 +1,5 @@
 import { prisma } from "./db";
+import { findDangerKeyword, getSafety } from "./safety";
 import { daysAgo } from "./time";
 
 export type TopicCount = { topic: string; count: number };
@@ -32,13 +33,20 @@ export async function topicsToWrite(salonId: string): Promise<TopicCount[]> {
   return countTopics(holds, ideas);
 }
 
-/** 分身がまだ答えられない話題（登録した考え方が当てはまらなかった相談） */
+// 「はーい」「ありがとうございます」のような、考え方を書く題材にならない言葉
+const SMALL_TALK = /^(?:は[いーあ]+|う+ん+|ええ|了解|わか(?:った|りました)|おは(?:よう)?|こんにち[はわ]|こんばん[はわ]|おやすみ|あり(?:がとう)?|よろしく|お疲れ(?:さま|様)?|テスト|test)(?:ございます|ござい?ま?|です|でした|なさい|お願いします|お願い|ね|よ)*[ー〜！!。.…、\s]*$/i;
+
+/** 考え方を書く題材としてすすめてよい話題か */
+export const worthTeaching = (topic: string, dangerWords: string[]) => !SMALL_TALK.test(topic.trim()) && !findDangerKeyword(topic, dangerWords);
+
+/** 分身がまだ答えられない話題（登録した考え方が当てはまらなかった相談）。あいさつと危険な相談は、すすめない */
 export async function topicsToTeach(salonId: string): Promise<TopicCount[]> {
-  const [holds, beliefs] = await Promise.all([
-    prisma.holdItem.findMany({ where: { salonId, createdAt: { gte: daysAgo(30) }, reason: "NEW_BELIEF" }, select: topicRow }),
+  const [holds, beliefs, safety] = await Promise.all([
+    prisma.holdItem.findMany({ where: { salonId, createdAt: { gte: daysAgo(30) }, danger: false, reason: "NEW_BELIEF" }, select: topicRow }),
     prisma.belief.findMany({ where: { salonId, topic: { not: "" } }, select: topicRow }),
+    getSafety(),
   ]);
-  return countTopics(holds, beliefs);
+  return countTopics(holds, beliefs).filter((t) => worthTeaching(t.topic, safety.keywords));
 }
 
 /** 考え方ごとに、この30日の返事で何回使ったか */
