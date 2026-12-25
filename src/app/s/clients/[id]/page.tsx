@@ -6,11 +6,10 @@ import { choiceLabel, fmtDate, reasonColor, reasonLabel } from "@/lib/labels";
 import { DAY_MS, daysAgo, now } from "@/lib/time";
 import { lookOf } from "@/lib/clientBoard";
 import { clientStatus } from "@/lib/clientStatus";
-import { MOODS, fmtEventDate } from "@/lib/platform";
+import { fmtEventDate } from "@/lib/platform";
 import { CareNote } from "@/components/CareNote";
 import { Icon } from "@/components/Icons";
 import { LinkForm } from "@/components/LinkForm";
-import { MoodLine } from "@/components/MoodLine";
 import { ToneFace } from "@/components/ToneFace";
 import { reissueClientLink } from "../../invites/actions";
 import { WaitingList, filterOf } from "../../queue/WaitingList";
@@ -21,7 +20,7 @@ import { ChatRoom } from "./ChatRoom";
 /** チャットのほかに開ける、相談者の記録 */
 const TABS = [
   { key: "about", label: "本人のこと" },
-  { key: "work", label: "ワークと予定" },
+  { key: "plans", label: "予定" },
 ];
 /** PCで、左に出しておく一覧 */
 const SIDE = "hidden lg:sticky lg:top-0 lg:-m-2 lg:block lg:max-h-dvh lg:self-start lg:overflow-y-auto lg:p-2";
@@ -61,7 +60,6 @@ export default async function ClientCard({ params, searchParams }: PageProps<"/s
     include: {
       notesAbout: { orderBy: { createdAt: "desc" } },
       holdItems: { orderBy: { createdAt: "desc" }, where: { OR: [{ status: "PENDING" }, { createdAt: { gt: daysAgo(14) } }] }, include: { approvalLog: true } },
-      workEntries: { orderBy: { createdAt: "desc" }, take: 30 },
       eventEntries: { where: { event: { cancelledAt: null } }, include: { event: true }, orderBy: { event: { startsAt: "desc" } }, take: 20 },
     },
   });
@@ -74,8 +72,6 @@ export default async function ClientCard({ params, searchParams }: PageProps<"/s
     lastTalk,
   );
   const { tone } = lookOf(status);
-  const moods = client.workEntries.flatMap((w) => (w.mood ? [w.mood] : [])).slice(0, 7).reverse();
-  const mood = moodLabel(moods[moods.length - 1]);
   const joinedDays = Math.floor((now() - client.createdAt.getTime()) / DAY_MS) + 1;
 
   return (
@@ -97,18 +93,9 @@ export default async function ClientCard({ params, searchParams }: PageProps<"/s
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-2.5">
-          <div className="rounded-xl border border-gray-200 p-3 shadow-xs">
-            <p className="text-xs text-gray-600">いまの気持ち</p>
-            <div className="flex items-center justify-between gap-1">
-              <p className="mt-1 font-bold">{mood ?? "まだ記録なし"}</p>
-              <MoodLine moods={moods} className="h-8 w-16" />
-            </div>
-          </div>
-          <div className="min-w-0 rounded-xl border border-gray-200 p-3 shadow-xs">
-            <p className="text-xs text-gray-600">目標</p>
-            <p className="mt-1 line-clamp-2 break-words font-bold">{client.goal || "まだありません"}</p>
-          </div>
+        <div className="rounded-xl border border-gray-200 p-3 shadow-xs">
+          <p className="text-xs text-gray-600">目標</p>
+          <p className="mt-1 line-clamp-2 break-words font-bold">{client.goal || "まだありません"}</p>
         </div>
         <CareNote caution={client.caution} worsenedBefore={client.worsenedBefore} />
 
@@ -126,38 +113,16 @@ export default async function ClientCard({ params, searchParams }: PageProps<"/s
           ))}
         </nav>
 
-        {tab === "work" && (
-          <>
-            <section className="card space-y-3">
-              <h2 className="font-bold">ワークの回答</h2>
-              {client.workEntries.length === 0 && <p className="text-sm text-gray-600">まだありません。</p>}
-              {client.workEntries.map((w) => (
-                <div key={w.id} className="border-t border-gray-100 pt-3 text-[15px]">
-                  <p className="text-xs text-gray-600">
-                    {w.day.slice(5).replace("-", "/")}
-                    {w.mood && `・気持ち：${moodLabel(w.mood)}`}
-                  </p>
-                  <p className="whitespace-pre-wrap break-words">{w.body}</p>
-                  {w.reply ? (
-                    <p className="mt-1 text-sm text-brand-800">先生：{w.reply}</p>
-                  ) : (
-                    <Link href="/s/works" className="mt-1 inline-block text-sm font-bold text-brand-700 underline">
-                      ひとこと返す
-                    </Link>
-                  )}
-                </div>
-              ))}
-            </section>
-            <section className="card space-y-2">
-              <h2 className="font-bold">申し込んだ予定</h2>
-              {client.eventEntries.length === 0 && <p className="text-sm text-gray-600">まだ申し込みはありません。</p>}
-              {client.eventEntries.map((x) => (
-                <p key={x.id} className="text-sm">
-                  {fmtEventDate(x.event.startsAt)}　{x.event.title}
-                </p>
-              ))}
-            </section>
-          </>
+        {tab === "plans" && (
+          <section className="card space-y-2">
+            <h2 className="font-bold">申し込んだ予定</h2>
+            {client.eventEntries.length === 0 && <p className="text-sm text-gray-600">まだ申し込みはありません。</p>}
+            {client.eventEntries.map((x) => (
+              <p key={x.id} className="text-sm">
+                {fmtEventDate(x.event.startsAt)}　{x.event.title}
+              </p>
+            ))}
+          </section>
         )}
 
         {tab === "about" && <About client={client} editing={sp.edit === "1"} base={base} recent={client.holdItems.filter((h) => h.createdAt > daysAgo(14))} />}
@@ -165,8 +130,6 @@ export default async function ClientCard({ params, searchParams }: PageProps<"/s
     </div>
   );
 }
-
-const moodLabel = (v: number | null | undefined) => MOODS.find((m) => m.value === v)?.label;
 
 type AboutClient = {
   id: string;

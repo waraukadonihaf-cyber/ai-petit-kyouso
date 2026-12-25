@@ -18,7 +18,7 @@ function Back({ href, children }: { href: string; children: string }) {
 }
 
 /** これまでの話。話した日だけを、新しい順に1行ずつ */
-export function TalksView({ base, talks, hasWorks = false }: { base: string; talks: TalkRow[]; hasWorks?: boolean }) {
+export function TalksView({ base, talks }: { base: string; talks: TalkRow[] }) {
   const thisYear = jstDay(new Date()).slice(0, 4);
   const months = [...Map.groupBy(talks, (t) => t.day.slice(0, 7))];
   return (
@@ -60,11 +60,6 @@ export function TalksView({ base, talks, hasWorks = false }: { base: string; tal
           </div>
         </section>
       ))}
-      {hasWorks && (
-        <Link href={`${base}/chat/talks/works`} className="inline-flex min-h-11 items-center text-sm font-medium text-brand-700 underline">
-          前に書いたワーク
-        </Link>
-      )}
     </div>
   );
 }

@@ -2,7 +2,7 @@ import { prisma } from "./db";
 import { sortBoard, type BoardPerson } from "./clientBoard";
 import { clientStatus } from "./clientStatus";
 
-export type ListedClient = BoardPerson & { id: string; name: string; concern: string; moods: number[] };
+export type ListedClient = BoardPerson & { id: string; name: string; concern: string };
 
 /** 先生のサロンの相談者を、状態つきで集める */
 export async function listClients(salonId: string, q = ""): Promise<ListedClient[]> {
@@ -11,7 +11,6 @@ export async function listClients(salonId: string, q = ""): Promise<ListedClient
       where: { salonId, role: "CLIENT", ...(q ? { OR: [{ name: { contains: q } }, { concern: { contains: q } }] } : {}) },
       include: {
         holdItems: { where: { status: "PENDING" }, select: { reason: true, createdAt: true }, orderBy: { createdAt: "asc" } },
-        workEntries: { where: { mood: { not: null } }, select: { mood: true }, orderBy: { createdAt: "desc" }, take: 7 },
       },
     }),
     prisma.message.groupBy({ by: ["clientId"], where: { salonId, sender: "CLIENT" }, _max: { createdAt: true } }),
@@ -32,7 +31,6 @@ export async function listClients(salonId: string, q = ""): Promise<ListedClient
         waitingSince: c.holdItems[0]?.createdAt ?? null,
         lastWroteAt: last,
         lastTalkAt: lastTalk,
-        moods: c.workEntries.map((w) => w.mood!).reverse(),
       };
     }),
   );

@@ -45,7 +45,7 @@ export default async function SupporterLayout({ children }: LayoutProps<"/s">) {
         className="md:hidden"
         items={[
           { href: "/s", label: "ホーム", icon: "home" },
-          { href: "/s/queue", label: "返す", icon: "chat", badge: nav.pending + nav.works, also: ["/s/works"] },
+          { href: "/s/queue", label: "返す", icon: "chat", badge: nav.pending },
           { href: "/s/clients", label: "相談者", icon: "people" },
           { href: "/s/events", label: "予定", icon: "calendar" },
           { href: "/s/menu", label: "メニュー", icon: "menu", also: nav.menu.map((n) => n.href) },
