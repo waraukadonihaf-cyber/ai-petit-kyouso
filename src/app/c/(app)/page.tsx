@@ -3,6 +3,7 @@ import { requireSalonUser } from "@/lib/auth";
 import { CLIENT_BASE } from "@/lib/clientBase";
 import { unreadReplies } from "@/lib/chatMessages";
 import { cancelledEvents, clientEvents } from "@/lib/eventData";
+import { movedEvents } from "@/lib/events";
 import { ideaForToday } from "@/lib/ideaData";
 import { usualReply } from "@/lib/support";
 import { HomeView } from "@/components/client/HomeView";
@@ -20,5 +21,5 @@ export default async function ClientHome() {
 
   const usual = pending && (await usualReply(me.salonId, pending.createdAt));
 
-  return <HomeView base={CLIENT_BASE} me={me} salon={salon} pending={Boolean(pending)} usual={usual} unread={unread} events={events} cancelled={cancelled} idea={idea} />;
+  return <HomeView base={CLIENT_BASE} me={me} salon={salon} pending={Boolean(pending)} usual={usual} unread={unread} events={events} cancelled={cancelled} moved={movedEvents(events.mine, me.id)} idea={idea} />;
 }

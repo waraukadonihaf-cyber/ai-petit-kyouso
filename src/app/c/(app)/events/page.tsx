@@ -2,6 +2,7 @@ import { prisma } from "@/lib/db";
 import { requireSalonUser } from "@/lib/auth";
 import { CLIENT_BASE } from "@/lib/clientBase";
 import { cancelledEvents, clientEvents } from "@/lib/eventData";
+import { movedEvents } from "@/lib/events";
 import { EventsView } from "@/components/client/EventsView";
 
 const NOTICE: Record<string, string> = {
@@ -19,5 +20,5 @@ export default async function EventsPage({ searchParams }: PageProps<"/c/events"
   ]);
   const notice = typeof sp.event === "string" ? NOTICE[sp.event] : undefined;
 
-  return <EventsView base={CLIENT_BASE} salon={salon} events={events} cancelled={cancelled} notice={notice} />;
+  return <EventsView base={CLIENT_BASE} salon={salon} events={events} cancelled={cancelled} moved={movedEvents(events.mine, me.id)} notice={notice} />;
 }

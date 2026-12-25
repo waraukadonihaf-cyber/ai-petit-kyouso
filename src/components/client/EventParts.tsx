@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Event } from "@prisma/client";
-import { ackCancelled } from "@/app/c/actions";
+import { ackCancelled, ackMoved } from "@/app/c/actions";
 import { Icon } from "@/components/Icons";
 import { eventTime, untilLabel, type EventWithEntries } from "@/lib/events";
 import { EVENT_KINDS, fmtEventDate, seatsLeft } from "@/lib/platform";
@@ -82,6 +82,28 @@ export function CancelledNotice({ event: e, supporterName }: { event: Event; sup
       <form action={ackCancelled}>
         <input type="hidden" name="eventId" value={e.id} />
         <button className="btn-secondary h-11 w-full">わかりました</button>
+      </form>
+    </section>
+  );
+}
+
+/** 申し込んだ予定の日時を、先生が変えたことの知らせ */
+export function MovedNotice({ event: e, from, base }: { event: Event; from: Date; base: string }) {
+  return (
+    <section className="card space-y-3 p-6">
+      <p className="text-[13px] font-medium text-brand-700">日時が変わりました</p>
+      <p className="break-words font-medium">{e.title}</p>
+      <p>
+        <s className="block text-[15px] text-gray-600">{fmtEventDate(from)}</s>
+        <span className="block text-lg font-medium">{fmtEventDate(e.startsAt)}</span>
+      </p>
+      <form action={ackMoved} className="grid grid-cols-2 gap-2">
+        <input type="hidden" name="eventId" value={e.id} />
+        <input type="hidden" name="startsAt" value={e.startsAt.getTime()} />
+        <button className="btn-primary h-12 px-2">わかりました</button>
+        <Link href={`${base}/events/${e.id}`} className="btn-secondary h-12 px-2">
+          予定を見る
+        </Link>
       </form>
     </section>
   );
